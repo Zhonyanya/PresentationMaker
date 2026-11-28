@@ -1,6 +1,14 @@
 name: Checks
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_images:
+        description: Publish tested images from the deploy branch
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,7 +78,13 @@ jobs:
         with:
           version: '0.12.5'
           python-version: '3.13'
-      - run: docker compose up --build -d --wait --wait-timeout 180
+      - name: Build release candidates
+        run: docker compose build api web
+      - name: Verify candidates without source builds
+        run: docker compose -f compose.yaml -f compose.release.yaml up --no-build -d --wait --wait-timeout 180
+        env:
+          PM_BACKEND_IMAGE: presentation-maker-backend:local
+          PM_WEB_IMAGE: presentation-maker-web:local
       - run: curl --fail http://localhost:8080/api/v1/health/ready
       - run: uv run --locked --with playwright python -m playwright install --with-deps chromium
         working-directory: backend
@@ -78,7 +92,59 @@ jobs:
         working-directory: backend
         env:
           PM_BROWSER_URL: http://localhost:8080
+      - name: Save tested candidates for publishing
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_images && github.ref == 'refs/heads/deploy'
+        run: docker save presentation-maker-backend:local presentation-maker-web:local | gzip > tested-images.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_images && github.ref == 'refs/heads/deploy'
+        with:
+          name: tested-images
+          path: tested-images.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
       - if: failure()
         run: docker compose ps -a && docker compose logs --tail=150
       - if: always()
         run: docker compose down
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_images && github.ref == 'refs/heads/deploy'
+    needs: [frontend, backend, deployment]
+    concurrency: presentationmaker-ghcr-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-images
+      - name: Publish images and assemble the release bundle
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gzip -dc tested-images.tar.gz | docker load
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          mkdir -p bundle/backend/certs
+          cp compose.yaml compose.release.yaml compose.gigachat.yaml bundle/
+          cp backend/certs/gigachat-root.crt bundle/backend/certs/
+          printf 'PM_RELEASE_SHA=%s\n' "$GITHUB_SHA" > bundle/release.env
+          for component in backend web; do
+            tag="$repo/$component:$GITHUB_SHA"
+            docker tag "presentation-maker-$component:local" "$tag"
+            docker push "$tag"
+            digest="$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' | jq -er 'select(test("^sha256:[0-9a-f]{64}$"))')"
+            printf 'PM_%s_IMAGE=%s@%s\n' "${component^^}" "$repo/$component" "$digest" >> bundle/release.env
+          done
+          cp docs/DEPLOY.md bundle/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: presentationmaker-${{ github.sha }}
+          path: bundle/
+          if-no-files-found: error

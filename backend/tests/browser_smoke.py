@@ -8,11 +8,69 @@ import os
 import time
 import zipfile
 from io import BytesIO
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_live_generation(page, source_path):
+    """Run one generation and inspect the downloaded PowerPoint."""
+    expected = os.environ["PM_BROWSER_EXPECTED_TEXT"].casefold()
+    if not expected.strip():
+        raise ValueError("PM_BROWSER_EXPECTED_TEXT must contain a phrase from the report")
+    source = Path(source_path).read_text(encoding="utf-8-sig")
+    job_id = None
+    last_status = "before_submission"
+
+    def record_status(response):
+        nonlocal job_id, last_status
+        if response.request.method != "GET" or "/api/v1/jobs/" not in response.url:
+            return
+        job_id = response.url.rsplit("/", 1)[-1].split("?", 1)[0]
+        if response.ok:
+            status = response.json()
+            last_status = (status.get("error") or {}).get("code") or status["status"]
+        else:
+            last_status = f"HTTP_{response.status}"
+
+    page.on("response", record_status)
+    page.get_by_label("Текст доклада или план выступления", exact=True).fill(source)
+    page.get_by_role("button", name="Создать презентацию", exact=True).click()
+    try:
+        page.wait_for_function(
+            """() => Array.from(document.querySelectorAll('h2, [role="alert"]')).some(
+                node => node.textContent.trim() === 'Правка командой' ||
+                        node.textContent.includes('ID задания:')
+            )""",
+            timeout=int(os.getenv("PM_BROWSER_TIMEOUT_MS", "180000")),
+        )
+        if last_status != "succeeded":
+            raise AssertionError("Generation did not succeed")
+        page.get_by_role("button", name="Скачать PPTX", exact=True).click()
+        with page.expect_download() as downloaded:
+            page.get_by_role("dialog").get_by_role(
+                "button", name="Скачать PPTX", exact=True
+            ).click()
+        from xml.etree import ElementTree
+
+        with zipfile.ZipFile(downloaded.value.path()) as archive:
+            slides = [name for name in archive.namelist()
+                      if name.startswith("ppt/slides/slide") and name.endswith(".xml")]
+            assert slides, "PPTX has no slides"
+            text = " ".join(
+                node.text or ""
+                for slide in slides
+                for node in ElementTree.fromstring(archive.read(slide)).iter()
+                if node.tag.endswith("}t")
+            ).casefold()
+            assert expected in text, "Expected phrase was not found in the PPTX"
+    except Exception:
+        raise RuntimeError(f"Smoke failed job_id={job_id} stage={last_status}") from None
+    print(f"PASS: generated PPTX, slides={len(slides)} job_id={job_id}")
+
+
 def main():
+    live_source = os.getenv("PM_BROWSER_REPORT")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context(accept_downloads=True)
@@ -24,12 +82,22 @@ def main():
         page.evaluate("""localStorage.setItem('ai-presentations:source:v1', JSON.stringify({
             state:{draft:{text:'OLD PRIVATE DEMO TEXT', title:'OLD PRIVATE TITLE', slideCount:8}},
             version:0}))""")
-        page.get_by_role("button", name="Регистрация", exact=True).click()
+        existing_login = os.getenv("PM_BROWSER_LOGIN") if live_source else None
+        if not existing_login:
+            page.get_by_role("button", name="Регистрация", exact=True).click()
         account = f"browser-{time.time_ns()}"
-        page.get_by_label("Логин", exact=True).fill(account)
-        page.get_by_label("Пароль", exact=True).fill("browser test password long")
-        page.get_by_role("button", name="Создать аккаунт", exact=True).click()
+        page.get_by_label("Логин", exact=True).fill(existing_login or account)
+        page.get_by_label("Пароль", exact=True).fill(
+            os.environ["PM_BROWSER_PASSWORD"] if existing_login else "browser test password long"
+        )
+        page.get_by_role(
+            "button", name="Войти" if existing_login else "Создать аккаунт", exact=True
+        ).click()
         expect(page.get_by_role("button", name="Выйти", exact=True)).to_be_visible()
+        if live_source:
+            check_live_generation(page, live_source)
+            browser.close()
+            return
         expect(page.get_by_text("OLD PRIVATE TITLE", exact=True)).to_have_count(0)
         source = page.get_by_label("Текст доклада или план выступления", exact=True)
         expect(source).to_have_value("")
