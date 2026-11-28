@@ -96,6 +96,20 @@ jobs:
         working-directory: backend
         env:
           PM_BROWSER_URL: http://localhost:8080
+      - name: Start provider failure test stack
+        run: >-
+          docker compose -p pm-provider-failure -f compose.yaml -f compose.release.yaml
+          -f backend/tests/compose.provider-failure.yaml up --no-build -d --wait --wait-timeout 180
+        env:
+          PM_BACKEND_IMAGE: presentation-maker-backend:local
+          PM_WEB_IMAGE: presentation-maker-web:local
+          PM_WEB_PORT: '8081'
+      - name: Verify provider failures in the browser
+        run: uv run --locked --with playwright python tests/browser_smoke.py
+        working-directory: backend
+        env:
+          PM_BROWSER_URL: http://localhost:8081
+          PM_BROWSER_PROVIDER_FAILURES: '1'
       - name: Save tested candidates for publishing
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/deploy-')
         run: docker save presentation-maker-backend:local presentation-maker-web:local | gzip > tested-images.tar.gz
@@ -109,6 +123,10 @@ jobs:
           if-no-files-found: error
       - if: failure()
         run: docker compose ps -a && docker compose logs --tail=150
+      - if: failure()
+        run: docker compose -p pm-provider-failure logs --tail=100 api worker
+      - if: always()
+        run: docker compose -p pm-provider-failure down
       - if: always()
         run: docker compose down
 

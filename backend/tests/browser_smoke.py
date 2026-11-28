@@ -5,6 +5,7 @@ Uses synthetic accounts/documents, not the five-report ML acceptance test.
 """
 
 import os
+import re
 import time
 import zipfile
 from io import BytesIO
@@ -69,15 +70,53 @@ def check_live_generation(page, source_path):
     print(f"PASS: generated PPTX, slides={len(slides)} job_id={job_id}")
 
 
+def check_provider_failures(page):
+    submissions = []
+    path = re.compile(r"/api/v1/presentations(?:/[^/]+/generations)?$")
+
+    def is_submission(request):
+        return request.method == "POST" and bool(path.search(request.url))
+
+    def record_request(request):
+        if is_submission(request):
+            submissions.append(request)
+
+    page.on("request", record_request)
+    source = page.get_by_label("Текст доклада или план выступления", exact=True)
+    create = page.get_by_role("button", name="Создать презентацию", exact=True)
+    for index, (scenario, code, message) in enumerate(
+        (
+            ("timeout", "ML_PROVIDER_TIMEOUT", "GigaChat не успел ответить."),
+            ("quota", "ML_PROVIDER_BUSY", "GigaChat отклонил запрос из-за лимита."),
+        ),
+        start=1,
+    ):
+        draft = f"{scenario}\n" + "Тест сохранения доклада после ошибки генерации. " * 4
+        source.fill(draft)
+        with page.expect_response(lambda response: is_submission(response.request)) as accepted:
+            create.dblclick()
+        assert accepted.value.ok
+        job_id = accepted.value.json()["job_id"]
+        alert = page.get_by_role("alert").filter(has_text=message)
+        expect(alert).to_contain_text(f"ID задания: {job_id}", timeout=20000)
+        expect(source).to_have_value(draft)
+        expect(create).to_be_enabled()
+        response = page.request.get(f"/api/v1/jobs/{job_id}")
+        assert response.ok
+        assert response.json()["error"]["code"] == code
+        assert len(submissions) == index, f"Duplicate submission for {code}"
+        print(f"PASS: {code}, draft preserved, one submission, job_id={job_id}")
+
 def main():
     live_source = os.getenv("PM_BROWSER_REPORT")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
-        context = browser.new_context(accept_downloads=True)
+        base_url = os.getenv("PM_BROWSER_URL", "http://localhost:5173")
+        context = browser.new_context(accept_downloads=True, base_url=base_url)
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(type(error).__name__))
-        page.goto(os.getenv("PM_BROWSER_URL", "http://localhost:5173"))
+        page.goto(base_url)
         expect(page.get_by_role("heading", name="С возвращением.", exact=True)).to_be_visible()
         page.evaluate("""localStorage.setItem('ai-presentations:source:v1', JSON.stringify({
             state:{draft:{text:'OLD PRIVATE DEMO TEXT', title:'OLD PRIVATE TITLE', slideCount:8}},
@@ -94,6 +133,10 @@ def main():
             "button", name="Войти" if existing_login else "Создать аккаунт", exact=True
         ).click()
         expect(page.get_by_role("button", name="Выйти", exact=True)).to_be_visible()
+        if os.getenv("PM_BROWSER_PROVIDER_FAILURES") == "1":
+            check_provider_failures(page)
+            browser.close()
+            return
         if live_source:
             check_live_generation(page, live_source)
             browser.close()
