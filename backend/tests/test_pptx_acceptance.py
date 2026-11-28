@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
@@ -311,3 +312,47 @@ def test_invalid_fact_manifest_is_an_input_error(tmp_path, facts):
     assert json.loads(report_path.read_text(encoding='utf-8')) == [
         {'id': 'trial', 'status': 'error', 'stage': 'facts', 'error_type': 'ValueError'},
     ]
+
+def test_source_material_requires_table_rows_and_referenced_image(tmp_path):
+    png = "data:image/png;base64,AAEC"
+    rows = [["Регион", "Значение"], ["Урал", "12"], ["Сибирь", "15"]]
+    source = SimpleNamespace(blocks=[
+        SimpleNamespace(id="table", kind="table", rows=rows),
+        SimpleNamespace(id="figure", kind="illustration", png=png),
+    ])
+    document = {"slides": [
+        {"sourceMaterial": {"kind": "table", "rows": rows}},
+        {"sourceMaterial": {"kind": "image", "png": png}},
+    ]}
+    table = "<a:tbl>" + "".join(
+        "<a:tr>" + "".join(
+            f"<a:tc><a:txBody><a:p><a:r><a:t>{text}</a:t></a:r></a:p></a:txBody></a:tc>"
+            for text in row
+        ) + "</a:tr>" for row in rows
+    ) + "</a:tbl>"
+    picture = (
+        f'<p:pic xmlns:r="{OFFICE_REL}"><p:blipFill><a:blip r:embed="image"/>'
+        '</p:blipFill></p:pic>'
+    )
+    path = tmp_path / "expected.pptx"
+    write_deck(path, graphics=table + picture)
+    with ZipFile(path, "a") as deck:
+        deck.writestr("ppt/slides/_rels/slide2.xml.rels", (
+            f'<Relationships xmlns="{PACKAGE_REL}">'
+            f'<Relationship Id="image" Type="{OFFICE_REL}/image" Target="../media/image.png"/>'
+            "</Relationships>"
+        ))
+        deck.writestr("ppt/media/image.png", b"\x00\x01\x02")
+    minimums = {"tables": 1, "illustrations": 1}
+    found = pptx_acceptance._inspect_source_material(path, source, document, minimums)
+    assert found["tables"]["pptx"] == ["table"]
+    assert found["illustrations"]["pptx"] == ["figure"]
+
+    lost = tmp_path / "lost.pptx"
+    write_deck(lost, graphics=table.replace("Сибирь", "Другой регион"))
+    with ZipFile(lost, "a") as deck:
+        deck.writestr("ppt/media/image.png", b"\x00\x01\x02")
+    missing = pptx_acceptance._inspect_source_material(lost, source, document, minimums)
+    assert missing["tables"]["document"] == ["table"]
+    assert missing["illustrations"]["document"] == ["figure"]
+    assert missing["tables"]["pptx"] == missing["illustrations"]["pptx"] == []

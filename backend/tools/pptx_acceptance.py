@@ -3,11 +3,12 @@
 import argparse
 import json
 import re
+from base64 import b64decode
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
-from tools.pptx_package import NS, paragraph_text, slide_parts
+from tools.pptx_package import NS, paragraph_text, related_parts, slide_parts
 
 
 def _normalize(value):
@@ -203,11 +204,84 @@ def _trace_facts(facts, source, document, exported):
     return traced
 
 
+def _inspect_source_material(path, source, document, minimums):
+    """Match extracted source rows and raster bytes against actual slide objects."""
+    kinds = ("tables", "illustrations")
+    if not isinstance(minimums, dict) or set(minimums) - set(kinds) or not minimums:
+        raise ValueError("Invalid material requirements")
+    if any(type(count) is not int or count < 1 for count in minimums.values()):
+        raise ValueError("Material requirements must be positive integers")
+
+    tables = {
+        block.id: {_table_row(row) for row in block.rows[1:] if sum(bool(c) for c in row) >= 2}
+        for block in source.blocks if block.kind == "table"
+    }
+    illustrations = {
+        block.id: _image_bytes(block.png)
+        for block in source.blocks if block.kind == "illustration" and block.png
+    }
+    materials = [
+        slide["sourceMaterial"] for slide in document["slides"] if "sourceMaterial" in slide
+    ]
+    document_rows = {
+        _table_row(row) for material in materials if material["kind"] == "table"
+        for row in material["rows"]
+    }
+    document_images = {
+        _image_bytes(material["png"]) for material in materials if material["kind"] == "image"
+    }
+    exported_rows, exported_images = set(), set()
+    with ZipFile(path) as deck:
+        for part in slide_parts(deck):
+            tree = ET.fromstring(deck.read(part))
+            for row in tree.findall(".//a:tbl/a:tr", NS):
+                exported_rows.add(_table_row([
+                    " ".join(paragraph_text(p) for p in cell.findall("./a:txBody/a:p", NS))
+                    for cell in row.findall("./a:tc", NS)
+                ]))
+            pictures = tree.findall(".//p:pic/p:blipFill/a:blip", NS)
+            if pictures:
+                links = related_parts(deck, part, "image")
+                for picture in pictures:
+                    target = links.get(picture.get(f"{{{NS['r']}}}embed"))
+                    if target:
+                        exported_images.add(deck.read(target))
+    mapped = {
+        "tables": {
+            "source": sorted(tables),
+            "document": sorted(
+                key for key, rows in tables.items() if rows and rows <= document_rows
+            ),
+            "pptx": sorted(key for key, rows in tables.items()
+                           if rows and rows <= (document_rows & exported_rows)),
+        },
+        "illustrations": {
+            "source": sorted(illustrations),
+            "document": sorted(key for key, image in illustrations.items()
+                               if image in document_images),
+            "pptx": sorted(key for key, image in illustrations.items()
+                           if image in document_images and image in exported_images),
+        },
+    }
+    for kind, value in mapped.items():
+        value["minimum"] = minimums.get(kind, 0)
+    return mapped
+
+
+def _table_row(row):
+    return tuple(_normalize(cell or "") for cell in row)
+
+
+def _image_bytes(data_url):
+    return b64decode(data_url.split(",", 1)[1], validate=True)
+
+
 def _inspect_case(case, args):
     case_id = case['id']
     facts = case.get('facts', [])
     charts = case.get('charts', [])
     coverage = case.get('chart_coverage', [])
+    retained_material = case.get('retained_source_material')
     deck_path = args.pptx_dir / (case_id + '.pptx')
     stage = 'facts'
     try:
@@ -223,12 +297,17 @@ def _inspect_case(case, args):
                 raise ValueError('Geometry must be a boolean')
             if case['geometry']:
                 result['geometry'] = inspect_geometry(deck_path)
-        if facts or charts or coverage:
+        if facts or charts or coverage or retained_material is not None:
             stage = 'source'
             source = _read_source(args.source_dir / (case_id + '.json'))
             stage = 'document'
             document = _read_document(args.document_dir / (case_id + '.json'))
             result['document_slide_count'] = len(document['slides'])
+        if retained_material is not None:
+            stage = 'source_material'
+            result['retained_source_material'] = _inspect_source_material(
+                deck_path, source, document, retained_material,
+            )
         if facts:
             stage = 'facts'
             result['facts'] = _trace_facts(
@@ -252,19 +331,24 @@ def _inspect_case(case, args):
                     result['chart_coverage'] = covered
     except (OSError, BadZipFile, ET.ParseError, KeyError, ValueError) as exc:
         error = {'id': case_id, 'status': 'error', 'error_type': type(exc).__name__}
-        if any(key in case for key in ('facts', 'charts', 'chart_coverage', 'geometry')):
+        checks = ('facts', 'charts', 'chart_coverage', 'geometry', 'retained_source_material')
+        if any(key in case for key in checks):
             error['stage'] = stage
         return error
 
     delta = result['slide_count_delta']
     count_mismatch = delta > 0 if case.get('slide_count_mode') == 'maximum' else delta != 0
     has_findings = bool(result['missing_anchors'] or result['forbidden_matches'] or count_mismatch)
-    if facts or charts or coverage:
+    if facts or charts or coverage or retained_material is not None:
         has_findings |= result['document_slide_count'] != len(slides)
     has_findings |= any(fact['first_missing'] or fact.get('first_misplaced')
                         for fact in result.get('facts', []))
     has_findings |= any(chart['first_mismatch'] for chart in result.get('charts', []))
     has_findings |= bool(result.get('geometry', {}).get('issues'))
+    has_findings |= any(
+        len(material['pptx']) < material['minimum']
+        for material in result.get('retained_source_material', {}).values()
+    )
     has_findings |= any(
         not scope['source_match'] or scope['unassigned_rows'] or scope['failed_rows']
         for scope in result.get('chart_coverage', [])
@@ -349,14 +433,14 @@ def main(argv=None):
     if any(not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', value) for value in ids):
         parser.error('Case IDs may contain letters, digits, hyphens and underscores')
 
-    snapshot_checks = ('facts', 'charts', 'chart_coverage')
+    snapshot_checks = ('facts', 'charts', 'chart_coverage', 'retained_source_material')
     needs_snapshots = any(case.get(key) for case in cases for key in snapshot_checks)
     if needs_snapshots and not (args.source_dir and args.document_dir):
-        parser.error('Cases with facts or charts require --source-dir and --document-dir')
+        parser.error('Cases with snapshots require --source-dir and --document-dir')
     if args.baseline_document_dir and not args.baseline_pptx_dir:
         parser.error('--baseline-document-dir requires --baseline-pptx-dir')
     if args.baseline_pptx_dir and needs_snapshots and not args.baseline_document_dir:
-        parser.error('Comparing cases with facts or charts requires --baseline-document-dir')
+        parser.error('Comparing cases with snapshots requires --baseline-document-dir')
 
     report = [_inspect_case(case, args) for case in cases]
     if args.baseline_pptx_dir:

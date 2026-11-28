@@ -24,7 +24,7 @@ if (pptxDir) await mkdir(pptxDir, { recursive: true })
 const reports = []
 for (const [index, path] of args.positionals.entries()) {
   const document = presentationSchema.parse(JSON.parse(await readFile(path, 'utf8')))
-  reports.push({ file: basename(path), slides: auditPresentation(document.slides, resolvePresentationTheme(document.themeId)) })
+  reports.push({ file: basename(path), slides: auditPresentation(document.slides, resolvePresentationTheme(document.themeId, document.brandbook)) })
   if (pptxDir) {
     const pptx = await buildPptx(document)
     const bytes = await pptx.write({ outputType: 'nodebuffer', compression: true }) as Buffer

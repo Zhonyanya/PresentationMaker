@@ -4,6 +4,7 @@ uv run --with playwright python tests/browser_smoke.py
 Uses synthetic accounts/documents, not the five-report ML acceptance test.
 """
 
+import json
 import os
 import re
 import time
@@ -19,24 +20,49 @@ def check_live_generation(page, source_path):
     expected = os.environ["PM_BROWSER_EXPECTED_TEXT"].casefold()
     if not expected.strip():
         raise ValueError("PM_BROWSER_EXPECTED_TEXT must contain a phrase from the report")
-    source = Path(source_path).read_text(encoding="utf-8-sig")
+    source = Path(source_path)
+    artifact_dir_value = os.getenv("PM_BROWSER_ARTIFACT_DIR")
+    artifact_dir = Path(artifact_dir_value) if artifact_dir_value else None
+    brandbook_path = os.getenv("PM_BROWSER_BRANDBOOK")
     job_id = None
+    presentation_id = None
     last_status = "before_submission"
 
     def record_status(response):
-        nonlocal job_id, last_status
+        nonlocal job_id, presentation_id, last_status
         if response.request.method != "GET" or "/api/v1/jobs/" not in response.url:
             return
         job_id = response.url.rsplit("/", 1)[-1].split("?", 1)[0]
         if response.ok:
             status = response.json()
+            presentation_id = status["presentation_id"]
             last_status = (status.get("error") or {}).get("code") or status["status"]
         else:
             last_status = f"HTTP_{response.status}"
 
     page.on("response", record_status)
-    page.get_by_label("Текст доклада или план выступления", exact=True).fill(source)
-    page.get_by_role("button", name="Создать презентацию", exact=True).click()
+    if brandbook_path:
+        with page.expect_file_chooser() as chooser:
+            page.get_by_role("button", name="Добавить брендбук", exact=True).click()
+        chooser.value.set_files(brandbook_path)
+        expect(page.get_by_role("button", name="Заменить брендбук", exact=True)).to_be_visible()
+    if os.getenv("PM_BROWSER_UPLOAD_REPORT") == "1":
+        page.locator('input[type="file"][accept*=".txt"]').set_input_files(source)
+        if source.suffix.lower() in {".txt", ".md"}:
+            expect(page.get_by_label(
+                "Текст доклада или план выступления", exact=True
+            )).to_have_value(source.read_text(encoding="utf-8-sig").strip())
+    else:
+        page.get_by_label(
+            "Текст доклада или план выступления", exact=True
+        ).fill(source.read_text(encoding="utf-8-sig"))
+    create = page.get_by_role("button", name="Создать презентацию", exact=True)
+    with page.expect_response(
+        lambda response: response.request.method == "POST"
+        and response.url.endswith("/api/v1/presentations")
+    ) as accepted:
+        create.click()
+    assert accepted.value.ok, f"Submission HTTP {accepted.value.status}"
     try:
         page.wait_for_function(
             """() => Array.from(document.querySelectorAll('h2, [role="alert"]')).some(
@@ -52,6 +78,38 @@ def check_live_generation(page, source_path):
             page.get_by_role("dialog").get_by_role(
                 "button", name="Скачать PPTX", exact=True
             ).click()
+        if artifact_dir or brandbook_path:
+            response = page.request.get(f"/api/v1/presentations/{presentation_id}")
+            assert response.ok, "Cannot read generated document"
+            presentation = response.json()
+            document = presentation["document"]
+            assert document, "Generated document is missing"
+            if brandbook_path:
+                assert document.get("brandbook"), "Imported brandbook was lost"
+            if artifact_dir:
+                artifact_dir.mkdir(parents=True, exist_ok=True)
+                downloaded.value.save_as(artifact_dir / "website.pptx")
+                (artifact_dir / "website.json").write_text(
+                    json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
+                case = {
+                    "id": "website", "slideCount": presentation["requested_slide_count"],
+                    "slide_count_mode": "maximum", "anchors": [expected], "geometry": True,
+                }
+                if os.getenv("PM_BROWSER_REQUIRE_SOURCE_MEDIA") == "1":
+                    request_source = accepted.value.request.post_data_json.get("source")
+                    assert request_source, "The browser did not send a structured source"
+                    source_dir = artifact_dir / "source"
+                    source_dir.mkdir(exist_ok=True)
+                    (source_dir / "website.json").write_text(
+                        json.dumps(request_source, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
+                    case["retained_source_material"] = {"tables": 1, "illustrations": 1}
+                cases = [case]
+                (artifact_dir / "cases.json").write_text(
+                    json.dumps(cases, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
         from xml.etree import ElementTree
 
         with zipfile.ZipFile(downloaded.value.path()) as archive:
