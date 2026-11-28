@@ -1,6 +1,7 @@
 import copy
 import io
 import json
+import logging
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -10,6 +11,7 @@ import pytest
 from app.core.errors import AppError
 from app.db.models import utcnow
 from app.ml import runner
+from app.ml.provider_metrics import time_provider_phase
 from app.worker import call_ml
 
 
@@ -43,11 +45,14 @@ def test_runner_normalizes_json_and_keeps_ml_stdout_out_of_protocol(run_ml, docu
     def invoke(kind, inputs):
         assert kind == "generate" and inputs["slideCount"] == 12
         print("private report and model diagnostics")
-        return json.dumps(document, ensure_ascii=False)
+        with time_provider_phase("oauth"), time_provider_phase("completion"):
+            return json.dumps(document, ensure_ascii=False)
 
     output = run(invoke, inputs={"slideCount": 12})
     assert "private report" not in output
-    result = json.loads(output)["document"]
+    reply = json.loads(output)
+    assert set(reply["provider_timings_ms"]) == {"oauth", "completion"}
+    result = reply["document"]
     assert result["title"] == document["title"]
     assert len({slide["id"] for slide in result["slides"]}) == len(result["slides"])
     assert timer.call_args_list[0].args[1] > 0
@@ -181,6 +186,8 @@ def test_parent_protocol_checks_reply_and_always_reaps_process(
             "error": {"code": "ML_PROVIDER_UNAVAILABLE"},
             "diagnostic": "transport" if outcome == "provider_transport" else "private model data",
         }
+    reply["provider_timings_ms"] = {"oauth": 12, "completion": "private model data"}
+    caplog.set_level(logging.INFO, logger=worker.logger.name)
     exchange = Mock(return_value=b"{" if outcome == "invalid_json" else json.dumps(reply).encode())
     kill = Mock()
     monkeypatch.setattr(worker.subprocess, "Popen", start)
@@ -213,6 +220,10 @@ def test_parent_protocol_checks_reply_and_always_reaps_process(
             assert "private model data" not in caplog.text
         else:
             assert exc.value.code == "GENERATION_FAILED"
+    if outcome not in {"nonzero", "expired", "invalid_json"}:
+        assert "ml_provider_timing job_id=job phase=oauth duration_ms=12" in caplog.text
+        assert "phase=completion" not in caplog.text
+        assert "private model data" not in caplog.text
     assert start.call_args.kwargs["start_new_session"] is True
     payload = json.loads(exchange.call_args.args[1])
     assert payload["inputs"]["job_id"] == "job"

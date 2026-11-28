@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.ml.adapter import get_adapter
 from app.ml.errors import PUBLIC_ERRORS, ProviderFailure
+from app.ml.provider_metrics import provider_timings
 from app.presentations.schemas import normalize_document, validate_revision
 
 
@@ -29,6 +30,8 @@ def main():
 
     signal.signal(signal.SIGALRM, expire)
     signal.setitimer(signal.ITIMER_REAL, remaining)
+    timings: dict[str, int] = {}
+    metrics_token = provider_timings.set(timings)
     stage = "adapter"
     try:
         # ML stdout must not corrupt protocol or expose private content in application logs.
@@ -64,6 +67,10 @@ def main():
         }
     except Exception:
         reply = {"error": {"code": "GENERATION_FAILED", "message": "Ошибка выполнения ML."}}
+    finally:
+        provider_timings.reset(metrics_token)
+    if timings:
+        reply["provider_timings_ms"] = timings
     json.dump(reply, sys.stdout, ensure_ascii=False)
     signal.setitimer(signal.ITIMER_REAL, 0)
 

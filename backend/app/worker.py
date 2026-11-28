@@ -22,7 +22,7 @@ from app.core.process import exchange
 from app.db.engine import sync_sessions
 from app.db.models import Job, Presentation, Session, utcnow
 from app.jobs.service import ACTIVE
-from app.ml.errors import PROVIDER_FAILURE_REASONS, PUBLIC_ERRORS
+from app.ml.errors import PROVIDER_FAILURE_REASONS, PROVIDER_PHASES, PUBLIC_ERRORS
 from app.presentations.schemas import normalize_document, validate_revision
 
 logger = logging.getLogger(__name__)
@@ -286,6 +286,15 @@ def call_ml(identifier, attempt, kind, snapshot, deadline):
                 raise TimeoutError
             raise AppError(502, "GENERATION_FAILED", "ML-процесс завершился с ошибкой.")
         reply = json.loads(stdout)
+        timings = reply.get("provider_timings_ms")
+        if isinstance(timings, dict):
+            for phase in PROVIDER_PHASES:
+                elapsed = timings.get(phase)
+                if type(elapsed) is int and 0 <= elapsed <= settings.job_deadline_seconds * 1000:
+                    logger.info(
+                        "ml_provider_timing job_id=%s phase=%s duration_ms=%d",
+                        identifier, phase, elapsed,
+                    )
         if "error" in reply:
             code = reply["error"]["code"]
             if code not in PUBLIC_ERRORS:

@@ -2,7 +2,28 @@
 
 from app.core.errors import AppError
 
-PROVIDER_FAILURE_REASONS = frozenset({'transport', 'upstream_5xx', 'blacklist', 'upstream_4xx'})
+PROVIDER_PHASES = ("oauth", "completion")
+NETWORK_FAILURES = {
+    "ConnectTimeout": "connect_timeout",
+    "ReadTimeout": "read_timeout",
+    "WriteTimeout": "write_timeout",
+    "PoolTimeout": "pool_timeout",
+    "ConnectError": "connect",
+    "ReadError": "read",
+    "WriteError": "write",
+    "RemoteProtocolError": "remote_protocol",
+    "LocalProtocolError": "local_protocol",
+    "ProxyError": "proxy",
+}
+PROVIDER_FAILURE_REASONS = frozenset(
+    {"transport", "upstream_5xx", "blacklist", "upstream_4xx"}
+    | {
+        f"{phase}_{reason}"
+        for phase in PROVIDER_PHASES
+        for reason in (*NETWORK_FAILURES.values(), "timeout", "transport", "http_timeout",
+                       "upstream_5xx", "upstream_4xx", "rate_limit")
+    }
+)
 
 
 class ProviderFailure(AppError):

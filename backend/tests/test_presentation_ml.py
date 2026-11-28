@@ -394,7 +394,12 @@ def test_sdk_transport_disables_retries_and_validates_payload(monkeypatch, docum
         def __exit__(self, *_):
             pass
 
+        def get_token(self):
+            options["auth_called"] = True
+            return SimpleNamespace(access_token="test-token")
+
         def chat(self, payload):
+            assert options["auth_called"] is True
             Chat.model_validate(payload)
             return SimpleNamespace(choices=[SimpleNamespace(
                 finish_reason="stop", message=SimpleNamespace(content=json.dumps(document)))])

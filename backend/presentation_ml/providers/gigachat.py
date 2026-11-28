@@ -4,7 +4,8 @@ import json
 import os
 
 from app.core.errors import AppError
-from app.ml.errors import PUBLIC_ERRORS, ProviderFailure
+from app.ml.errors import NETWORK_FAILURES, PUBLIC_ERRORS, ProviderFailure
+from app.ml.provider_metrics import time_provider_phase
 
 
 def _provider_error(code):
@@ -21,15 +22,26 @@ def _request_document(*, system, payload, schema, timeout):
     model = os.getenv("GIGACHAT_MODEL", "").strip()
     if not credentials or not model:
         raise RuntimeError("GigaChat credentials and model must be configured")
-    options = dict(credentials=credentials, model=model,
-                   scope=os.getenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS"),
+    options = dict(model=model,
                    base_url="https://api.giga.chat/v1", timeout=timeout,
                    verify_ssl_certs=True, max_retries=0)
     if os.getenv("GIGACHAT_CA_BUNDLE"):
         options["ca_bundle_file"] = os.environ["GIGACHAT_CA_BUNDLE"]
     # No application-level retries: a second generation can incur extra cost.
+    scope = os.getenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS")
+    phase = "oauth"
     try:
-        with GigaChat(**options) as client:
+        with time_provider_phase(phase), GigaChat(
+            **options, credentials=credentials, scope=scope
+        ) as auth_client:
+            token = auth_client.get_token()
+        if token is None:
+            raise ProviderFailure("ML_PROVIDER_REJECTED", "oauth_upstream_4xx")
+        phase = "completion"
+        # Explicitly override SDK environment credentials to prevent a refresh and replay on 401.
+        with time_provider_phase(phase), GigaChat(
+            **options, access_token=token.access_token, credentials="", user="", password=""
+        ) as client:
             response = client.chat({
                 "model": model, "messages": [
                     {"role": "system", "content": system},
@@ -38,22 +50,24 @@ def _request_document(*, system, payload, schema, timeout):
                 "temperature": 0.2, "stream": False,
                 "response_format": {"type": "json_schema", "schema": schema, "strict": True},
             })
-    except httpx.TimeoutException:
-        raise _provider_error("ML_PROVIDER_TIMEOUT") from None
-    except httpx.TransportError:
-        raise ProviderFailure("ML_PROVIDER_UNAVAILABLE", "transport") from None
+    except httpx.TransportError as exc:
+        timeout_error = isinstance(exc, httpx.TimeoutException)
+        code = "ML_PROVIDER_TIMEOUT" if timeout_error else "ML_PROVIDER_UNAVAILABLE"
+        fallback = "timeout" if timeout_error else "transport"
+        reason = NETWORK_FAILURES.get(type(exc).__name__, fallback)
+        raise ProviderFailure(code, f"{phase}_{reason}") from None
     except LengthFinishReasonError:
         raise _provider_error("ML_PROVIDER_INCOMPLETE") from None
     except ResponseError as exc:
         if exc.status_code in (408, 504):
-            code = "ML_PROVIDER_TIMEOUT"
+            code, reason = "ML_PROVIDER_TIMEOUT", "http_timeout"
         elif exc.status_code == 429:
-            code = "ML_PROVIDER_BUSY"
+            code, reason = "ML_PROVIDER_BUSY", "rate_limit"
         elif exc.status_code >= 500:
-            raise ProviderFailure("ML_PROVIDER_UNAVAILABLE", "upstream_5xx") from None
+            code, reason = "ML_PROVIDER_UNAVAILABLE", "upstream_5xx"
         else:
-            raise ProviderFailure("ML_PROVIDER_REJECTED", "upstream_4xx") from None
-        raise _provider_error(code) from None
+            code, reason = "ML_PROVIDER_REJECTED", "upstream_4xx"
+        raise ProviderFailure(code, f"{phase}_{reason}") from None
     choice = response.choices[0] if response.choices else None
     if choice and choice.finish_reason == "blacklist":
         raise ProviderFailure("ML_PROVIDER_REJECTED", "blacklist")

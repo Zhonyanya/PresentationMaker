@@ -8,7 +8,10 @@ import pytest
 
 @pytest.mark.parametrize(("failure", "code"), [
     ("timeout", "ML_PROVIDER_TIMEOUT"),
+    ("oauth", "ML_PROVIDER_TIMEOUT"),
+    ("protocol", "ML_PROVIDER_UNAVAILABLE"),
     ("gateway", "ML_PROVIDER_TIMEOUT"),
+    ("unauthorized", "ML_PROVIDER_REJECTED"),
     ("server", "ML_PROVIDER_UNAVAILABLE"),
     ("quota", "ML_PROVIDER_BUSY"),
     ("length", "ML_PROVIDER_INCOMPLETE"),
@@ -23,10 +26,13 @@ def test_gigachat_reports_actionable_failure_without_exposing_the_response(
     from app.core.errors import AppError
     from presentation_ml.providers.gigachat import _request_document
 
+    chat_calls = []
+
     class Client:
         def __init__(self, **options):
             assert options["max_retries"] == 0
             assert options["verify_ssl_certs"] is True
+            self.options = options
 
         def __enter__(self):
             return self
@@ -34,11 +40,24 @@ def test_gigachat_reports_actionable_failure_without_exposing_the_response(
         def __exit__(self, *_):
             return False
 
+        def get_token(self):
+            if failure == "oauth":
+                raise httpx.ConnectTimeout("private context")
+            assert self.options["credentials"] == "test-only"
+            return SimpleNamespace(access_token="private test token")
+
         def chat(self, _):
+            assert self.options["credentials"] == self.options["user"] == ""
+            assert self.options["password"] == ""
+            assert self.options["access_token"] == "private test token"
+            chat_calls.append(True)
+            assert failure != "oauth"
+            if failure == "protocol":
+                raise httpx.RemoteProtocolError("private context")
             if failure == "timeout":
                 raise httpx.ReadTimeout("private context")
             if failure != "length":
-                status = {"gateway": 504, "server": 500, "quota": 429}[failure]
+                status = {"gateway": 504, "server": 500, "quota": 429, "unauthorized": 401}[failure]
                 raise exceptions.ResponseError(
                     "https://invalid.example", status, b"private body", None
                 )
@@ -49,8 +68,16 @@ def test_gigachat_reports_actionable_failure_without_exposing_the_response(
     monkeypatch.setenv("GIGACHAT_MODEL", "GigaChat-3-Ultra")
     with pytest.raises(AppError) as error:
         _request_document(system="", payload={}, schema={}, timeout=5)
+    assert len(chat_calls) == (0 if failure == "oauth" else 1)
     assert error.value.code == code
     assert "private" not in error.value.message
+    expected_reason = {
+        "timeout": "completion_read_timeout",
+        "oauth": "oauth_connect_timeout",
+        "protocol": "completion_remote_protocol",
+    }.get(failure)
+    if expected_reason:
+        assert error.value.reason == expected_reason
 
 
 @pytest.mark.parametrize(('operation', 'digest'), [
