@@ -16,9 +16,9 @@ import pytest
 def test_gigachat_reports_actionable_failure_without_exposing_the_response(
     monkeypatch, failure, code,
 ):
-    from gigachat import exceptions
     import gigachat
     import httpx
+    from gigachat import exceptions
 
     from app.core.errors import AppError
     from presentation_ml.providers.gigachat import _request_document
@@ -39,7 +39,9 @@ def test_gigachat_reports_actionable_failure_without_exposing_the_response(
                 raise httpx.ReadTimeout("private context")
             if failure != "length":
                 status = {"gateway": 504, "server": 500, "quota": 429}[failure]
-                raise exceptions.ResponseError("https://invalid.example", status, b"private body", None)
+                raise exceptions.ResponseError(
+                    "https://invalid.example", status, b"private body", None
+                )
             return SimpleNamespace(choices=[SimpleNamespace(finish_reason="length")])
 
     monkeypatch.setattr(gigachat, "GigaChat", Client)

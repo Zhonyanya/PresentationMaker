@@ -106,7 +106,9 @@ def test_generate_rejects_invalid_or_contentless_sources(source):
 
 
 @pytest.mark.parametrize("theme_id", [None, "urfu"])
-def test_source_snapshot_survives_publish_and_is_used_for_revision_and_deleted(client, database, theme_id):
+def test_source_snapshot_survives_publish_and_is_used_for_revision_and_deleted(
+    client, database, theme_id
+):
     from app.worker import execute_job
 
     _, csrf = register(client)

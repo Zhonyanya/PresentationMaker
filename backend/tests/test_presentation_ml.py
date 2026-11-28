@@ -758,7 +758,9 @@ def test_structured_generation_keeps_valid_slides_when_the_plan_is_invalid(
     if plan_problem == 'missing_intent':
         result['plan'].pop()
     else:
-        result['plan'][1]['evidence_ids'] = ['missing-block'] if plan_problem == 'unknown_evidence' else []
+        result["plan"][1]["evidence_ids"] = (
+            ["missing-block"] if plan_problem == "unknown_evidence" else []
+        )
     calls = provider(monkeypatch, ml, result)
 
     deck = ml._generate(**inputs, source=source)
@@ -816,11 +818,19 @@ def test_joined_heading_preserves_its_content_slide_table(monkeypatch, ml, input
 def test_generation_omits_null_optional_fields_without_rewriting_visible_content(
     monkeypatch, ml, inputs,
 ):
-    candidate = {'title': 'Пилот', 'slides': [
-        {'layout': 'title', 'title': 'Пилот', 'subtitle': None, 'caption': None},
-        {'layout': 'text', 'title': 'Результат', 'body': 'Результат получен в пилоте.', 'notes': None},
-        {'layout': 'closing', 'title': 'Итоги', 'subtitle': 'Пилот завершён.'},
-    ]}
+    candidate = {
+        "title": "Пилот",
+        "slides": [
+            {"layout": "title", "title": "Пилот", "subtitle": None, "caption": None},
+            {
+                "layout": "text",
+                "title": "Результат",
+                "body": "Результат получен в пилоте.",
+                "notes": None,
+            },
+            {"layout": "closing", "title": "Итоги", "subtitle": "Пилот завершён."},
+        ],
+    }
     provider(monkeypatch, ml, candidate)
     slides = ml.generate(**inputs)['slides']
     assert 'subtitle' not in slides[0] and 'caption' not in slides[0]
@@ -869,9 +879,14 @@ def test_generation_places_a_cited_source_table_as_native_cells(
         assert 'sourceMaterial' not in slides[1]
 
 
-@pytest.mark.parametrize('invalid', [None, 'column', 'missing_cell', 'row', 'missing_label', 'other_label_column'])
+@pytest.mark.parametrize(
+    "invalid", [None, "column", "missing_cell", "row", "missing_label", "other_label_column"]
+)
 def test_planned_large_table_uses_addressed_rows_and_columns_with_source_headers(
-    monkeypatch, ml, inputs, invalid,
+    monkeypatch,
+    ml,
+    inputs,
+    invalid,
 ):
     monkeypatch.setenv('PM_ML_PROMPT_VERSION', 'v4')
     rows = [['Сценарий', 'Период', 'Энергия, кВт·ч на 1000 изображений',
@@ -921,9 +936,17 @@ def test_generation_can_render_a_table_from_a_regular_text_source(monkeypatch, m
          'text': 'Breakdown by district: North – 2,100.5 MWh (industrial users – 51%), '
                  'and South – 2,221 MWh (industrial users – 55%).'},
     ]}
-    result = {'title': 'Electricity', 'slides': [
-        {'layout': 'text', 'title': 'Differences between districts', 'body': 'Two districts reported usage.'},
-    ], 'plan': [{'evidence_ids': ['block-2'], 'visual_kind': 'table'}]}
+    result = {
+        "title": "Electricity",
+        "slides": [
+            {
+                "layout": "text",
+                "title": "Differences between districts",
+                "body": "Two districts reported usage.",
+            },
+        ],
+        "plan": [{"evidence_ids": ["block-2"], "visual_kind": "table"}],
+    }
     provider(monkeypatch, ml, result)
 
     slide = ml.generate(**inputs, source=source)['slides'][1]
@@ -945,14 +968,23 @@ def test_generation_restores_explicitly_referenced_table_even_without_a_plan(
     source = {'blocks': [table]}
     if reused_number:
         source['blocks'].append(dict(table, id='other-table', page=8))
-    result = {'title': 'Энергопотребление', 'slides': [
-        {'layout': 'text', 'title': 'Сценарии', 'body': 'Мощность по сценариям показана в таблице 6.'},
-        {'layout': 'text', 'title': 'Условия', 'body': 'Повтор вычислений по табл. №6.'},
-    ]}
+    result = {
+        "title": "Энергопотребление",
+        "slides": [
+            {
+                "layout": "text",
+                "title": "Сценарии",
+                "body": "Мощность по сценариям показана в таблице 6.",
+            },
+            {"layout": "text", "title": "Условия", "body": "Повтор вычислений по табл. №6."},
+        ],
+    }
     provider(monkeypatch, ml, result)
 
     deck = ml._generate(**inputs, source=source)
-    materials = [slide['sourceMaterial'] for slide in deck.document['slides'] if 'sourceMaterial' in slide]
+    materials = [
+        slide["sourceMaterial"] for slide in deck.document["slides"] if "sourceMaterial" in slide
+    ]
     assert materials == ([] if reused_number else [{'kind': 'table', 'page': 4, 'rows': rows}])
 
 
@@ -1012,9 +1044,14 @@ def test_generation_offers_addressable_pdf_chart_and_uses_plan_block_without_pro
     assert 'composition' not in slides[2]
 
 
-@pytest.mark.parametrize('variant', ['exact', 'integer_percent', 'duplicate', 'unit', 'year', 'one_value'])
+@pytest.mark.parametrize(
+    "variant", ["exact", "integer_percent", "duplicate", "unit", "year", "one_value"]
+)
 def test_vector_chart_matches_published_numbers_when_draft_omits_figure_reference(
-    monkeypatch, ml, inputs, variant,
+    monkeypatch,
+    ml,
+    inputs,
+    variant,
 ):
     monkeypatch.setenv('PM_ML_PROMPT_VERSION', 'v4')
     first = {
@@ -1049,10 +1086,17 @@ def test_vector_chart_matches_published_numbers_when_draft_omits_figure_referenc
     slides = ml.generate(**inputs, source=source)['slides']
     assert slides[1]['body'] == body
     if variant in {'exact', 'integer_percent'}:
-        assert slides[1]['composition'] == {
-            'kind': 'comparison', 'categories': ['Группа А', 'Группа Б', 'Группа В'], 'unit': '%',
-            'series': [{'label': '2023', 'values': [48.9, 47.3, 52.7]},
-                       {'label': '2024', 'values': [50 if variant == 'integer_percent' else 51.5, 53.9, 55.8]}],
+        assert slides[1]["composition"] == {
+            "kind": "comparison",
+            "categories": ["Группа А", "Группа Б", "Группа В"],
+            "unit": "%",
+            "series": [
+                {"label": "2023", "values": [48.9, 47.3, 52.7]},
+                {
+                    "label": "2024",
+                    "values": [50 if variant == "integer_percent" else 51.5, 53.9, 55.8],
+                },
+            ],
         }
     else:
         assert 'composition' not in slides[1]
@@ -1085,7 +1129,10 @@ def test_indexed_source_figure_import_reuses_pixels_and_ignores_ambiguous_catalo
     assert deck['slides'][1]['sourceMaterial'] == {'kind':'image', 'page':1, 'png':png}
     assert 'sourceMaterial' not in deck['slides'][2]
     assert png not in repr(calls[0]['payload'])
-    assert [visual['kind'] for visual in calls[0]['payload']['source_visuals']] == ['figure', 'figure']
+    assert [visual["kind"] for visual in calls[0]["payload"]["source_visuals"]] == [
+        "figure",
+        "figure",
+    ]
 
 
 def test_figure_selection_can_use_two_ratios_from_adjacent_source_prose(monkeypatch, ml, inputs):
@@ -1099,11 +1146,26 @@ def test_figure_selection_can_use_two_ratios_from_adjacent_source_prose(monkeypa
         {'id':'figure', 'kind':'illustration', 'page':2, 'locator':'30,90,200,220',
          'caption':'Trips to and from school by main mode and age [STAT0613]', 'png':png},
     ]}
-    result = {'title':'Survey', 'slides':[
-        {'layout':'text', 'title':'School response rate', 'body':'84% responded, up from 82%.'},
-        {'layout':'text', 'title':'Children’s school travel', 'body':'Walking accounted for 47% in 2025 and 51% in 2024.'},
-        {'layout':'text', 'title':'Survey participation', 'body':'47% in 2025 and 51% in 2024.'},
-    ]}
+    result = {
+        "title": "Survey",
+        "slides": [
+            {
+                "layout": "text",
+                "title": "School response rate",
+                "body": "84% responded, up from 82%.",
+            },
+            {
+                "layout": "text",
+                "title": "Children’s school travel",
+                "body": "Walking accounted for 47% in 2025 and 51% in 2024.",
+            },
+            {
+                "layout": "text",
+                "title": "Survey participation",
+                "body": "47% in 2025 and 51% in 2024.",
+            },
+        ],
+    }
     provider(monkeypatch, ml, result)
     slides = ml.generate(**inputs, source=source)['slides']
     assert slides[2]['sourceMaterial'] == {'kind':'image', 'page':2, 'png':png}
@@ -1128,7 +1190,9 @@ def test_figure_selection_uses_unique_verbatim_adjacent_prose(duplicate):
         blocks.append(IllustrationBlock('other-chart', '30,230,200,390', 'Travel patterns', 2, png))
     slide = {'id': 'slide', 'layout': 'text', 'title': 'Routenwahl nach Altersgruppe', 'body': body}
     apply_referenced_figures({'slides': [slide]}, SourceDocument(tuple(blocks)), None)
-    assert slide.get('sourceMaterial') == (None if duplicate else {'kind': 'image', 'page': 2, 'png': png})
+    assert slide.get("sourceMaterial") == (
+        None if duplicate else {"kind": "image", "page": 2, "png": png}
+    )
 
 
 @pytest.mark.parametrize('body, attached', [
@@ -1183,7 +1247,9 @@ def test_numbered_formula_uses_the_source_image_without_sending_it_to_the_model(
 
 
 @pytest.mark.parametrize('ambiguous', [False, True])
-def test_generation_restores_unambiguous_prefix_without_changing_denominator(monkeypatch, ml, inputs, ambiguous):
+def test_generation_restores_unambiguous_prefix_without_changing_denominator(
+    monkeypatch, ml, inputs, ambiguous
+):
     monkeypatch.setenv('PM_ML_PROMPT_VERSION', 'v4')
     source = 'Медиана составила 1,35 кВт·ч на 1000 изображений.'
     draft = source.replace('кВт·ч', 'Вт·ч')
@@ -1420,7 +1486,9 @@ def test_provider_cannot_change_requested_scope_or_caller_target_lists(
 
 @pytest.mark.parametrize('extra_slot', [False, True])
 @pytest.mark.parametrize('with_plan', [False, True])
-def test_two_source_charts_split_only_with_a_free_slide(monkeypatch, ml, inputs, extra_slot, with_plan):
+def test_two_source_charts_split_only_with_a_free_slide(
+    monkeypatch, ml, inputs, extra_slot, with_plan
+):
     monkeypatch.setenv('PM_ML_PROMPT_VERSION', 'v4')
     first = 'На площадке А доли в 2023 и 2024 годах составили 14%, 18%, 24% и 31%.'
     second = 'На площадке Б опубликованы доли 42%, 49%, 57% и 62%.'
@@ -1456,7 +1524,10 @@ def test_two_source_charts_split_only_with_a_free_slide(monkeypatch, ml, inputs,
     assert len(slides) == 3 + int(extra_slot)
     if extra_slot:
         assert [s['body'] for s in slides[1:-1]] == [first, second]
-        assert [s['composition']['series'][1]['values'] for s in slides[1:-1]] == [[18, 31], [49, 62]]
+        assert [s["composition"]["series"][1]["values"] for s in slides[1:-1]] == [
+            [18, 31],
+            [49, 62],
+        ]
         assert slides[1]['id'] != slides[2]['id']
         assert [s['notes'] for s in slides[1:-1]] == [
             'Источник: рисунок 1.1, стр. 1.', 'Источник: рисунок 1.2, стр. 2.',

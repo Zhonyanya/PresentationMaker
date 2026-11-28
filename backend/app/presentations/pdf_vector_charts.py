@@ -1,11 +1,10 @@
 """Read printed data from captioned PDF bar charts with a vector text layer."""
 
+import re
 from bisect import bisect_right
 from collections import Counter
 from itertools import pairwise
-import re
 from statistics import median
-
 
 _FIGURE = re.compile(r'^\s*(?:рисунок|figure)\s+(\d+(?:\.\d+)+[а-яa-z]?)\s*[–—-]\s*', re.I)
 _YEAR = re.compile(r'(?:19|20)\d{2}')
@@ -98,8 +97,13 @@ def _filled_shapes(shapes):
         paint = shape['non_stroking_color']
         if isinstance(paint, (int, float)):
             paint = (paint,)
-        if (not isinstance(paint, (tuple, list)) or len(paint) not in (1, 3, 4)
-                or any(not isinstance(channel, (int, float)) or not 0 <= channel <= 1 for channel in paint)):
+        if (
+            not isinstance(paint, (tuple, list))
+            or len(paint) not in (1, 3, 4)
+            or any(
+                not isinstance(channel, (int, float)) or not 0 <= channel <= 1 for channel in paint
+            )
+        ):
             continue
         white_score = 1 - max(paint) if len(paint) == 4 else min(paint)
         yield {**shape, 'non_stroking_color': tuple(paint), 'white_score': white_score}
@@ -112,9 +116,18 @@ def _bar_chart_rows(page, bounds, rects, objects, caption):
     if not 2 <= len(counts) <= 6 or len(set(counts.values())) != 1:
         return None
     baseline = max(bar['bottom'] for bar in bars)
-    legend = sorted((item for item in objects if _inside(item, bounds)
-                     and item['top'] > baseline and 2 <= item['width'] <= 12
-                     and 2 <= item['height'] <= 12 and item['non_stroking_color'] in counts), key=_x)
+    legend = sorted(
+        (
+            item
+            for item in objects
+            if _inside(item, bounds)
+            and item["top"] > baseline
+            and 2 <= item["width"] <= 12
+            and 2 <= item["height"] <= 12
+            and item["non_stroking_color"] in counts
+        ),
+        key=_x,
+    )
     if len(legend) != len(counts) or len({m['non_stroking_color'] for m in legend}) != len(counts):
         return None
     legend_top = min(marker['top'] for marker in legend)
@@ -143,8 +156,14 @@ def _bar_chart_rows(page, bounds, rects, objects, caption):
         return None
     unit = '%' if '%' in caption else ''
     metric = _FIGURE.sub('', caption, count=1)
-    return (('Категория', metric, *[None] * (len(labels) - 1)), (None, *labels),
-            *((name, *(value + unit for value in row)) for name, row in zip(groups, values, strict=True)))
+    return (
+        ("Категория", metric, *[None] * (len(labels) - 1)),
+        (None, *labels),
+        *(
+            (name, *(value + unit for value in row))
+            for name, row in zip(groups, values, strict=True)
+        ),
+    )
 
 
 def read_vector_bar_charts(page):

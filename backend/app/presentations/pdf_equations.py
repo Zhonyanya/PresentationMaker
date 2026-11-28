@@ -1,8 +1,7 @@
 """Find numbered display equations without reconstructing the math from text."""
 
-from itertools import pairwise
 import re
-
+from itertools import pairwise
 
 _TAG = re.compile(r'\(([1-9]\d{0,2})\)')
 _MATH_FONT = re.compile(r'(?:^|\+)(?:CMMI|CMSY|CMEX|STIX.*Math|CambriaMath)', re.I)

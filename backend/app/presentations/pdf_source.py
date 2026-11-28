@@ -227,10 +227,14 @@ def _captioned_ruled_tables(page, grid_tables):
     for edges in rules.values():
         edges.sort(key=lambda edge: edge['top'])
         last_bottom = page.bbox[1]
-        for first, header, last in zip(edges, edges[1:], edges[2:]):
+        for first, header, last in zip(edges, edges[1:], edges[2:], strict=False):
             left, top, right, _ = _bounds(first)
             header_bottom, bottom = header['top'], last['top']
-            if top < last_bottom or not 8 <= header_bottom - top <= 28 or bottom - header_bottom < 12:
+            if (
+                top < last_bottom
+                or not 8 <= header_bottom - top <= 28
+                or bottom - header_bottom < 12
+            ):
                 continue
             right = min(right, page.bbox[2])
             bounds = left, top, right, bottom

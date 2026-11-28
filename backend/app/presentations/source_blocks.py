@@ -76,7 +76,11 @@ def validate_source(source: SourceDocument) -> SourceDocument:
     if len(ids) != len(source.blocks) or any(not identifier.strip() for identifier in ids):
         raise ValueError('Source block identifiers must be unique and nonblank')
     content = source_text(source)
-    limit = MAX_PAGINATED_SOURCE_TEXT if all(block.page is not None for block in source.blocks) else MAX_SOURCE_TEXT
+    limit = (
+        MAX_PAGINATED_SOURCE_TEXT
+        if all(block.page is not None for block in source.blocks)
+        else MAX_SOURCE_TEXT
+    )
     if not content or len(content.encode('utf-16-le')) // 2 > limit:
         raise ValueError('Source content is empty or too long')
     if sum(len(block.png or '') for block in source.blocks

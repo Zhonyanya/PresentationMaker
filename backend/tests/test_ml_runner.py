@@ -163,7 +163,9 @@ def test_runner_enforces_revision_identity_without_explicit_targets(run_ml, docu
     "outcome", ["success", "nonzero", "expired", "unknown", "invalid_json", "diagnostic", "private",
                 "provider_transport", "provider_private"]
 )
-def test_parent_protocol_checks_reply_and_always_reaps_process(monkeypatch, document, outcome, caplog):
+def test_parent_protocol_checks_reply_and_always_reaps_process(
+    monkeypatch, document, outcome, caplog
+):
     from app import worker
 
     process = Mock(pid=12345, returncode=1 if outcome in {"nonzero", "expired"} else 0)

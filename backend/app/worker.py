@@ -150,7 +150,9 @@ def fail_job(identifier, attempt, code, message, *, timed_out=False):
             job.input_snapshot = {}
         else:
             return
-    logger.warning("job_progress job_id=%s stage=%s outcome=failed code=%s", identifier, stage, code)
+    logger.warning(
+        "job_progress job_id=%s stage=%s outcome=failed code=%s", identifier, stage, code
+    )
 
 
 def heartbeat(identifier, attempt, deadline=None):
@@ -230,7 +232,11 @@ def call_ml(identifier, attempt, kind, snapshot, deadline):
     inputs.pop("themeId", None)
     inputs.pop("brandbook", None)
     if kind == "revise" and "document" in inputs:
-        inputs["document"] = {key: value for key, value in inputs["document"].items() if key not in {"themeId", "brandbook"}}
+        inputs["document"] = {
+            key: value
+            for key, value in inputs["document"].items()
+            if key not in {"themeId", "brandbook"}
+        }
     payload = json.dumps({"kind": kind, "inputs": inputs}, ensure_ascii=False).encode()
     parent_read, parent_write = os.pipe()
     try:
@@ -294,8 +300,14 @@ def call_ml(identifier, attempt, kind, snapshot, deadline):
                 logger.warning("ml_invalid_response job_id=%s reason=%s", identifier, diagnostic)
             elif code.startswith("ML_PROVIDER_"):
                 diagnostic = reply.get("diagnostic")
-                reason = diagnostic if isinstance(diagnostic, str) and diagnostic in PROVIDER_FAILURE_REASONS else "unspecified"
-                logger.warning("ml_provider_failure job_id=%s code=%s reason=%s", identifier, code, reason)
+                reason = (
+                    diagnostic
+                    if isinstance(diagnostic, str) and diagnostic in PROVIDER_FAILURE_REASONS
+                    else "unspecified"
+                )
+                logger.warning(
+                    "ml_provider_failure job_id=%s code=%s reason=%s", identifier, code, reason
+                )
             raise AppError(502, code, PUBLIC_ERRORS[code])
         return reply["document"]
     finally:
@@ -410,7 +422,11 @@ def execute_job(identifier: str):
         job.started_at = job.heartbeat_at = utcnow()
         snapshot, kind, deadline = job.input_snapshot, job.kind, job.deadline_at
         queue_ms = (job.started_at - job.created_at).total_seconds() * 1000
-    logger.info("job_progress job_id=%s stage=queue outcome=completed duration_ms=%.0f", identifier, queue_ms)
+    logger.info(
+        "job_progress job_id=%s stage=queue outcome=completed duration_ms=%.0f",
+        identifier,
+        queue_ms,
+    )
     try:
         started = monotonic()
         logger.info("job_progress job_id=%s stage=ml outcome=started", identifier)
@@ -431,7 +447,9 @@ def execute_job(identifier: str):
             result, generation=kind == "generate", max_bytes=settings.max_ml_bytes
         )
         document.pop("themeId", None)
-        theme_id = snapshot.get("themeId") if kind == "generate" else snapshot["document"].get("themeId")
+        theme_id = (
+            snapshot.get("themeId") if kind == "generate" else snapshot["document"].get("themeId")
+        )
         if theme_id is not None:
             document["themeId"] = theme_id
         document.pop("brandbook", None)

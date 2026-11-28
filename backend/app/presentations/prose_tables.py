@@ -4,7 +4,6 @@ import re
 
 from .source_blocks import MAX_SOURCE_TEXT, SourceDocument, TableBlock, TextBlock, source_text
 
-
 _NUMBER = r'[+−-]?(?:\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+|\d+)(?:[.,]\d+)?'
 _UNIT = r'(?P<unit>[^(),;:\n]{1,64})'
 _SCOPE = r'(?P<scope>[^()%:;\n]{3,110}?)'
@@ -64,7 +63,11 @@ def parallel_count_table(text: str) -> tuple[tuple[str, ...], ...] | None:
         labels = [_words(item['label']) for item in matches]
         units = {_words(item['unit']) for item in matches}
         scopes = {_words(item['scope']).casefold() for item in matches}
-        if len(set(label.casefold() for label in labels)) != len(labels) or len(units) != 1 or len(scopes) != 1:
+        if (
+            len(set(label.casefold() for label in labels)) != len(labels)
+            or len(units) != 1
+            or len(scopes) != 1
+        ):
             continue
         unit = _words(matches[0]['unit'])
         scope = _words(matches[0]['scope'])
@@ -95,7 +98,9 @@ def with_parallel_tables(source: SourceDocument) -> SourceDocument:
             rows = parallel_count_table(paragraph)
             if not rows:
                 continue
-            table = TableBlock(identifier, rows, block.page, comparable=False, caption=' · '.join(rows[0][1:]))
+            table = TableBlock(
+                identifier, rows, block.page, comparable=False, caption=" · ".join(rows[0][1:])
+            )
             size = 2 + len(source_text(SourceDocument((table,))).encode('utf-16-le')) // 2
             if size <= available:
                 additions.append(table)

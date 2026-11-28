@@ -272,7 +272,9 @@ def test_budget_compaction_keeps_verified_visual_with_its_original_slide(short_s
         {'id': 'closing', 'layout': 'closing', 'title': 'Summary'},
     ]
     plans = {s['id']: (SlideIntent('', '', (), ''),) for s in slides}
-    plans['table'] = (SlideIntent('', '', (EvidenceAddress('block-1', 'source-table'),), '', 'table'),)
+    plans["table"] = (
+        SlideIntent("", "", (EvidenceAddress("block-1", "source-table"),), "", "table"),
+    )
     compact = _pack_short_generation if short_source else _fit_generation_budget
     fitted = compact({'title': 'Output', 'slides': slides}, 4, plans)['slides']
     assert fitted[1] == slides[1]
@@ -644,8 +646,14 @@ def test_pasted_table_fallback_requires_matching_label_value_pairs(february, att
     from presentation_ml.deck_plan import apply_referenced_tables
     from presentation_ml.source_document import text_blocks
 
-    source = text_blocks('| Month | Loans, units |\n| --- | --- |\n| January | 48 |\n| February | 62 |')
-    slide = {'layout': 'text', 'title': 'Monthly loans', 'body': f'January — 48, February — {february}.'}
+    source = text_blocks(
+        "| Month | Loans, units |\n| --- | --- |\n| January | 48 |\n| February | 62 |"
+    )
+    slide = {
+        "layout": "text",
+        "title": "Monthly loans",
+        "body": f"January — 48, February — {february}.",
+    }
     apply_referenced_tables({'slides': [slide]}, source)
     assert ('sourceMaterial' in slide) == attached
 

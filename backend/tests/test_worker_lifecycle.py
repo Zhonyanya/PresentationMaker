@@ -177,7 +177,9 @@ def test_job_progress_without_services(monkeypatch, caplog, timeout):
     monkeypatch.setattr(worker, "normalize_document", Mock(return_value={}))
     publish = Mock(return_value=True)
     monkeypatch.setattr(worker, "publish_result", publish)
-    call = Mock(side_effect=AppError(502, "ML_PROVIDER_TIMEOUT", "Safe message") if timeout else None)
+    call = Mock(
+        side_effect=AppError(502, "ML_PROVIDER_TIMEOUT", "Safe message") if timeout else None
+    )
     monkeypatch.setattr(worker, "call_ml", call)
     caplog.set_level("INFO", logger=worker.logger.name)
 
@@ -187,7 +189,9 @@ def test_job_progress_without_services(monkeypatch, caplog, timeout):
     assert f"job_id={identifier} stage=queue outcome=completed" in caplog.text
     if timeout:
         publish.assert_not_called()
-        assert f"job_id={identifier} stage=ml outcome=failed code=ML_PROVIDER_TIMEOUT" in caplog.text
+        assert (
+            f"job_id={identifier} stage=ml outcome=failed code=ML_PROVIDER_TIMEOUT" in caplog.text
+        )
         assert job.error_code == "ML_PROVIDER_TIMEOUT"
     else:
         publish.assert_called_once()

@@ -184,6 +184,7 @@ export const SLIDE_LAYOUTS = slideSchema.options.map(
 /* ------------------------------------------------------------------ */
 
 export const generateRequestSchema = z.object({
+  themeId: themeIdSchema.optional(),
   brandbook: brandbookSchema.optional(),
   text: z
     .string()
@@ -212,6 +213,7 @@ export const generatedSlideSchema = z.discriminatedUnion('layout', [
 ])
 
 export const generateResponseSchema = z.object({
+  themeId: themeIdSchema.optional(),
   title: text(LIMITS.titleMax),
   slides: z.array(generatedSlideSchema).min(1).max(60),
 })

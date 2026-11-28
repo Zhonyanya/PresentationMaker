@@ -14,7 +14,14 @@ from app.presentations.source_blocks import (
     TextBlock,
 )
 
-from .pdf_source import SourcePage, SourceParagraph, _contains, read_pdf, reading_regions, render_pdf_region
+from .pdf_source import (
+    SourcePage,
+    SourceParagraph,
+    _contains,
+    read_pdf,
+    reading_regions,
+    render_pdf_region,
+)
 from .pdf_vector_charts import chart_caption_number
 from .prose_tables import with_parallel_tables
 
@@ -56,7 +63,9 @@ def read_pdf_source(source: BinaryIO) -> SourceDocument:
                 break
             source.seek(0)
             try:
-                data = _fit_png(render_pdf_region(source, page_number, bounds), min(120_000, remaining))
+                data = _fit_png(
+                    render_pdf_region(source, page_number, bounds), min(120_000, remaining)
+                )
             except (ValueError, OSError):
                 continue
             if data is not None:

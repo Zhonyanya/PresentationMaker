@@ -252,7 +252,9 @@ class GenerateRequest(Contract):
     @model_validator(mode="before")
     @classmethod
     def optional_settings_not_null(cls, value):
-        if isinstance(value, dict) and any(key in value and value[key] is None for key in ("title", "themeId", "brandbook")):
+        if isinstance(value, dict) and any(
+            key in value and value[key] is None for key in ("title", "themeId", "brandbook")
+        ):
             raise ValueError("Optional settings must be absent, not null")
         return value
 

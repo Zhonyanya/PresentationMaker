@@ -2,7 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "themeId": {"const": "urfu"},
+    "themeId": {
+      "type": "string",
+      "const": "urfu"
+    },
     "brandbook": {
       "type": "object",
       "properties": {
