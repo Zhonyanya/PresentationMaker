@@ -268,7 +268,7 @@ function Workspace() {
           setError(status.output_document_token !== value.document_token ? 'Документ уже обновлён другой задачей. Показан текущий результат, не архив.' : '')
         } else {
           const failure = jobFailure(status.error, kind, hasDraftSource.current)
-          setError(failure.message); setErrorCanRefresh(failure.canRefresh)
+          setError(`${failure.message} ID задания: ${jobId}`); setErrorCanRefresh(failure.canRefresh)
         }
       } catch (cause) {
         if (controller.signal.aborted || activeEpoch !== epoch.current) return
@@ -370,7 +370,10 @@ function Workspace() {
     } catch (cause) {
       if (activeEpoch !== epoch.current) return
       const apiError = cause instanceof Error && cause.name === 'Error' ? null : toApiError(cause)
-      setError(apiError ? apiError.message : (cause as Error).message)
+      const requestId = apiError?.requestId
+      setError(apiError
+        ? requestId ? `${apiError.message} ID запроса: ${requestId}` : apiError.message
+        : (cause as Error).message)
       setErrorCanRefresh(Boolean(apiError && REFRESHABLE.has(apiError.code)))
     } finally { if (activeEpoch === epoch.current) setBusy(false) }
   }

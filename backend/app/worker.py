@@ -9,6 +9,7 @@ import subprocess
 import sys
 from datetime import UTC, timedelta
 from functools import wraps
+from time import monotonic
 from uuid import UUID
 
 from celery import Celery
@@ -106,6 +107,7 @@ def dispatch_job(identifier: UUID):
             job.dispatched_at = utcnow()
         try:
             execute_job.apply_async(args=[str(identifier)], retry=False)
+            logger.info("job_progress job_id=%s stage=dispatch outcome=completed", identifier)
         except Exception:
             # Сообщение не ушло: снимаем отметку, чтобы Beat повторил сразу, а не через интервал
             with sync_sessions()() as db, db.begin():
@@ -140,11 +142,15 @@ def fail_job(identifier, attempt, code, message, *, timed_out=False):
         if job and job.status == "running" and job.attempt_token == attempt:
             if job.deadline_at <= utcnow():
                 timed_out, code, message = True, "JOB_TIMED_OUT", "Истёк срок выполнения задания."
+            stage = job.phase
             job.status = "timed_out" if timed_out else "failed"
             job.error_code, job.error_message = code, message
             job.finished_at = utcnow()
             job.phase = "done"
             job.input_snapshot = {}
+        else:
+            return
+    logger.warning("job_progress job_id=%s stage=%s outcome=failed code=%s", identifier, stage, code)
 
 
 def heartbeat(identifier, attempt, deadline=None):
@@ -403,8 +409,15 @@ def execute_job(identifier: str):
         job.status, job.phase, job.attempt_token = "running", "ml", attempt
         job.started_at = job.heartbeat_at = utcnow()
         snapshot, kind, deadline = job.input_snapshot, job.kind, job.deadline_at
+        queue_ms = (job.started_at - job.created_at).total_seconds() * 1000
+    logger.info("job_progress job_id=%s stage=queue outcome=completed duration_ms=%.0f", identifier, queue_ms)
     try:
+        started = monotonic()
+        logger.info("job_progress job_id=%s stage=ml outcome=started", identifier)
         result = call_ml(identifier, attempt, kind, snapshot, deadline)
+        logger.info("job_progress job_id=%s stage=ml outcome=completed duration_ms=%.0f",
+                    identifier, (monotonic() - started) * 1000)
+        started = monotonic()
         if not advance_phase(identifier, attempt, "validation"):
             fail_job(
                 identifier,
@@ -427,6 +440,9 @@ def execute_job(identifier: str):
             document["brandbook"] = brandbook
         if kind == "revise":
             validate_revision(snapshot["document"], document, snapshot.get("target_slide_ids"))
+        logger.info("job_progress job_id=%s stage=validation outcome=completed duration_ms=%.0f",
+                    identifier, (monotonic() - started) * 1000)
+        started = monotonic()
         if not advance_phase(identifier, attempt, "saving"):
             fail_job(
                 identifier,
@@ -436,7 +452,9 @@ def execute_job(identifier: str):
                 timed_out=True,
             )
             return
-        publish_result(identifier, attempt, document)
+        if publish_result(identifier, attempt, document):
+            logger.info("job_progress job_id=%s stage=saving outcome=completed duration_ms=%.0f",
+                        identifier, (monotonic() - started) * 1000)
     except (TimeoutError, SoftTimeLimitExceeded):
         fail_job(
             identifier, attempt, "JOB_TIMED_OUT", "Истёк срок выполнения задания.", timed_out=True

@@ -129,6 +129,7 @@ def test_ineligible_delivery_never_invokes_ml(client, database, queued_job, monk
     ("error", "status", "code"),
     [
         (TimeoutError(), "timed_out", "JOB_TIMED_OUT"),
+        (AppError(502, "ML_PROVIDER_TIMEOUT", "Safe message"), "failed", "ML_PROVIDER_TIMEOUT"),
         (SoftTimeLimitExceeded(), "timed_out", "JOB_TIMED_OUT"),
         (AppError(503, "ML_UNAVAILABLE", "Safe message"), "failed", "ML_UNAVAILABLE"),
         (ValueError("private output"), "failed", "INVALID_ML_RESPONSE"),
@@ -145,6 +146,8 @@ def test_execution_errors_clear_snapshot_and_do_not_publish(
     result = client.get(queued_job["status_url"])
     assert result.json()["status"] == status
     assert result.json()["error"]["code"] == code
+    if code == "ML_PROVIDER_TIMEOUT":
+        assert f"job_id={queued_job['job_id']} stage=ml outcome=failed code={code}" in caplog.text
     assert "private output" not in result.text + caplog.text
     assert result.json()["output_document_token"] is None
     with database() as db:
@@ -152,6 +155,44 @@ def test_execution_errors_clear_snapshot_and_do_not_publish(
         assert job.phase == "done" and job.finished_at is not None
         assert job.input_snapshot == {}
     assert read(client, queued_job)["document"] is None
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+def test_job_progress_without_services(monkeypatch, caplog, timeout):
+    from contextlib import nullcontext
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    identifier = str(uuid4())
+    now = worker.utcnow()
+    job = SimpleNamespace(
+        status="queued", deadline_at=now + timedelta(minutes=1), created_at=now,
+        input_snapshot={}, kind="generate",
+    )
+    db = Mock()
+    db.begin.side_effect = nullcontext
+    db.scalar.return_value = job
+    monkeypatch.setattr(worker, "sync_sessions", lambda: lambda: nullcontext(db))
+    monkeypatch.setattr(worker, "advance_phase", Mock(return_value=True))
+    monkeypatch.setattr(worker, "normalize_document", Mock(return_value={}))
+    publish = Mock(return_value=True)
+    monkeypatch.setattr(worker, "publish_result", publish)
+    call = Mock(side_effect=AppError(502, "ML_PROVIDER_TIMEOUT", "Safe message") if timeout else None)
+    monkeypatch.setattr(worker, "call_ml", call)
+    caplog.set_level("INFO", logger=worker.logger.name)
+
+    worker.execute_job.run(identifier)
+
+    call.assert_called_once()
+    assert f"job_id={identifier} stage=queue outcome=completed" in caplog.text
+    if timeout:
+        publish.assert_not_called()
+        assert f"job_id={identifier} stage=ml outcome=failed code=ML_PROVIDER_TIMEOUT" in caplog.text
+        assert job.error_code == "ML_PROVIDER_TIMEOUT"
+    else:
+        publish.assert_called_once()
+        for stage in ("ml", "validation", "saving"):
+            assert f"job_id={identifier} stage={stage} outcome=completed" in caplog.text
 
 
 def test_result_conflict_preserves_current_document(client, database, queued_job, document):

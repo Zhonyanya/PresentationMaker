@@ -65,6 +65,7 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
           globalThis.dispatchEvent?.(new Event('pm:unauthorized'))
         }
         throw new ApiError(code, { status: response.status, message: parsed.success ? parsed.data.error.message : undefined,
+          requestId: parsed.success ? parsed.data.request_id : undefined,
           details: parsed.success ? { code: parsed.data.error.code, request_id: parsed.data.request_id } : undefined })
       }
       if (malformed) throw new ApiError('invalid_response')
