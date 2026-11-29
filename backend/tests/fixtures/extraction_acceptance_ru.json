@@ -1,0 +1,32 @@
+[
+  {
+    "id": "explicit-participation",
+    "pages": ["ООО «Маяк» участвует в программе «Пилот». АО «Контур» не участвует в программе «Резерв»."],
+    "entities": [[1,"organization","ООО «Маяк»"],[1,"organization","АО «Контур»"]],
+    "relations": [["ООО «Маяк»","participates_in","Пилот","reported",1],["АО «Контур»","participates_in","Резерв","denied",1]]
+  },
+  {
+    "id": "paraphrased-responsibility",
+    "pages": ["АНО «Вектор» назначена ответственной за реализацию программы «Практика»."],
+    "entities": [[1,"organization","АНО «Вектор»"]],
+    "relations": [["АНО «Вектор»","responsible_for","Практика","reported",1]]
+  },
+  {
+    "id": "name-and-date",
+    "pages": ["Протокол от 12 февраля 2024 года подготовила Анна Сергеевна Соколова."],
+    "entities": [[1,"date","12 февраля 2024 года"],[1,"person","Анна Сергеевна Соколова"]],
+    "relations": []
+  },
+  {
+    "id": "abbreviation-and-category",
+    "pages": ["В отчёт включены Уральский федеральный университет и Минобрнауки России."],
+    "entities": [[1,"organization","Уральский федеральный университет"],[1,"organization","Минобрнауки России"]],
+    "relations": []
+  },
+  {
+    "id": "unrelated-organizations",
+    "pages": ["ООО «Север» и АО «Полюс» перечислены в приложении. Северный Урал указан как регион наблюдения."],
+    "entities": [[1,"organization","ООО «Север»"],[1,"organization","АО «Полюс»"]],
+    "relations": []
+  }
+]
