@@ -30,12 +30,16 @@ def test_review_sends_images_and_validates_response(finish_reason, slide, expect
         }
         return httpx.Response(200, json={"choices": [{
             "finish_reason": finish_reason, "message": {"content": json.dumps(result)},
-        }]})
+        }], "usage": {"prompt_tokens": 100, "completion_tokens": 20,
+                       "total_tokens": 120, "unknown": "not in the report"}})
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         if expected:
             with pytest.raises(ValueError, match=expected):
                 assess(client, "В докладе 83 сеанса", [["83 процента"]], ["example"])
         else:
-            result = assess(client, "В докладе 83 сеанса", [["83 процента"]], ["example"])
+            result, usage = assess(
+                client, "В докладе 83 сеанса", [["83 процента"]], ["example"]
+            )
+            assert usage == {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}
             assert result.findings[0].slide == 1

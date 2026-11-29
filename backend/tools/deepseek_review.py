@@ -6,6 +6,7 @@ import json
 import os
 from io import BytesIO
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Literal
 
 import httpx
@@ -75,13 +76,21 @@ def build_review_request(source, slides, images):
 def assess(client, source, slides, images):
     response = client.post(ENDPOINT, json=build_review_request(source, slides, images))
     response.raise_for_status()
-    choice = response.json()["choices"][0]
+    data = response.json()
+    choice = data["choices"][0]
     if choice["finish_reason"] != "stop":
         raise ValueError("Incomplete DeepSeek assessment")
     result = Assessment.model_validate_json(choice["message"]["content"])
     if any(finding.slide > len(slides) for finding in result.findings):
         raise ValueError("Assessment refers to a nonexistent slide")
-    return result
+    usage = data.get("usage")
+    counts = {}
+    if isinstance(usage, dict):
+        for field in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            count = usage.get(field)
+            if type(count) is int and count >= 0:
+                counts[field] = count
+    return result, counts
 
 
 def main(argv=None):
@@ -112,10 +121,16 @@ def main(argv=None):
             request_bytes = len(json.dumps(request, ensure_ascii=False).encode("utf-8"))
             print(f"Prepared {len(slides)} slides for {MODEL}, request bytes={request_bytes}")
             return 0
+        started = monotonic()
         with httpx.Client(headers={"Authorization": f"Bearer {key}"}, timeout=120) as client:
-            result = assess(client, source, slides, images)
+            result, usage = assess(client, source, slides, images)
         output = args.run / "deepseek-review.json"
-        report = {"model": MODEL, **result.model_dump()}
+        report = {
+            "model": MODEL,
+            "api_duration_ms": round((monotonic() - started) * 1000),
+            "usage": usage,
+            **result.model_dump(),
+        }
         output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except httpx.HTTPStatusError as error:
         parser.exit(1, f"DeepSeek returned HTTP {error.response.status_code}\n")
