@@ -182,16 +182,22 @@ def attach_source_quotes(candidate, text, *, page_passages=None):
     return result
 
 
-# Order matters: a name inside an explicit organization is part of that organization.
-_ENTITY_PATTERN = re.compile(
-    r'(?P<organization>\b(?:ООО|ПАО|АО|АНО|НКО|ФГБУ|ИП|ГАОУ|ГБОУ|МБОУ)'
+_ORGANIZATION_PATTERN = re.compile(
+    r'\b(?:ООО|ПАО|АО|АНО|НКО|ФГБУ|ИП|ГАОУ|ГБОУ|МБОУ)'
     r'(?:[ \t]+[А-ЯЁ]{2,5}){0,2}\s+«[^»\n]{1,100}»'
     r'|\b[А-ЯЁ][а-яё]+(?:ский|цкий)'
     r'(?:[ \t]+(?:государственный|федеральный|технический|политехнический'
     r'|педагогический|медицинский|аграрный)){1,2}[ \t]+университет\b'
     r'|\b[А-ЯЁ][а-яё]+(?:ского|цкого)'
     r'(?:[ \t]+(?:государственного|федерального|технического|политехнического'
-    r'|педагогического|медицинского|аграрного)){1,2}[ \t]+университета\b)'
+    r'|педагогического|медицинского|аграрного)){1,2}[ \t]+университета\b'
+    r'|\b(?i:Минобрнауки(?:[ \t]+России)?|Росгидромет(?:а|у|ом|е)?)\b'
+    r'|\bМинистерство науки и высшего образования Российской Федерации\b'
+    r'|\bФедеральная служба по гидрометеорологии и мониторингу окружающей среды\b'
+)
+
+_ENTITY_PATTERN = re.compile(
+    rf'(?P<organization>{_ORGANIZATION_PATTERN.pattern})'
     r'|(?P<date>\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])[./]\d{4}\b'
     r'|\b(?:[1-9]|[12]\d|3[01])\s+'
     r'(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)'
@@ -204,7 +210,17 @@ _ENTITY_PATTERN = re.compile(
 
 def recognize_entities(text):
     """Return candidate entity labels and literal spans in source order."""
-    return [(match.lastgroup, match.group()) for match in _ENTITY_PATTERN.finditer(text)]
+    # A generic capitalized pair can start before an organization and overlap it.
+    entities = []
+    start = 0
+    for organization in _ORGANIZATION_PATTERN.finditer(text):
+        entities.extend((match.lastgroup, match.group())
+                        for match in _ENTITY_PATTERN.finditer(text, start, organization.start()))
+        entities.append(("organization", organization.group()))
+        start = organization.end()
+    entities.extend((match.lastgroup, match.group())
+                    for match in _ENTITY_PATTERN.finditer(text, start))
+    return entities
 
 
 def _passage_score(passage):

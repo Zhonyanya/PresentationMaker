@@ -54,3 +54,16 @@ def test_unquoted_universities_require_a_distinct_name_and_keep_the_case():
         ("organization", "Уральского федерального университета"),
         ("organization", "ООО «Казанский государственный университет»"),
     ]
+
+def test_known_agency_names_win_over_overlapping_person_candidates():
+    text = (
+        "Руководитель Росгидромета обсудил доклад с Минобрнауки России. "
+        "Федеральная служба по гидрометеорологии и мониторингу окружающей среды "
+        "(РОСГИДРОМЕТ) передала материалы. ОКВЭД указан отдельно."
+    )
+    assert recognize_entities(text) == [
+        ("organization", "Росгидромета"),
+        ("organization", "Минобрнауки России"),
+        ("organization", "Федеральная служба по гидрометеорологии и мониторингу окружающей среды"),
+        ("organization", "РОСГИДРОМЕТ"),
+    ]
