@@ -132,6 +132,12 @@ def check_live_generation(page, source_path):
             assert expected in text, "Expected phrase was not found in the PPTX"
     except Exception:
         raise RuntimeError(f"Smoke failed job_id={job_id} stage={last_status}") from None
+    finally:
+        if artifact_dir:
+            (artifact_dir / "job.json").write_text(
+                json.dumps({"job_id": job_id, "last_status": last_status}) + "\n",
+                encoding="utf-8",
+            )
     print(f"PASS: generated PPTX, slides={len(slides)} job_id={job_id}")
 
 
