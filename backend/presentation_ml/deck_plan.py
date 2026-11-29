@@ -560,6 +560,34 @@ def _matches_two_column_table(rows, text):
     return True
 
 
+def _matches_numbered_table(rows, text):
+    """Require all pairs from one consistent label and numeric column."""
+    if len(rows) < 3 or any(len(row) != len(rows[0]) for row in rows):
+        return False
+    columns = [
+        tuple(" ".join(cell.split()) for cell in column)
+        for column in zip(*rows[1:], strict=True)
+    ]
+    numbers = [
+        column for column in columns
+        if all(re.fullmatch(r'[+−-]?\d+(?:[.,]\d+)?(?:\s*[%‰])?', cell) for cell in column)
+        and len(set(column)) >= 2
+    ]
+    for labels in columns:
+        if len({label.casefold() for label in labels}) != len(labels):
+            continue
+        if not all(re.search(r'[^\W\d_]', label) and label.casefold() in text.casefold()
+                   for label in labels):
+            continue
+        for values in numbers:
+            if all(re.search(
+                rf'(?<!\w){re.escape(label)}\s*(?:[|:–—-]\s*)?'
+                rf'{re.escape(value)}(?!\w|[.,]\d|[%‰])', text, re.IGNORECASE,
+            ) for label, value in zip(labels, values, strict=True)):
+                return True
+    return False
+
+
 def apply_referenced_tables(document: dict, source: SourceDocument) -> None:
     """Keep unambiguous source tables referenced in visible text."""
     by_number = {}
@@ -577,6 +605,10 @@ def apply_referenced_tables(document: dict, source: SourceDocument) -> None:
         if isinstance(block, TableBlock) and not block.number and not block.caption
         and (material := _table_material(block)) is not None
     ]
+    numbered_data = [
+        material for number, material in tables.items()
+        if (table := by_number[number]) is not None and not chart_caption_number(table.caption)
+    ]
     used = [slide['sourceMaterial'] for slide in document['slides'] if 'sourceMaterial' in slide]
     for slide in document['slides']:
         if slide['layout'] != 'text' or 'sourceMaterial' in slide or 'composition' in slide:
@@ -588,6 +620,8 @@ def apply_referenced_tables(document: dict, source: SourceDocument) -> None:
         elif not references:
             matches = [table for table in unnumbered
                        if _matches_two_column_table(table['rows'], slide['body'])]
+            matches.extend(table for table in numbered_data
+                           if _matches_numbered_table(table['rows'], slide['body']))
             material = matches[0] if len(matches) == 1 else None
         else:
             continue

@@ -63,6 +63,22 @@ def check_live_generation(page, source_path):
     ) as accepted:
         create.click()
     assert accepted.value.ok, f"Submission HTTP {accepted.value.status}"
+    job_id = accepted.value.json()["job_id"]
+    require_media = os.getenv("PM_BROWSER_REQUIRE_SOURCE_MEDIA") == "1"
+    if artifact_dir:
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+        (artifact_dir / "job.json").write_text(
+            json.dumps({"job_id": job_id}) + "\n", encoding="utf-8"
+        )
+        if require_media:
+            request_source = accepted.value.request.post_data_json.get("source")
+            assert request_source, "The browser did not send a structured source"
+            source_dir = artifact_dir / "source"
+            source_dir.mkdir(exist_ok=True)
+            (source_dir / "website.json").write_text(
+                json.dumps(request_source, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
     try:
         page.wait_for_function(
             """() => Array.from(document.querySelectorAll('h2, [role="alert"]')).some(
@@ -87,7 +103,6 @@ def check_live_generation(page, source_path):
             if brandbook_path:
                 assert document.get("brandbook"), "Imported brandbook was lost"
             if artifact_dir:
-                artifact_dir.mkdir(parents=True, exist_ok=True)
                 downloaded.value.save_as(artifact_dir / "website.pptx")
                 (artifact_dir / "website.json").write_text(
                     json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -96,15 +111,7 @@ def check_live_generation(page, source_path):
                     "id": "website", "slideCount": presentation["requested_slide_count"],
                     "slide_count_mode": "maximum", "anchors": [expected], "geometry": True,
                 }
-                if os.getenv("PM_BROWSER_REQUIRE_SOURCE_MEDIA") == "1":
-                    request_source = accepted.value.request.post_data_json.get("source")
-                    assert request_source, "The browser did not send a structured source"
-                    source_dir = artifact_dir / "source"
-                    source_dir.mkdir(exist_ok=True)
-                    (source_dir / "website.json").write_text(
-                        json.dumps(request_source, ensure_ascii=False, indent=2) + "\n",
-                        encoding="utf-8",
-                    )
+                if require_media:
                     case["retained_source_material"] = {"tables": 1, "illustrations": 1}
                 cases = [case]
                 (artifact_dir / "cases.json").write_text(
@@ -168,7 +175,9 @@ def check_provider_failures(page):
 def main():
     live_source = os.getenv("PM_BROWSER_REPORT")
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(
+            headless=True, channel=os.getenv("PM_BROWSER_CHANNEL")
+        )
         base_url = os.getenv("PM_BROWSER_URL", "http://localhost:5173")
         context = browser.new_context(accept_downloads=True, base_url=base_url)
         page = context.new_page()

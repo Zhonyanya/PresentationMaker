@@ -658,6 +658,34 @@ def test_pasted_table_fallback_requires_matching_label_value_pairs(february, att
     assert ('sourceMaterial' in slide) == attached
 
 
+@pytest.mark.parametrize(("second_value", "ambiguous", "attached"), [
+    ("83", False, True),
+    ("83,5", False, False),
+    ("83", True, False),
+])
+def test_numbered_table_fallback_matches_a_unique_series(second_value, ambiguous, attached):
+    from presentation_ml.deck_plan import apply_referenced_tables
+
+    rows = [
+        ["Период", "Этап", "Сеансы"],
+        ["Осень", "Этап-36", "56"],
+        ["Весна", "Этап-37", "83"],
+        ["Зима", "Этап-38", "72"],
+    ]
+    blocks = [{"kind": "table", "id": "table-1", "number": "6", "page": 1, "rows": rows}]
+    if ambiguous:
+        blocks.append({**blocks[0], "id": "table-2", "number": "7", "page": 2,
+                       "rows": [*rows[:1], ["2022", *rows[1][1:]], *rows[2:]]})
+    source = SOURCE_ADAPTER.validate_python({"blocks": blocks})
+    slide = {"layout": "text", "title": "Сеансы", "body": (
+        f"Этап-36 — 56, Этап-37 — {second_value}, Этап-38 — 72."
+    )}
+    apply_referenced_tables({"slides": [slide]}, source)
+    assert ("sourceMaterial" in slide) == attached
+    if attached:
+        assert slide["sourceMaterial"]["rows"] == rows
+
+
 def test_large_paginated_source_keeps_late_table_in_bounded_plan_text():
     from app.presentations.source_blocks import MAX_SOURCE_TEXT, source_text
 
