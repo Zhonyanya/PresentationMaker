@@ -707,3 +707,32 @@ def test_large_paginated_source_keeps_late_table_in_bounded_plan_text():
     assert '[block-11]\nMonth\tLoans, units' in body
     assert references['block-11'].block_id == 'late-table'
     assert references['block-11'].page == 11
+
+@pytest.mark.parametrize("limit, part_count", [(4, 1), (3, 0)])
+def test_wide_source_table_replaces_referenced_slide_only_if_all_parts_fit(limit, part_count):
+    from presentation_ml.deck_plan import expand_referenced_wide_tables
+
+    header = ["Регион", "Год", None, "Зима", None, "Весна", None, "Лето", None]
+    units = [None, *["Значение", "Разброс"] * 4]
+    rows = [header, units, ["Россия", "1", "2", "3", "4", "5", "6", "7", "8"]]
+    source = SOURCE_ADAPTER.validate_python({"blocks": [{
+        "kind": "table", "id": "wide", "page": 4, "number": "3", "rows": rows,
+    }]})
+    document = {"slides": [
+        {"id": "cover", "layout": "title", "title": "Отчёт"},
+        {"id": "table", "layout": "text", "title": "Таблица 3", "body": "Данные по России."},
+        {"id": "end", "layout": "closing", "title": "Вывод"},
+    ]}
+    expand_referenced_wide_tables(document, source, limit, None)
+    slides = document["slides"]
+    assert len(slides) == 3 + part_count
+    assert slides[-1]["id"] == "end"
+    assert slides[1]["body"] == "Данные по России."
+    assert len({slide["id"] for slide in slides}) == len(slides)
+    if part_count:
+        left, right = (slide["sourceMaterial"]["rows"] for slide in slides[1:-1])
+        assert left[-1] == ["Россия", "1", "2", "3", "4", "5", "6"]
+        assert right[0] == ["Регион", "Лето", ""]
+        assert right[-1] == ["Россия", "7", "8"]
+    else:
+        assert "sourceMaterial" not in slides[1]

@@ -19,6 +19,7 @@ from .deck_plan import (
     restore_mixed_source_visual,
     apply_referenced_tables,
     complete_plan,
+    expand_referenced_wide_tables,
     merge_intents,
     plan_evidence,
     source_visual_catalog,
@@ -554,6 +555,7 @@ def _generate(
         apply_referenced_equations(document, source, plan)
         apply_referenced_figures(document, source, plan)
         plan = restore_mixed_source_visual(document, source, target_count, plan)
+        plan = expand_referenced_wide_tables(document, source, target_count, plan)
     return GeneratedDeck(document, plan)
 
 

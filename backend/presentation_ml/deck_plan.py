@@ -1,6 +1,7 @@
 """Internal slide intents and their addresses in the source report."""
 
 import re
+from collections import defaultdict
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from itertools import groupby, takewhile
@@ -628,6 +629,128 @@ def apply_referenced_tables(document: dict, source: SourceDocument) -> None:
         if material is not None and material not in used:
             slide['sourceMaterial'] = material
             used.append(material)
+
+
+@dataclass(frozen=True)
+class WideTablePart:
+    rows: tuple[int, ...]
+    columns: tuple[int, ...]
+    material: SourceTableMaterial
+
+
+def split_wide_table(table: TableBlock, *, max_parts: int) -> list[WideTablePart]:
+    """Project one rectangular PDF table onto editable table-sized parts."""
+    rows = table.rows
+    if len(rows) < 2 or len(rows[0]) <= 8 or any(len(row) != len(rows[0]) for row in rows):
+        return []
+    header_count = 2 if len(rows) > 2 and not rows[1][0] and None in rows[0][1:] else 1
+    columns = []
+    current = [0]
+    start = 1
+    while start < len(rows[0]):
+        end = start + 1
+        # Keep adjacent columns under a shared first-row heading together.
+        if header_count == 2:
+            while end < len(rows[0]) and rows[0][end] is None:
+                end += 1
+        if end - start > 7:
+            return []
+        if len(current) + end - start > 8:
+            columns.append(tuple(current))
+            current = [0]
+        current.extend(range(start, end))
+        start = end
+    columns.append(tuple(current))
+
+    data_per_part = 10 - header_count
+    row_groups = [
+        (*range(header_count), *range(start, min(start + data_per_part, len(rows))))
+        for start in range(header_count, len(rows), data_per_part)
+    ]
+    if len(row_groups) * len(columns) > max_parts:
+        return []
+    try:
+        return [
+            WideTablePart(
+                tuple(index + 1 for index in row_group),
+                tuple(index + 1 for index in column_group),
+                SourceTableMaterial(
+                    kind="table", page=table.page,
+                    rows=[[rows[r][c] or "" for c in column_group] for r in row_group],
+                ),
+            )
+            for row_group in row_groups for column_group in columns
+        ]
+    except ValidationError:
+        return []
+
+
+def expand_referenced_wide_tables(
+    document: dict, source: SourceDocument, limit: int, plan: DeckPlan | None,
+) -> DeckPlan | None:
+    """Retain all parts of an explicitly identified table when room is available."""
+    slides = document["slides"]
+    spare = limit - len(slides)
+    if spare < 1:
+        return plan
+    tables = {block.id: block for block in source.blocks if isinstance(block, TableBlock)}
+    by_number = defaultdict(list)
+    for table in tables.values():
+        if table.number:
+            by_number[table.number].append(table.id)
+    planned = {item.slide_id: item for item in plan.slides} if plan else {}
+    used = set()
+    identifiers = {slide["id"] for slide in slides}
+    result = []
+    for slide in slides:
+        result.append(slide)
+        if spare < 1 or slide["layout"] != "text" or {"sourceMaterial", "composition"} & slide.keys():
+            continue
+        original = planned.get(slide["id"])
+        references = {
+            address.block_id for intent in (original.intents if original else ())
+            if intent.visual_kind == "table" for address in intent.evidence
+            if address.block_id in tables
+        }
+        if not references:
+            numbers = set(TABLE_REFERENCE.findall(slide["title"] + "\n" + slide["body"]))
+            if len(numbers) != 1:
+                continue
+            references = set(by_number[next(iter(numbers))])
+        if len(references) != 1:
+            continue
+        table = tables[next(iter(references))]
+        if table.id in used or chart_caption_number(table.caption):
+            continue
+        parts = split_wide_table(table, max_parts=spare + 1)
+        if not parts:
+            continue
+        part_ids = [f'{slide["id"]}-table-{n}' for n in range(2, len(parts) + 1)]
+        if identifiers.intersection(part_ids):
+            continue
+        slide.pop("textStyle", None)
+        slide["sourceMaterial"] = parts[0].material.model_dump(exclude_none=True)
+        for number, (identifier, part) in enumerate(zip(part_ids, parts[1:], strict=True), 2):
+            suffix = f" · {number}/{len(parts)}"
+            title = slide["title"][:200 - len(suffix)].rstrip() + suffix
+            result.append({
+                "id": identifier, "layout": "text", "title": title, "body": "",
+                "sourceMaterial": part.material.model_dump(exclude_none=True),
+            })
+            if plan:
+                address = EvidenceAddress(table.id, table.id, page=table.page)
+                planned[identifier] = PlannedSlide(identifier, (
+                    SlideIntent(title, "", (address,), title, "table"),
+                ))
+        spare -= len(part_ids)
+        used.add(table.id)
+        identifiers.update(part_ids)
+    if not used:
+        return plan
+    document["slides"] = result
+    if plan is None:
+        return None
+    return DeckPlan(tuple(planned[slide["id"]] for slide in result if slide["id"] in planned))
 
 
 def source_visual_catalog(source: SourceDocument) -> list[dict]:
