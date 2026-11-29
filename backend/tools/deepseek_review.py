@@ -58,18 +58,22 @@ def render_pages(path, slide_count):
             page.close()
 
 
-def assess(client, source, slides, images):
+def build_review_request(source, slides, images):
     content = [{"type": "text", "text": "Исходный доклад:\n" + source}]
     for number, (slide, image) in enumerate(zip(slides, images, strict=True), 1):
         content.extend([
             {"type": "text", "text": f"Слайд {number}\n" + "\n".join(slide)},
             {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image}"}},
         ])
-    response = client.post(ENDPOINT, json={
+    return {
         "model": MODEL, "thinking": {"type": "disabled"}, "max_tokens": 3500,
         "response_format": {"type": "json_object"},
         "messages": [{"role": "system", "content": RUBRIC}, {"role": "user", "content": content}],
-    })
+    }
+
+
+def assess(client, source, slides, images):
+    response = client.post(ENDPOINT, json=build_review_request(source, slides, images))
     response.raise_for_status()
     choice = response.json()["choices"][0]
     if choice["finish_reason"] != "stop":
@@ -85,12 +89,12 @@ def main(argv=None):
     parser.add_argument("--run", type=Path, required=True, help="Saved browser quality run")
     parser.add_argument("--rendered-pdf", type=Path, required=True, help="PDF exported from PPTX")
     parser.add_argument("--source-text", type=Path, help="Optional UTF-8 text of the public source")
-    parser.add_argument("--send-public-material", action="store_true")
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--dry-run", action="store_true", help="Check request locally")
+    action.add_argument("--send-public-material", action="store_true")
     args = parser.parse_args(argv)
-    if not args.send_public_material:
-        parser.error("Use --send-public-material to send the public report to DeepSeek")
     key = os.getenv("DEEPSEEK_API_KEY", "").strip()
-    if not key:
+    if args.send_public_material and not key:
         parser.error("Set DEEPSEEK_API_KEY")
     try:
         slides = _read_slide_paragraphs(args.run / "website.pptx")
@@ -100,7 +104,14 @@ def main(argv=None):
                 (args.run / "source/website.json").read_bytes()
             ))
         )
+        if not slides or not source.strip():
+            raise ValueError("The source or slides are empty")
         images = list(render_pages(args.rendered_pdf, len(slides)))
+        if args.dry_run:
+            request = build_review_request(source, slides, images)
+            request_bytes = len(json.dumps(request, ensure_ascii=False).encode("utf-8"))
+            print(f"Prepared {len(slides)} slides for {MODEL}, request bytes={request_bytes}")
+            return 0
         with httpx.Client(headers={"Authorization": f"Bearer {key}"}, timeout=120) as client:
             result = assess(client, source, slides, images)
         output = args.run / "deepseek-review.json"
