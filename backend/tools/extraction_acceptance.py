@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from app.presentations.source_blocks import SourceDocument, TextBlock
+from app.presentations.source_blocks import SOURCE_ADAPTER, SourceDocument, TextBlock
 from presentation_ml.grounding import recognize_entities
 from presentation_ml.source_document import build_source_payload, prepare_evidence
 
@@ -14,8 +14,23 @@ def normalize(value):
     return " ".join(value.casefold().split())
 
 
-def compare(expected, observed):
+def compare(expected, observed, *, label_index):
+    expected, observed = list(expected), list(observed)
     gold, predicted = Counter(expected), Counter(observed)
+    labels = sorted({row[label_index] for row in gold | predicted})
+    return {
+        **compare_counts(gold, predicted),
+        "by_type": {
+            label: compare_counts(
+                Counter({row: n for row, n in gold.items() if row[label_index] == label}),
+                Counter({row: n for row, n in predicted.items() if row[label_index] == label}),
+            )
+            for label in labels
+        },
+    }
+
+
+def compare_counts(gold, predicted):
     tp = sum((gold & predicted).values())
     fp = sum((predicted - gold).values())
     fn = sum((gold - predicted).values())
@@ -42,42 +57,74 @@ def relation(subject, predicate, target, status, page):
     return normalize(subject), predicate, normalize(target), status, page
 
 
+def qualified(key, attributes):
+    return (*key, tuple(sorted(
+        (name, normalize(value)) for name, value in attributes.items()
+        if name not in {"table", "row"}
+    )))
+
+
+def score_case(case):
+    if "source" in case:
+        source = SOURCE_ADAPTER.validate_python(case["source"])
+    else:
+        source = SourceDocument(tuple(
+            TextBlock(id=f"p{page}", text=text, page=page)
+            for page, text in enumerate(case["pages"], 1)
+        ))
+    graph, evidence = prepare_evidence(source, limit=None)
+    names = {node.id: node.name for node in graph.nodes}
+
+    def edge_key(edge):
+        return relation(names[edge.subject], edge.relation, names[edge.target],
+                        edge.status, edge.page)
+
+    def fact_key(fact):
+        return relation(fact["subject"], fact["relation"], fact["target"], fact["status"],
+                        fact["source"].get("page"))
+
+    gold = [relation(*item[:5]) for item in case["relations"]]
+    facts = build_source_payload(source)["source_facts"]
+    return {
+        "id": case["id"],
+        "entities": compare(
+            [(page, *entity(kind, text)) for page, kind, text in case["entities"]],
+            [(block.page, *entity(kind, match)) for block in source.blocks
+             if isinstance(block, TextBlock) for kind, match in recognize_entities(block.text)],
+            label_index=1,
+        ),
+        "graph_relations": compare(gold, (edge_key(edge) for edge in graph.edges), label_index=1),
+        "addressable_relations": compare(
+            gold, (edge_key(item.edge) for item in evidence), label_index=1,
+        ),
+        "prompt_facts": compare(gold, map(fact_key, facts), label_index=1),
+        "qualified_prompt_facts": compare(
+            [qualified(key, item[5] if len(item) == 6 else {})
+             for key, item in zip(gold, case["relations"], strict=True)],
+            [qualified(fact_key(fact), fact["qualifiers"]) for fact in facts],
+            label_index=1,
+        ),
+    }
+
+
 def evaluate(cases):
     if not cases or len({case["id"] for case in cases}) != len(cases):
         raise ValueError("Expected a nonempty corpus with unique case IDs")
-    results = []
-    for case in cases:
-        pages = case["pages"]
-        source = SourceDocument(tuple(
-            TextBlock(id=f"p{page}", text=text, page=page)
-            for page, text in enumerate(pages, 1)
-        ))
-        graph, _ = prepare_evidence(source, limit=None)
-        names = {node.id: node.name for node in graph.nodes}
-        gold = [relation(*item) for item in case["relations"]]
-        results.append({
-            "id": case["id"],
-            "entities": compare(
-                [(page, *entity(kind, text)) for page, kind, text in case["entities"]],
-                [(page, *entity(kind, match)) for page, text in enumerate(pages, 1)
-                 for kind, match in recognize_entities(text)],
-            ),
-            "graph_relations": compare(gold, [
-                relation(names[edge.subject], edge.relation, names[edge.target],
-                         edge.status, edge.page)
-                for edge in graph.edges
-            ]),
-            "prompt_facts": compare(gold, [
-                relation(fact["subject"], fact["relation"], fact["target"],
-                         fact["status"], fact["source"].get("page"))
-                for fact in build_source_payload(source)["source_facts"]
-            ]),
-        })
-    micro = {}
-    for key in ("entities", "graph_relations", "prompt_facts"):
-        counts = {name: sum(item[key][name] for item in results) for name in ("tp", "fp", "fn")}
+    results = [score_case(case) for case in cases]
+    micro, by_type = {}, {}
+    fields = ("tp", "fp", "fn")
+    for key in sorted(results[0].keys() - {"id"}):
+        scores = [item[key] for item in results]
+        counts = {name: sum(score[name] for score in scores) for name in fields}
         micro[key] = {**counts, **metrics(**counts)}
-    return {"cases": results, "micro": micro}
+        by_type[key] = {}
+        for label in sorted({label for score in scores for label in score["by_type"]}):
+            counts = {
+                name: sum(score["by_type"].get(label, {}).get(name, 0) for score in scores)
+                for name in fields
+            }
+            by_type[key][label] = {**counts, **metrics(**counts)}
+    return {"cases": results, "micro": micro, "by_type": by_type}
 
 
 def main():
