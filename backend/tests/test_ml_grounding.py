@@ -31,3 +31,14 @@ def test_pdf_prefers_reported_outcome_over_dates_and_reference_numbers():
         (5, outcome),
     ], limit=1)
     assert [(passage.page_number, passage.text) for passage in passages] == [(5, outcome)]
+
+def test_recognize_people_with_two_initials_and_preserve_exact_spelling():
+    text = (
+        "Лекция И.А. Шумакова по методологии В. П. Беспалько. "
+        "Стипендия им. А.С. Макаренко. См. п. 12."
+    )
+    assert recognize_entities(text) == [
+        ("person", "И.А. Шумакова"),
+        ("person", "В. П. Беспалько"),
+        ("person", "А.С. Макаренко"),
+    ]
