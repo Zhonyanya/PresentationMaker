@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from base64 import b64decode
+from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
@@ -234,11 +235,8 @@ def _inspect_source_material(path, source, document, minimums):
     with ZipFile(path) as deck:
         for part in slide_parts(deck):
             tree = ET.fromstring(deck.read(part))
-            for row in tree.findall(".//a:tbl/a:tr", NS):
-                exported_rows.add(_table_row([
-                    " ".join(paragraph_text(p) for p in cell.findall("./a:txBody/a:p", NS))
-                    for cell in row.findall("./a:tc", NS)
-                ]))
+            for table in tree.findall(".//a:tbl", NS):
+                exported_rows.update(_native_table_rows(table))
             pictures = tree.findall(".//p:pic/p:blipFill/a:blip", NS)
             if pictures:
                 links = related_parts(deck, part, "image")
@@ -272,6 +270,75 @@ def _table_row(row):
     return tuple(_normalize(cell or "") for cell in row)
 
 
+def _native_table_rows(table):
+    return tuple(
+        _table_row([
+            " ".join(paragraph_text(p) for p in cell.findall("./a:txBody/a:p", NS))
+            for cell in row.findall("./a:tc", NS)
+        ])
+        for row in table.findall("./a:tr", NS)
+    )
+
+
+def _indices(values, maximum):
+    if (not isinstance(values, list) or not values
+            or any(type(value) is not int or not 1 <= value <= maximum for value in values)
+            or len(set(values)) != len(values)):
+        raise ValueError("Invalid source table coordinates")
+    return values
+
+
+def inspect_split_tables(path, source, document, specs):
+    """Check declared table projections against source coordinates and native PowerPoint tables."""
+    if not isinstance(specs, list) or not specs:
+        raise ValueError("Expected at least one split-table specification")
+    source_tables = {block.id: block.rows for block in source.blocks if block.kind == "table"}
+    with ZipFile(path) as deck:
+        exported = [
+            Counter(_native_table_rows(table) for table in
+                    ET.fromstring(deck.read(part)).findall(".//a:tbl", NS))
+            for part in slide_parts(deck)
+        ]
+    report = []
+    for spec in specs:
+        if not isinstance(spec, dict) or not isinstance(spec.get("parts"), list):
+            raise ValueError("Invalid split table specification")
+        if not isinstance(spec.get("block_id"), str) or not spec["parts"]:
+            raise ValueError("Expected a source block ID and at least one part")
+        source_rows = source_tables[spec["block_id"]]
+        covered = set()
+        parts = []
+        for part in spec["parts"]:
+            if not isinstance(part, dict):
+                raise ValueError("Invalid table part")
+            slide, = _indices([part["slide"]], min(len(exported), len(document["slides"])))
+            rows = _indices(part["rows"], len(source_rows))
+            columns = _indices(part["columns"], min(len(source_rows[row - 1]) for row in rows))
+            expected = tuple(
+                _table_row(source_rows[row - 1][column - 1] for column in columns)
+                for row in rows
+            )
+            covered.update((row, column) for row in rows for column in columns)
+            material = document["slides"][slide - 1].get("sourceMaterial") or {}
+            document_match = material.get("kind") == "table" and expected == tuple(
+                _table_row(row) for row in material["rows"]
+            )
+            tables_on_slide = exported[slide - 1]
+            pptx_match = tables_on_slide[expected] > 0
+            if pptx_match:
+                tables_on_slide[expected] -= 1
+            parts.append({**part, "document_match": document_match, "pptx_match": pptx_match})
+        cells = {
+            (row, column) for row, values in enumerate(source_rows, 1)
+            for column, cell in enumerate(values, 1) if cell and cell.strip()
+        }
+        report.append({
+            "block_id": spec["block_id"], "parts": parts,
+            "missing_source_cells": sorted(cells - covered),
+        })
+    return report
+
+
 def _image_bytes(data_url):
     return b64decode(data_url.split(",", 1)[1], validate=True)
 
@@ -282,6 +349,7 @@ def _inspect_case(case, args):
     charts = case.get('charts', [])
     coverage = case.get('chart_coverage', [])
     retained_material = case.get('retained_source_material')
+    split_tables = case.get('split_tables')
     deck_path = args.pptx_dir / (case_id + '.pptx')
     stage = 'facts'
     try:
@@ -297,7 +365,7 @@ def _inspect_case(case, args):
                 raise ValueError('Geometry must be a boolean')
             if case['geometry']:
                 result['geometry'] = inspect_geometry(deck_path)
-        if facts or charts or coverage or retained_material is not None:
+        if facts or charts or coverage or retained_material is not None or split_tables is not None:
             stage = 'source'
             source = _read_source(args.source_dir / (case_id + '.json'))
             stage = 'document'
@@ -308,6 +376,9 @@ def _inspect_case(case, args):
             result['retained_source_material'] = _inspect_source_material(
                 deck_path, source, document, retained_material,
             )
+        if split_tables is not None:
+            stage = 'split_tables'
+            result['split_tables'] = inspect_split_tables(deck_path, source, document, split_tables)
         if facts:
             stage = 'facts'
             result['facts'] = _trace_facts(
@@ -331,7 +402,8 @@ def _inspect_case(case, args):
                     result['chart_coverage'] = covered
     except (OSError, BadZipFile, ET.ParseError, KeyError, ValueError) as exc:
         error = {'id': case_id, 'status': 'error', 'error_type': type(exc).__name__}
-        checks = ('facts', 'charts', 'chart_coverage', 'geometry', 'retained_source_material')
+        checks = ('facts', 'charts', 'chart_coverage', 'geometry',
+                  'retained_source_material', 'split_tables')
         if any(key in case for key in checks):
             error['stage'] = stage
         return error
@@ -339,12 +411,18 @@ def _inspect_case(case, args):
     delta = result['slide_count_delta']
     count_mismatch = delta > 0 if case.get('slide_count_mode') == 'maximum' else delta != 0
     has_findings = bool(result['missing_anchors'] or result['forbidden_matches'] or count_mismatch)
-    if facts or charts or coverage or retained_material is not None:
+    if facts or charts or coverage or retained_material is not None or split_tables is not None:
         has_findings |= result['document_slide_count'] != len(slides)
     has_findings |= any(fact['first_missing'] or fact.get('first_misplaced')
                         for fact in result.get('facts', []))
     has_findings |= any(chart['first_mismatch'] for chart in result.get('charts', []))
     has_findings |= bool(result.get('geometry', {}).get('issues'))
+    has_findings |= any(
+        table['missing_source_cells'] or any(
+            not (part['document_match'] and part['pptx_match']) for part in table['parts']
+        )
+        for table in result.get('split_tables', [])
+    )
     has_findings |= any(
         len(material['pptx']) < material['minimum']
         for material in result.get('retained_source_material', {}).values()
@@ -433,7 +511,8 @@ def main(argv=None):
     if any(not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', value) for value in ids):
         parser.error('Case IDs may contain letters, digits, hyphens and underscores')
 
-    snapshot_checks = ('facts', 'charts', 'chart_coverage', 'retained_source_material')
+    snapshot_checks = ('facts', 'charts', 'chart_coverage',
+                       'retained_source_material', 'split_tables')
     needs_snapshots = any(case.get(key) for case in cases for key in snapshot_checks)
     if needs_snapshots and not (args.source_dir and args.document_dir):
         parser.error('Cases with snapshots require --source-dir and --document-dir')

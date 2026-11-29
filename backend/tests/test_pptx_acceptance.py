@@ -356,3 +356,40 @@ def test_source_material_requires_table_rows_and_referenced_image(tmp_path):
     assert missing["tables"]["document"] == ["table"]
     assert missing["illustrations"]["document"] == ["figure"]
     assert missing["tables"]["pptx"] == missing["illustrations"]["pptx"] == []
+
+def test_split_source_table_checks_coordinates_and_native_rows(tmp_path):
+    rows = [["Регион", "2022", "2023"], ["Урал", "12", "15"], ["Сибирь", "20", "30"]]
+    source = SimpleNamespace(blocks=[SimpleNamespace(kind="table", id="wide", rows=rows)])
+    left = [["Регион", "2022"], ["Урал", "12"], ["Сибирь", "20"]]
+    right = [["Регион", "2023"], ["Урал", "15"], ["Сибирь", "30"]]
+    document = {"slides": [{}, {"sourceMaterial": {"kind": "table", "rows": left}}]}
+
+    def native(rows):
+        return "<a:tbl>" + "".join(
+            "<a:tr>" + "".join(
+                f"<a:tc><a:txBody><a:p><a:r><a:t>{value}</a:t></a:r></a:p></a:txBody></a:tc>"
+                for value in row
+            ) + "</a:tr>" for row in rows
+        ) + "</a:tbl>"
+
+    path = tmp_path / "split.pptx"
+    write_deck(path, graphics=native(left) + native(right))
+    spec = [{
+        "block_id": "wide",
+        "parts": [
+            {"slide": 2, "rows": [1, 2, 3], "columns": [1, 2]},
+            {"slide": 2, "rows": [1, 2, 3], "columns": [1, 3]},
+        ],
+    }]
+    report, = pptx_acceptance.inspect_split_tables(path, source, document, spec)
+    assert report["missing_source_cells"] == []
+    assert report["parts"][0]["document_match"] is True
+    assert report["parts"][1]["document_match"] is False
+    assert all(part["pptx_match"] for part in report["parts"])
+
+    write_deck(path, graphics=native(left) + native(right[:-1]))
+    report, = pptx_acceptance.inspect_split_tables(path, source, document, spec)
+    assert report["parts"][1]["pptx_match"] is False
+    spec[0]["parts"].pop()
+    report, = pptx_acceptance.inspect_split_tables(path, source, document, spec)
+    assert report["missing_source_cells"] == [(1, 3), (2, 3), (3, 3)]
