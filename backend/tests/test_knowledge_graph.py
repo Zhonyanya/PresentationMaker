@@ -106,3 +106,36 @@ def test_merged_year_header_preserves_comparison_and_exact_table_row():
     assert slide['title'] == 'Количество участников · стр. 8'
     assert slide['body'] == 'Городские школы\n2022 — 1 230\n2023 — 1 450'
     assert 'таблица 4' in slide['notes']
+
+def test_unquoted_university_is_the_subject_of_explicit_participation():
+    graph = build_knowledge_graph([(2,
+        "Томский политехнический университет участвует в программе «Практика».",
+    )])
+    edge, = graph.edges
+    nodes = {node.id: node for node in graph.nodes}
+    assert nodes[edge.subject].name == "Томский политехнический университет"
+    assert nodes[edge.target].name == "Практика"
+    assert (edge.relation, edge.status, edge.page) == ("participates_in", "reported", 2)
+
+def test_single_period_count_keeps_period_value_and_exact_source_row():
+    from app.presentations.source_blocks import SourceDocument, TableBlock
+    from presentation_ml.source_document import build_source_payload
+
+    source = SourceDocument((TableBlock(
+        id="observations", page=6, number="3",
+        rows=(
+            ("Этап", "Количество участников", "Период проведения"),
+            ("Пилот", "56", "март — июль 2024"),
+            ("Основной", "83", "август — октябрь 2024"),
+            ("Резерв", "—", "ноябрь 2024"),
+            ("Итог", "139", "Не указан"),
+        ),
+    ),))
+    first, second = build_source_payload(source)["source_facts"]
+    assert (first["relation"], first["subject"], first["target"]) == (
+        "metric_observation", "Пилот", "Количество участников",
+    )
+    assert first["qualifiers"] == {"period": "март — июль 2024", "value": "56"}
+    assert first["source"] == {"block_id": "observations", "page": 6, "row": 2, "table_number": "3"}
+    assert first["source_row"] == ["Пилот", "56", "март — июль 2024"]
+    assert second["qualifiers"]["value"] == "83"

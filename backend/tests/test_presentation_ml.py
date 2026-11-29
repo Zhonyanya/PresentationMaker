@@ -880,6 +880,11 @@ def test_generation_places_a_cited_source_table_as_native_cells(
         if page is not None:
             expected['page'] = page
         assert slides[1]['sourceMaterial'] == expected
+    elif table_case == 'too_wide':
+        assert len(slides) == 4
+        left, right = (slide['sourceMaterial'] for slide in slides[1:3])
+        assert left['rows'] == [row[:8] for row in table['rows']]
+        assert right['rows'] == [[row[0], row[8]] for row in table['rows']]
     else:
         assert 'sourceMaterial' not in slides[1]
 

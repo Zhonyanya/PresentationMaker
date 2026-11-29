@@ -707,8 +707,12 @@ def expand_referenced_wide_tables(
         if spare < 1 or slide["layout"] != "text" or {"sourceMaterial", "composition"} & slide.keys():
             continue
         original = planned.get(slide["id"])
+        intents = original.intents if original else ()
+        if any(intent.visual_kind == "table" and intent.table_selection is not None
+               for intent in intents):
+            continue
         references = {
-            address.block_id for intent in (original.intents if original else ())
+            address.block_id for intent in intents
             if intent.visual_kind == "table" for address in intent.evidence
             if address.block_id in tables
         }

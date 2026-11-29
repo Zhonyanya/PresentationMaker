@@ -53,7 +53,7 @@ class RelationEdge:
     subject: int
     relation: Literal[
         'participates_in', 'responsible_for', 'metric_change', 'metric_comparison',
-        'illustrated_by', 'tabulated_in',
+        'illustrated_by', 'tabulated_in', 'metric_observation',
     ]
     target: int
     status: Literal['reported', 'planned', 'denied']
@@ -183,6 +183,44 @@ def _table_relations(table: ReportTable, node: Callable[[str, str], int]) -> Ite
             )
 
 
+def _table_observations(
+    table: ReportTable, node: Callable[[str, str], int],
+) -> Iterable[RelationEdge]:
+    """Read counts only from tables with explicit label, period and measure headers."""
+    if not table.rows or len(table.rows[0]) != 3:
+        return
+    header = [" ".join((cell or "").split()) for cell in table.rows[0]]
+    periods = [i for i, cell in enumerate(header) if re.fullmatch(
+        r'период(?: проведения| наблюдения| выполнения)?|год', cell, re.I,
+    )]
+    labels = [i for i, cell in enumerate(header) if cell.casefold() in {
+        "этап", "проект", "группа", "регион", "мероприятие",
+    }]
+    measures = [i for i, cell in enumerate(header) if len(cell) <= 180
+                and re.match(r'(?:количество|число)\s+\S', cell, re.I)]
+    if not (len(periods) == len(labels) == len(measures) == 1):
+        return
+    period, = periods
+    label, = labels
+    measure, = measures
+    for row_index, row in enumerate(table.rows[1:], 2):
+        if len(row) != 3:
+            continue
+        group, when, value = (" ".join((row[i] or "").split()) for i in (label, period, measure))
+        if not group or len(group) > 300 or len(when) > 120 or len(value) > 24:
+            continue
+        if not re.search(r'\b(?:19|20)\d{2}\b', when):
+            continue
+        if not re.fullmatch(r'\d+|\d{1,3}(?: \d{3})+', value):
+            continue
+        yield RelationEdge(
+            node('table_group', group), 'metric_observation', node('metric', header[measure]),
+            'reported', table.page, None,
+            (('table', table.number), ('row', str(row_index)), ('period', when), ('value', value)),
+            row,
+        )
+
+
 def table_comparison_slide(graph: KnowledgeGraph, edge: RelationEdge) -> dict[str, str]:
     """Format one comparison for offline inspection without inferring a trend or cause."""
     if edge.relation != 'metric_comparison' or edge.table_row is None:
@@ -269,6 +307,9 @@ def build_knowledge_graph(
             continue
         if edge := _extract_relation(subject, tail, page, quote, node):
             edges.append(edge)
+    tables = tuple(tables)
     for table in tables:
         edges.extend(_table_relations(table, node))
+    for table in tables:
+        edges.extend(_table_observations(table, node))
     return KnowledgeGraph(tuple(nodes.values()), tuple(edges))

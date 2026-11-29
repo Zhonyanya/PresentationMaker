@@ -42,3 +42,15 @@ def test_recognize_people_with_two_initials_and_preserve_exact_spelling():
         ("person", "В. П. Беспалько"),
         ("person", "А.С. Макаренко"),
     ]
+
+def test_unquoted_universities_require_a_distinct_name_and_keep_the_case():
+    source = (
+        "Томский политехнический университет и сотрудники Уральского федерального "
+        "университета встретились. Государственный университет региона готовит отчёт. "
+        "ООО «Казанский государственный университет» указано в приложении."
+    )
+    assert recognize_entities(source) == [
+        ("organization", "Томский политехнический университет"),
+        ("organization", "Уральского федерального университета"),
+        ("organization", "ООО «Казанский государственный университет»"),
+    ]
