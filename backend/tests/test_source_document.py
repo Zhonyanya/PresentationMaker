@@ -90,6 +90,19 @@ def test_text_adapter_supplies_evidence_without_inventing_page_numbers():
     assert evidence.edge.page is None
 
 
+def test_repeated_fact_keeps_first_source_block_and_entity_spelling():
+    sentence = 'ООО «Вектор» увеличило охват с 62% до 71% в 2025 г.'
+    source = text_blocks(f'{sentence}\n\n{sentence}')
+    payload = build_source_payload(source, include_entities=True)
+    fact, = payload['source_facts']
+    assert fact['source'] == {'block_id': 'text-1'}
+    assert fact['quote'] == sentence
+    assert fact['qualifiers'] == {'before': '62', 'after': '71', 'unit': '%', 'period': '2025 г.'}
+    assert payload['source_entities'] == [
+        {'kind': 'organization', 'text': 'ООО «Вектор»', 'source': {'block_id': 'text-1'}},
+    ]
+
+
 def test_docx_wire_blocks_keep_table_row_without_pdf_pagination():
     source = read_source_json('''{"blocks": [
         {"id":"docx-1","kind":"text","text":"Динамика участия представлена в таблице 18."},

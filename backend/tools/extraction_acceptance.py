@@ -6,7 +6,6 @@ from collections import Counter
 from pathlib import Path
 
 from app.presentations.source_blocks import SOURCE_ADAPTER, SourceDocument, TextBlock
-from presentation_ml.grounding import recognize_entities
 from presentation_ml.source_document import build_source_payload, prepare_evidence
 
 
@@ -89,8 +88,7 @@ def score_case(case):
         "id": case["id"],
         "entities": compare(
             [(page, *entity(kind, text)) for page, kind, text in case["entities"]],
-            [(block.page, *entity(kind, match)) for block in source.blocks
-             if isinstance(block, TextBlock) for kind, match in recognize_entities(block.text)],
+            [(mention.page, *entity(mention.kind, mention.spelling)) for mention in graph.mentions],
             label_index=1,
         ),
         "graph_relations": compare(gold, (edge_key(edge) for edge in graph.edges), label_index=1),

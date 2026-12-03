@@ -12,8 +12,13 @@ from app.presentations.source_blocks import (
     TextBlock,
 )
 
-from .grounding import recognize_entities
-from .knowledge_graph import KnowledgeGraph, RelationEdge, ReportTable, build_knowledge_graph
+from .knowledge_graph import (
+    KnowledgeGraph,
+    RelationEdge,
+    ReportTable,
+    ReportText,
+    build_knowledge_graph,
+)
 
 
 def read_source_json(payload: str | bytes) -> SourceDocument:
@@ -249,47 +254,41 @@ def prepare_evidence(
     # Internal table keys are unique even when caption numbers repeat or are missing.
     by_id = {block.id: block for block in tables}
     graph = build_knowledge_graph(
-        ((block.page, block.text) for block in texts),
+        (ReportText(block.page, block.text, block.id) for block in texts),
         tables=(
             ReportTable(block.page, block.id, block.rows) for block in tables if block.comparable
         ),
     )
     candidates = []
     names = {node.id: node.name for node in graph.nodes}
-    normalized = defaultdict(list)
-    for block in texts:
-        normalized[block.page].append((block, ' '.join(block.text.split())))
     for edge in graph.select_edges(limit=max(1, len(graph.edges)), relations=relations):
         if edge.table_row is not None:
             fields = dict(edge.qualifiers)
             table = by_id[fields['table']]
             candidates.append((0, Evidence(table.id, edge, int(fields['row']))))
-        elif edge.quote:
-            matches = [
-                block for block, content in normalized[edge.page] if edge.quote in content
-            ]
-            if len(matches) == 1:
-                related = None
-                if edge.relation == 'tabulated_in':
-                    number = names[edge.target].rsplit(' ', 1)[-1]
-                    referenced = [
-                        table for table in tables
-                        if table.page == edge.page and table.number == number
-                    ]
-                    if len(referenced) == 1:
-                        related = referenced[0].id
-                candidates.append((
-                    len(recognize_entities(edge.quote)),
-                    Evidence(matches[0].id, edge, related_block_id=related),
-                ))
+        elif edge.quote and edge.block_id is not None:
+            related = None
+            if edge.relation == 'tabulated_in':
+                number = names[edge.target].rsplit(' ', 1)[-1]
+                referenced = [
+                    table for table in tables
+                    if table.page == edge.page and table.number == number
+                ]
+                if len(referenced) == 1:
+                    related = referenced[0].id
+            numeric = edge.relation in {'metric_change', 'metric_observation'}
+            candidates.append((max(edge.entity_count, int(numeric)), Evidence(
+                edge.block_id, edge, related_block_id=related,
+            )))
     candidates.sort(key=lambda item: -item[0])
     return graph, tuple(evidence for _, evidence in candidates[:limit])
 
 
 def build_source_payload(
     source: SourceDocument, *, limit: int | None = 12, relations: frozenset[str] | None = None,
+    include_entities: bool = False,
 ) -> dict:
-    """Build JSON-ready facts and their source addresses."""
+    """Build source-addressed facts and optional literal spellings for the prompt."""
     graph, evidence = prepare_evidence(source, limit=limit, relations=relations)
     entities = {node.id: node.name for node in graph.nodes}
     tables = {block.id: block for block in source.blocks if isinstance(block, TableBlock)}
@@ -323,4 +322,23 @@ def build_source_payload(
         if item.related_block_id is not None:
             fact['related_block_id'] = item.related_block_id
         facts.append(fact)
-    return {'source_facts': facts}
+    payload = {'source_facts': facts}
+    if include_entities:
+        hints = defaultdict(dict)
+        for mention in graph.mentions:
+            if mention.block_id is None or len(mention.spelling) > 180:
+                continue
+            group = hints[mention.kind]
+            if len(group) >= 8:
+                continue
+            address = {'block_id': mention.block_id}
+            if mention.page is not None:
+                address['page'] = mention.page
+            group.setdefault(mention.spelling.casefold(), {
+                'kind': mention.kind, 'text': mention.spelling, 'source': address,
+            })
+        if hints:
+            payload['source_entities'] = [
+                item for group in hints.values() for item in group.values()
+            ]
+    return payload

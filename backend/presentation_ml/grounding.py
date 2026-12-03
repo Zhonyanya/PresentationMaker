@@ -2,9 +2,13 @@
 
 import copy
 import re
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import lru_cache
+
+from natasha import Doc, NewsEmbedding, NewsNERTagger, Segmenter
 
 _CLAUSE_BOUNDARY = re.compile(r'([.!?;](?=\s|$)|\r?\n+)')
 _PERCENTAGE = re.compile(
@@ -191,35 +195,107 @@ _ORGANIZATION_PATTERN = re.compile(
     r'|\b[А-ЯЁ][а-яё]+(?:ского|цкого)'
     r'(?:[ \t]+(?:государственного|федерального|технического|политехнического'
     r'|педагогического|медицинского|аграрного)){1,2}[ \t]+университета\b'
-    r'|\b(?i:Минобрнауки(?:[ \t]+России)?|Росгидромет(?:а|у|ом|е)?)\b'
+    r'|\b(?i:(?:Минобрнауки|Минпросвещения)(?:[ \t]+России)?'
+    r'|(?:Росгидромет|Рособрнадзор)(?:а|у|ом|е)?)\b'
     r'|\bМинистерство науки и высшего образования Российской Федерации\b'
+    r'|\bМинистерство образования(?: и молод[её]жной политики)? '
+    r'[А-ЯЁ][а-яё-]+ (?:области|края)\b'
+    r'|\bДепартамент образования Администрации города [А-ЯЁ][а-яё-]+\b'
     r'|\bФедеральная служба по гидрометеорологии и мониторингу окружающей среды\b'
+    r'|\bФедеральная служба по надзору в сфере образования и науки\b'
+    r'|\b(?:МАОУ|МБОУ|ГАОУ|ГБОУ)\s+СОШ\s*№\s*\d+[А-Яа-я]?(?!\w)'
+    r'(?:\s+г\.\s*[А-ЯЁ][а-яё-]+)?'
 )
 
-_ENTITY_PATTERN = re.compile(
-    rf'(?P<organization>{_ORGANIZATION_PATTERN.pattern})'
-    r'|(?P<date>\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])[./]\d{4}\b'
+_DATE_PATTERN = re.compile(
+    r'\b(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|1[0-2])[./]\d{4}\b'
     r'|\b(?:[1-9]|[12]\d|3[01])\s+'
     r'(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)'
-    r'\s+\d{4}(?:\s+года)?\b)'
-    r'|(?P<person>\b(?:[А-ЯЁ]\.[^\S\n]*[А-ЯЁ]\.[^\S\n]*[А-ЯЁ][а-яё]{2,}'
-    r'(?:-[А-ЯЁ][а-яё]{2,})?|[А-ЯЁ][а-яё]{2,}\s+[А-ЯЁ][а-яё]{2,}'
-    r'(?:\s+[А-ЯЁ][а-яё]{2,})?)\b)',
+    r'\s+\d{4}(?:\s+года)?\b'
 )
+_INITIALS = r'[А-ЯЁ]\.[^\S\n]*[А-ЯЁ]\.'
+_SURNAME = r'[А-ЯЁ][а-яё]{2,}(?:-[А-ЯЁ][а-яё]{2,})?'
+_ENTITY_PATTERN = re.compile(
+    rf'(?P<organization>{_ORGANIZATION_PATTERN.pattern})'
+    rf'|(?P<date>{_DATE_PATTERN.pattern})'
+)
+_INITIALLED_NAMES = (
+    re.compile(rf'\b{_INITIALS}[^\S\n]*{_SURNAME}\b'),
+    re.compile(rf'\b{_SURNAME}[^\S\n]+{_INITIALS}(?!\w)'),
+)
+_CYRILLIC = re.compile(r'[А-Яа-яЁё]')
+_QUOTED_TEXT = re.compile(r'«[^»\n]+»|"[^"\n]+"|“[^”\n]+”')
+_GENERIC_ORGANIZATION = re.compile(
+    r'(?:государственный|федеральный|технический) университет', re.I,
+)
+_NER_LABELS = {'PER': 'person', 'ORG': 'organization'}
+type _Mention = tuple[int, int, str]
 
 
-def recognize_entities(text):
-    """Return candidate entity labels and literal spans in source order."""
-    # A generic capitalized pair can start before an organization and overlap it.
+@lru_cache(maxsize=1)
+def _ner() -> tuple[Segmenter, NewsNERTagger]:
+    return Segmenter(), NewsNERTagger(NewsEmbedding())
+
+
+def _inside_quotes(start: int, end: int, quoted: list[tuple[int, int]]) -> bool:
+    index = bisect_right(quoted, start, key=lambda item: item[0]) - 1
+    return index >= 0 and end <= quoted[index][1]
+
+
+def _overlapping(mentions: list[_Mention], start: int, end: int) -> slice:
+    """Find overlapping spans in a list of disjoint mentions in source order."""
+    left = bisect_right(mentions, start, key=lambda item: item[1])
+    right = bisect_left(mentions, end, lo=left, key=lambda item: item[0])
+    return slice(left, right)
+
+
+def _merge_initialled_names(line: str, mentions: list[_Mention]) -> None:
+    for pattern in _INITIALLED_NAMES:
+        for match in pattern.finditer(line):
+            start, end = match.span()
+            overlap = _overlapping(mentions, start, end)
+            # Preserve model-recognized names when the two possible orders conflict.
+            if any(
+                label != 'person' or not (
+                    start <= left and right <= end or left <= start and end <= right
+                )
+                for left, right, label in mentions[overlap]
+            ):
+                continue
+            mentions[overlap] = [(start, end, 'person')]
+
+
+def recognize_entities(text: str) -> list[tuple[str, str]]:
+    """Combine explicit source spellings with Russian NER, retaining literal mentions."""
     entities = []
-    start = 0
-    for organization in _ORGANIZATION_PATTERN.finditer(text):
-        entities.extend((match.lastgroup, match.group())
-                        for match in _ENTITY_PATTERN.finditer(text, start, organization.start()))
-        entities.append(("organization", organization.group()))
-        start = organization.end()
-    entities.extend((match.lastgroup, match.group())
-                    for match in _ENTITY_PATTERN.finditer(text, start))
+    for line in text.splitlines():
+        quoted = [match.span() for match in _QUOTED_TEXT.finditer(line)]
+        explicit = [
+            (match.start(), match.end(), match.lastgroup)
+            for match in _ENTITY_PATTERN.finditer(line)
+            if match.lastgroup != 'organization'
+            or not _inside_quotes(*match.span(), quoted)
+        ]
+        mentions = list(explicit)
+        if _CYRILLIC.search(line):
+            segmenter, tagger = _ner()
+            doc = Doc(line)
+            doc.segment(segmenter)
+            doc.tag_ner(tagger)
+            for span in doc.spans:
+                label = _NER_LABELS.get(span.type)
+                overlap = _overlapping(explicit, span.start, span.stop)
+                if not label or overlap.start != overlap.stop:
+                    continue
+                if label == 'organization' and (
+                    _GENERIC_ORGANIZATION.fullmatch(span.text)
+                    or _inside_quotes(span.start, span.stop, quoted)
+                ):
+                    continue
+                mentions.append((span.start, span.stop, label))
+            mentions.sort()
+            _merge_initialled_names(line, mentions)
+        entities.extend((label, line[start:end]) for start, end, label in mentions)
     return entities
 
 
@@ -274,9 +350,7 @@ _LEGAL_REFERENCE = re.compile(
 
 
 def _report_passage_score(text: str) -> tuple[bool, bool, int]:
-    without_dates = _ENTITY_PATTERN.sub(
-        lambda match: '' if match.lastgroup == 'date' else match.group(), text,
-    )
+    without_dates = _DATE_PATTERN.sub('', text)
     numbers = set(re.findall(r'\b\d+(?:[.,]\d+)?', without_dates))
     return bool(_REPORT_OUTCOME.search(text)), not _LEGAL_REFERENCE.search(text), len(numbers)
 
