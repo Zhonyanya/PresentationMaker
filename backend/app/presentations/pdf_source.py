@@ -10,6 +10,7 @@ from io import BytesIO
 from itertools import pairwise
 from statistics import median
 from textwrap import TextWrapper
+from threading import Lock
 from typing import BinaryIO
 from uuid import uuid4
 
@@ -20,6 +21,7 @@ from .pdf_equations import numbered_equations
 from .pdf_vector_charts import read_vector_bar_charts
 
 _MIN_COLUMN_GAP = 24
+PDF_RENDER_LOCK = Lock()
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,7 @@ class SourcePage:
     paragraphs: tuple[SourceParagraph, ...] = ()
     column_breaks: tuple[float, ...] = ()
     equations: tuple[tuple[str, tuple[float, float, float, float]], ...] = ()
+    raster_regions: tuple[tuple[float, float, float, float], ...] = ()
 
 
 def _contains(outer, inner):
@@ -506,6 +509,18 @@ def read_pdf(source: BinaryIO, *, max_pages: int = 250) -> tuple[SourcePage, ...
             tables = (*tables, *_captioned_ruled_tables(page, tables))
             tables = (*tables, *charts)
             figures, images = _page_illustrations(page, seen_images)
+            raster_regions = tuple(dict.fromkeys(
+                bounds for image in page.images
+                if min(image['width'], image['height']) >= 96
+                and (bounds := _bounds(image))[2] - bounds[0] >= 72
+                and bounds[3] - bounds[1] >= 36
+                and _contains(page.bbox, bounds)
+                and not any(
+                    bounds[0] < (char['x0'] + char['x1']) / 2 < bounds[2]
+                    and bounds[1] < (char['top'] + char['bottom']) / 2 < bounds[3]
+                    for char in page.chars
+                )
+            ))
             excluded = (*[table.bounds for table in tables], *(figure.bounds for figure in figures))
             prose = page.filter(
                 lambda obj, excluded=excluded: obj['object_type'] != 'char' or not any(
@@ -519,7 +534,7 @@ def read_pdf(source: BinaryIO, *, max_pages: int = 250) -> tuple[SourcePage, ...
                 page.page_number, '\n'.join(line['text'] for region in regions for line in region),
                 tables, images, figures,
                 tuple(paragraph for region in regions for paragraph in _prose_paragraphs(region)),
-                breaks, tuple(numbered_equations(prose)),
+                breaks, tuple(numbered_equations(prose)), raster_regions,
             ))
             page.close()
     return tuple(result)
@@ -541,7 +556,8 @@ def render_pdf_region(
             raise ValueError('PDF region is outside the page')
         # Limit the longest rendered edge to bound memory use for oversized pages.
         resolution = min(144, 72 * 1800 / max(page.width, page.height))
-        image = page.crop(bounds).to_image(resolution=resolution)
+        with PDF_RENDER_LOCK:
+            image = page.crop(bounds).to_image(resolution=resolution)
         output = BytesIO()
         image.save(output, format='PNG', quantize=False)
         return output.getvalue()

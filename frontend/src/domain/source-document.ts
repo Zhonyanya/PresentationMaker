@@ -35,6 +35,11 @@ export const serverGenerateRequestSchema = z.union([
 export type SourceDocument = z.infer<typeof sourceDocumentSchema>
 export type ServerGenerateRequest = z.infer<typeof serverGenerateRequestSchema>
 
+export const pdfSourceImportSchema = sourceDocumentSchema.extend({
+  unreadable_pages: z.array(z.number().int().min(1).max(250)).max(250).optional(),
+})
+export type PdfSourceImport = z.infer<typeof pdfSourceImportSchema>
+
 export interface SourceAttachment {
   name: string
   document: SourceDocument

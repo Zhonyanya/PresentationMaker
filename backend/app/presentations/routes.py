@@ -1,5 +1,6 @@
 """HTTP-доступ к текущему документу, фоновым изменениям и статусу задания."""
 
+import json
 from io import BytesIO
 from typing import Annotated
 from uuid import UUID
@@ -98,10 +99,13 @@ async def pdf_preview(
 @router.post("/presentations/pdf-source", dependencies=WRITE)
 async def pdf_source(request: Request, user: CurrentUser):
     """Extract the source for a subsequent generation request."""
-    from app.presentations.pdf_blocks import read_pdf_source
+    from app.presentations.pdf_blocks import read_pdf_import
 
-    source = await read_pdf_upload(request, read_pdf_source)
-    data = SOURCE_ADAPTER.dump_json(source, exclude_none=True)
+    source, unreadable = await read_pdf_upload(request, read_pdf_import)
+    document = SOURCE_ADAPTER.dump_python(source, mode="json", exclude_none=True)
+    if unreadable:
+        document["unreadable_pages"] = unreadable
+    data = json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if len(data) > get_settings().max_http_bytes:
         raise AppError(413, "PAYLOAD_TOO_LARGE", "Извлечённый доклад слишком большой.")
     return Response(content=data, media_type="application/json")

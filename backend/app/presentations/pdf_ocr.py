@@ -1,0 +1,131 @@
+"""Bounded local text recognition for PDF pages lacking usable native text."""
+
+import os
+import subprocess
+from collections.abc import Iterable
+from io import BytesIO
+from time import monotonic
+from typing import BinaryIO
+
+from PIL import Image, ImageOps
+from pypdfium2 import PdfDocument, PdfiumError
+
+from .pdf_raster_tables import raster_cells, raster_grids, text_outside_tables
+from .pdf_source import PDF_RENDER_LOCK, SourceTable, render_pdf_region
+
+PdfRegion = tuple[int, tuple[float, float, float, float]]
+
+
+def _render_page(source: BinaryIO, number: int) -> tuple[bytes, float]:
+    source.seek(0)
+    with PDF_RENDER_LOCK, PdfDocument(source) as pdf, BytesIO() as image:
+        page = pdf[number - 1]
+        scale = min(3, 2500 / max(page.get_size()))
+        page.render(scale=scale).to_pil().save(image, format="PNG")
+        return image.getvalue(), scale
+
+
+def recognize_pdf_pages(source: BinaryIO, numbers: Iterable[int]) -> dict[int, str]:
+    """Return recognized page text without changing page identities or source order."""
+    return _recognize(numbers, lambda number: _render_page(source, number)[0], 55, 12, "1")
+
+
+def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dict[PdfRegion, str]:
+    def render(region):
+        source.seek(0)
+        return render_pdf_region(source, *region)
+
+    return _recognize(regions, render, 25, 6, "3")
+
+
+def recognize_pdf_tables(
+    source: BinaryIO, numbers: Iterable[int],
+) -> tuple[dict[int, tuple[SourceTable, ...]], dict[int, str]]:
+    """Recognize cells only on image-only pages with a closed grid."""
+    deadline = monotonic() + 25
+    recovered = {}
+    cleaned = {}
+    for number in numbers:
+        if monotonic() >= deadline:
+            break
+        try:
+            png, scale = _render_page(source, number)
+            with Image.open(BytesIO(png)) as image:
+                tables = _recognize_grids(image, deadline, scale)
+        except FileNotFoundError:
+            break
+        except (PdfiumError, OSError, subprocess.SubprocessError, ValueError):
+            continue
+        if tables:
+            recovered[number] = tables
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                break
+            try:
+                tsv = _run_tesseract(png, "1", min(remaining, 12), "tsv")
+                bounds = [tuple(coord * scale for coord in table.bounds) for table in tables]
+                text = text_outside_tables(tsv, bounds)
+            except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+                continue
+            if text is not None:
+                cleaned[number] = text
+    return recovered, cleaned
+
+
+def _recognize_grids(image, deadline, scale):
+    tables = []
+    for xs, ys in raster_grids(image):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            break
+        left, top, right, bottom = xs[0], ys[0], xs[-1], ys[-1]
+        crop = image.crop((left, top, right + 1, bottom + 1)).convert("L")
+        # Erase only the detected ruling lines before word recognition.
+        for x in xs:
+            column = x - left
+            crop.paste(255, (max(0, column - 2), 0, min(crop.width, column + 3), crop.height))
+        for y in ys:
+            row = y - top
+            crop.paste(255, (0, max(0, row - 2), crop.width, min(crop.height, row + 3)))
+        with BytesIO() as buffer:
+            ImageOps.expand(crop, border=10, fill=255).save(buffer, format="PNG")
+            tsv = _run_tesseract(buffer.getvalue(), "6", min(remaining, 8), "tsv")
+        grid = (tuple(x - left + 10 for x in xs), tuple(y - top + 10 for y in ys))
+        if rows := raster_cells(tsv, grid):
+            bounds = (left / scale, top / scale, right / scale, bottom / scale)
+            tables.append(SourceTable(bounds, rows))
+    return tuple(tables)
+
+
+def _recognize(targets, render, seconds, limit, segmentation):
+    recognized = {}
+    deadline = monotonic() + seconds
+    for index, target in enumerate(targets):
+        if index >= limit or monotonic() >= deadline:
+            break
+        try:
+            png = render(target)
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                break
+            text = _run_tesseract(png, segmentation, min(remaining, 12)).strip()
+        except FileNotFoundError:
+            break
+        except (PdfiumError, OSError, subprocess.SubprocessError, ValueError):
+            continue
+        if text:
+            recognized[target] = text
+    return recognized
+
+
+def _run_tesseract(png, segmentation, timeout, *options):
+    result = subprocess.run(
+        ["tesseract", "stdin", "stdout", "-l", "rus+eng", "--psm", segmentation, *options],
+        input=png,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        timeout=timeout,
+        env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+        check=True,
+    )
+    return result.stdout.decode("utf-8", errors="replace")

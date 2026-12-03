@@ -11,6 +11,7 @@ from app.presentations.pdf_document import build_pdf_document
 from app.presentations.pdf_source import (
     SourceFigure,
     SourcePage,
+    SourceTable,
     _captioned_figure,
     _column_breaks,
     _framed_figures,
@@ -458,3 +459,61 @@ def test_long_table_repeats_header_within_slide_budget():
     assert all(material["kind"] == "table" and material["rows"][0] == list(header)
                for material in materials)
     assert [tuple(row) for material in materials for row in material["rows"][1:]] == list(body)
+
+
+def test_pdf_ocr_recovers_only_unreadable_pages(monkeypatch):
+    from app.presentations import pdf_blocks as adapter
+
+    pages = (
+        SourcePage(1, "Текстовый слой", (), ()),
+        SourcePage(2, "", (), ((0, 0, 100, 100),)),
+        SourcePage(3, "", (), ()),
+        SourcePage(4, "", (SourceTable((0, 0, 100, 100), (("Доля", "60%"),)),), ()),
+    )
+    monkeypatch.setattr(adapter, "read_pdf", lambda source: pages)
+
+    def recognize(source, numbers):
+        assert numbers == (2, 3)
+        return {2: "В протоколе 83 сеанса."}
+
+    monkeypatch.setattr(adapter, "recognize_pdf_pages", recognize)
+    result, unreadable = adapter.read_pdf_import(BytesIO())
+    assert [(block.page, block.text) for block in result.blocks if block.kind == "text"] == [
+        (1, "Текстовый слой"), (2, "В протоколе 83 сеанса."),
+    ]
+    assert unreadable == (3,)
+    assert [block.page for block in result.blocks if block.kind == "table"] == [4]
+
+
+def test_pdf_ocr_keeps_mixed_page_text_and_caption_in_order(monkeypatch):
+    from app.presentations import pdf_blocks as adapter
+    from app.presentations.pdf_source import SourceParagraph
+
+    bounds = (20, 50, 180, 130)
+    figure = SourceFigure((10, 36, 185, 133), "Рисунок 2", "Рисунок 2 — Результаты")
+    page = SourcePage(
+        1, "До изображения\nПосле изображения", (), (), (figure,),
+        (SourceParagraph(20, 20, "До изображения"),
+         SourceParagraph(150, 20, "После изображения")),
+        raster_regions=(bounds,),
+    )
+    monkeypatch.setattr(adapter, "read_pdf", lambda source: (page,))
+
+    def recognize(source, regions):
+        assert regions == ((1, bounds),)
+        return {(1, bounds): "60%"}
+
+    monkeypatch.setattr(adapter, "recognize_pdf_regions", recognize)
+    png = b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII="
+    )
+    monkeypatch.setattr(adapter, "render_pdf_region", lambda *args: png)
+    result, unreadable = adapter.read_pdf_import(BytesIO())
+    assert not unreadable
+    assert [block.kind for block in result.blocks] == ["text", "illustration", "text", "text"]
+    assert [block.text for block in result.blocks if block.kind == "text"] == [
+        "До изображения", "60%", "После изображения",
+    ]
+    assert result.blocks[1].caption == "Рисунок 2 — Результаты"
+    assert result.blocks[1].png
+    assert all(block.page == 1 for block in result.blocks)

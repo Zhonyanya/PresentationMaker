@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { generateRequestSchema, LIMITS } from '@/domain/presentation'
 import {
   serverGenerateRequestSchema, sourceDocumentSchema, SOURCE_TEXT_MAX,
-  type ServerGenerateRequest, type SourceAttachment, type SourceDocument,
+  type ServerGenerateRequest, type PdfSourceImport, type SourceAttachment, type SourceDocument,
 } from '@/domain/source-document'
 import type { ThemeId } from '@/theme/presentation-theme'
 import { demoExamples, type DemoExample } from '@/data/demo-examples'
@@ -79,7 +79,7 @@ export function CreatePage({
   defaultThemeId?: ThemeId
   sourceAttachment?: SourceAttachment | null
   setSourceAttachment?: (attachment: SourceAttachment | null) => void
-  readPdfSource?: (file: File, signal: AbortSignal) => Promise<SourceDocument>
+  readPdfSource?: (file: File, signal: AbortSignal) => Promise<PdfSourceImport>
   onOpenCurrent?: () => void
   /** Серверный режим: забыть текущую презентацию, чтобы следующая генерация создала новую */
   onDiscardCurrent?: () => void
@@ -114,7 +114,14 @@ export function CreatePage({
       if (file.size > 10_000_000) throw new FileImportError('Файл больше 10 МБ.')
       let source: SourceDocument
       if (extension === 'pdf') {
-        source = await readPdfSource(file, signal)
+        const { unreadable_pages: unreadable, ...document } = await readPdfSource(file, signal)
+        if (signal.aborted) return
+        if (unreadable?.length) {
+          const pages = unreadable.slice(0, 8).join(', ')
+          const remaining = unreadable.length > 8 ? ` и ещё ${unreadable.length - 8}` : ''
+          toast.warning('PDF загружен частично', { description: `Не прочитаны страницы ${pages}${remaining}` })
+        }
+        source = document
       } else {
         const { readDocxSource, docxEvidenceBlocks } = await import('@/lib/docx-presentation')
         const { blocks } = await readDocxSource(file, { preview: false })

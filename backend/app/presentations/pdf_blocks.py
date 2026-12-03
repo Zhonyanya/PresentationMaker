@@ -1,6 +1,7 @@
 """Adapt extracted PDF pages to the common source document."""
 
 from base64 import b64encode
+from dataclasses import replace
 from io import BytesIO
 from typing import BinaryIO
 
@@ -14,6 +15,7 @@ from app.presentations.source_blocks import (
     TextBlock,
 )
 
+from .pdf_ocr import recognize_pdf_pages, recognize_pdf_regions, recognize_pdf_tables
 from .pdf_source import (
     SourcePage,
     SourceParagraph,
@@ -32,7 +34,7 @@ def _fit_png(png: bytes, limit: int) -> str | None:
         return prefix + b64encode(png).decode('ascii')
     with Image.open(BytesIO(png)) as source:
         image = source.convert('RGB')
-    for scale in (1, 0.8, 0.65, 0.5):
+    for scale in (1, 0.8, 0.65, 0.5, 0.35, 0.25):
         size = tuple(max(1, round(dimension * scale)) for dimension in image.size)
         resized = image.resize(size, Image.Resampling.LANCZOS) if scale < 1 else image
         output = BytesIO()
@@ -43,7 +45,43 @@ def _fit_png(png: bytes, limit: int) -> str | None:
 
 
 def read_pdf_source(source: BinaryIO) -> SourceDocument:
+    return _build_pdf_source(source, read_pdf(source))
+
+
+def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
     pages = read_pdf(source)
+    unreadable = tuple(
+        page.number for page in pages
+        if not page.text.strip() and not any(
+            cell and cell.strip() for table in page.tables for row in table.rows for cell in row
+        )
+    )
+    recovered = recognize_pdf_pages(source, unreadable) if unreadable else {}
+    scanned = tuple(page for page in pages if page.number in recovered and page.raster_regions)
+    raster_tables, cleaned = (
+        recognize_pdf_tables(source, (page.number for page in scanned)) if scanned else ({}, {})
+    )
+    regions = tuple(
+        (page.number, bounds)
+        for page in pages if page.number not in unreadable
+        for bounds in page.raster_regions
+    )
+    regional_text = recognize_pdf_regions(source, regions) if regions else {}
+    pages = tuple(
+        replace(page, text=cleaned.get(page.number, recovered[page.number]),
+                tables=raster_tables.get(page.number, ()))
+        if page.number in recovered else page
+        for page in pages
+    )
+    scan_images = tuple((page.number, bounds) for page in scanned for bounds in page.raster_regions)
+    return (
+        _build_pdf_source(source, pages, (*regions, *scan_images), regional_text),
+        tuple(n for n in unreadable if n not in recovered),
+    )
+
+
+def _build_pdf_source(source: BinaryIO, pages: tuple[SourcePage, ...],
+                      regions=(), regional_text=None) -> SourceDocument:
     images = {}
     remaining = 512_000
     # Give equations first use of the image budget. Figures with extracted data
@@ -57,10 +95,14 @@ def read_pdf_source(source: BinaryIO) -> SourceDocument:
             for table in page.tables
         )
     )
-    for targets in (equations, figures):
+    seen = set()
+    for targets in (equations, figures, regions):
         for page_number, bounds in targets:
             if remaining < 1_000:
                 break
+            if (page_number, bounds) in seen:
+                continue
+            seen.add((page_number, bounds))
             source.seek(0)
             try:
                 data = _fit_png(
@@ -71,11 +113,11 @@ def read_pdf_source(source: BinaryIO) -> SourceDocument:
             if data is not None:
                 images[page_number, bounds] = data
                 remaining -= len(data)
-    document = with_parallel_tables(pdf_blocks(pages, images))
+    document = with_parallel_tables(pdf_blocks(pages, images, regional_text))
     return SOURCE_ADAPTER.validate_python(document)
 
 
-def pdf_blocks(pages: tuple[SourcePage, ...], images=None) -> SourceDocument:
+def pdf_blocks(pages: tuple[SourcePage, ...], images=None, regional_text=None) -> SourceDocument:
     blocks = []
     for page in pages:
         prefix = f'p{page.number}'
@@ -95,12 +137,24 @@ def pdf_blocks(pages: tuple[SourcePage, ...], images=None) -> SourceDocument:
             (figure.bounds, figure.caption or figure.reference) for figure in page.figures
         ]
         illustrations.extend((bounds, '') for bounds in page.images)
+        illustrations.extend(
+            (bounds, '') for bounds in page.raster_regions
+            if (page.number, bounds) in (images or {})
+            and bounds not in page.images
+            and not any(_contains(figure.bounds, bounds) for figure in page.figures)
+        )
         for index, (bounds, caption) in enumerate(illustrations, 1):
             locator = ','.join(str(value) for value in bounds)
             positioned.append((bounds[1], bounds[0], bounds[2], False, IllustrationBlock(
                 f'{prefix}-figure-{index}', locator, caption, page.number,
-                png=(images or {}).get((page.number, bounds)) if caption else None,
+                png=(images or {}).get((page.number, bounds)),
             )))
+        for index, bounds in enumerate(page.raster_regions, 1):
+            text = (regional_text or {}).get((page.number, bounds))
+            if text:
+                positioned.append((bounds[1], bounds[0], bounds[2], False, TextBlock(
+                    f'{prefix}-raster-text-{index}', text, page.number,
+                )))
         for index, (number, bounds) in enumerate(page.equations, 1):
             png = (images or {}).get((page.number, bounds))
             locator = ','.join(str(value) for value in bounds)

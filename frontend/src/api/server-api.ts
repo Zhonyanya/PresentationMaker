@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { presentationSchema } from '@/domain/presentation'
-import { serverGenerateRequestSchema, sourceDocumentSchema, type ServerGenerateRequest } from '@/domain/source-document'
+import { pdfSourceImportSchema, serverGenerateRequestSchema, type ServerGenerateRequest } from '@/domain/source-document'
 import { ApiError } from './errors'
 
 const userSchema = z.object({ id: z.string().uuid(), login: z.string() })
@@ -145,7 +145,7 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
     },
     async readPdfSource(file: File, signal?: AbortSignal) {
       if (!csrfToken) await csrf()
-      return request('/presentations/pdf-source', sourceDocumentSchema, {
+      return request('/presentations/pdf-source', pdfSourceImportSchema, {
         method: 'POST',
         body: file,
         signal,
