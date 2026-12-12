@@ -152,7 +152,7 @@ def test_prompt_v3_limits_short_sources_without_invented_followups(monkeypatch):
 
     monkeypatch.setenv('PM_ML_PROMPT_VERSION', 'v3')
     generated = build_prompt('generate')
-    assert '1000' in generated and '4 слайда' in generated
+    assert 'ровно slideCount' in generated and 'максимум 4 слайда' not in generated
     assert 'обратную связь' in generated
     assert 'document.title' in build_prompt('revise')
 

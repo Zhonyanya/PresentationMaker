@@ -527,8 +527,9 @@ def test_v3_short_source_budget_reaches_provider(monkeypatch, ml, version, input
     candidate['slides'] = [document['slides'][i] for i in (0, 1, 2, 5)]
     calls = provider(monkeypatch, ml, candidate)
     ml.generate(**dict(inputs, slideCount=8))
-    assert calls[0]['payload']['slideCount'] == 4
-    assert calls[0]['schema']['properties']['slides']['maxItems'] == 4
+    assert calls[0]['payload']['slideCount'] == 8
+    assert calls[0]['schema']['properties']['slides']['maxItems'] == 8
+    assert calls[0]['schema']['properties']['slides']['minItems'] == 8
 
 
 @pytest.mark.parametrize('version', ['v3', 'v4'])
@@ -538,7 +539,7 @@ def test_v3_checks_final_count_after_structural_normalization(monkeypatch, ml, v
         {'layout': 'text', 'title': str(i), 'body': 'Факт ' * 200} for i in range(4)
     ]})
     with pytest.raises(ValueError, match='short-source budget'):
-        ml.generate(**dict(inputs, slideCount=8))
+        ml.generate(**dict(inputs, slideCount=4))
 
 
 @pytest.mark.parametrize('requested_title', [None, 'User heading'])
@@ -633,7 +634,7 @@ def test_v3_packs_short_sections_without_losing_text_or_notes(monkeypatch, ml, v
     ]}
     original = copy.deepcopy(candidate)
     provider(monkeypatch, ml, candidate)
-    result = ml.generate(**dict(inputs, slideCount=8))
+    result = ml.generate(**dict(inputs, slideCount=4))
     assert len(result['slides']) == 4
     assert result['slides'][0]['layout'] == 'title'
     assert result['slides'][-1]['layout'] == 'closing'

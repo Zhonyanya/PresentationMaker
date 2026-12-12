@@ -16,6 +16,7 @@ from celery import Celery
 from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy import delete, select, text, update
 
+from app.presentations.slide_count import exact_slide_count
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.process import exchange
@@ -455,6 +456,13 @@ def execute_job(identifier: str):
         document = normalize_document(
             result, generation=kind == "generate", max_bytes=settings.max_ml_bytes
         )
+        if kind == "generate":
+            requested = snapshot["slideCount"]
+            assembled = len(document["slides"])
+            document = exact_slide_count(document, requested, settings.max_ml_bytes)
+            actual = len(document["slides"])
+            logger.info("slide_count job_id=%s requested=%d assembled=%d final=%d",
+                        identifier, requested, assembled, actual)
         document.pop("themeId", None)
         theme_id = (
             snapshot.get("themeId") if kind == "generate" else snapshot["document"].get("themeId")

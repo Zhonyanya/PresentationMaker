@@ -1,6 +1,7 @@
 """Contract-compatible presentation generation; import performs no provider work."""
 
 import copy
+import logging
 import re
 from datetime import UTC, datetime
 from functools import cache
@@ -412,10 +413,10 @@ def _generate(
             raise ValueError('PDF generation requires v7 and source passages')
         text = '\n\n'.join(passage.text for passage in page_passages)
     short_budget = version in ('v3', 'v4', 'v5', 'v6', 'v7') and len(text) < 1000
-    target_count = min(slideCount, 4) if short_budget else slideCount
+    target_count = slideCount
     schema = _schema(grounded=version == 'v7')
     # The budget always includes cover and closing, not just content slides.
-    schema['properties']['slides']['maxItems'] = target_count
+    schema['properties']['slides'].update(minItems=target_count, maxItems=target_count)
     payload = {"operation": "generate", "text": text, "slideCount": target_count}
     if version in ('v5', 'v6', 'v7'):
         sections = []
@@ -474,6 +475,12 @@ def _generate(
         payload=payload, schema=schema, timeout=timeout,
     )
     remaining_seconds(deadline)
+    if isinstance(result, dict) and isinstance(result.get("slides"), list):
+        logging.getLogger(__name__).info(
+            "generation_count job_id=%s requested=%d model=%d plan=%s",
+            job_id, slideCount, len(result["slides"]),
+            len(result["plan"]) if isinstance(result.get("plan"), list) else "-",
+        )
     if version == 'v7':
         result = attach_source_quotes(result, text, page_passages=page_passages)
     intents = None
@@ -524,7 +531,7 @@ def _generate(
         ]
     if len(normalized['slides']) > target_count and result['slides'][-1]['layout'] != 'closing':
         normalized = _promote_final_block(normalized, plans)
-    if short_budget:
+    if short_budget and target_count <= 4:
         normalized = _pack_short_generation(normalized, target_count, plans)
     else:
         normalized = _fit_generation_budget(normalized, target_count, plans)
