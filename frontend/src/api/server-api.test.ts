@@ -166,13 +166,15 @@ describe('ошибки и смена пользователя', () => {
 
 it('передаёт фото как файл и использует распознанный текст в генерации', async () => {
   const source = { blocks: [{ id: 'p1-text', kind: 'text', page: 1, text: 'Продажи выросли на 12 процентов.' }] }
+  const review = [{ key: '0.3', word: '12', confidence: 96, crop: 'data:image/jpeg;base64,QQ==' }]
   const mock = vi.fn()
     .mockResolvedValueOnce(json({ csrf_token: 'csrf' }))
-    .mockResolvedValueOnce(json(source))
+    .mockResolvedValueOnce(json({ ...source, review }))
     .mockResolvedValueOnce(json({ presentation_id: id, job_id: id, status_url: '/job' }, 202))
   const api = createServerApi({ baseUrl: '', fetch: mock })
   const file = new File(['photo'], 'scan.jpg', { type: 'image/jpeg' })
   const extracted = await api.readPhotoSource(file)
+  expect(extracted.review).toEqual(review)
   expect(mock.mock.calls[1][0]).toBe('/api/v1/presentations/photo-source')
   expect(mock.mock.calls[1][1].body).toBe(file)
   expect(mock.mock.calls[1][1].headers['X-CSRF-Token']).toBe('csrf')

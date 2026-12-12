@@ -57,6 +57,22 @@ def test_photo_endpoint_with_real_ocr():
         response = client.post(url, content=encoded(image, "JPEG"))
         assert response.status_code == 200
         assert "2024" in response.json()["blocks"][0]["text"]
+        year = next(item for item in response.json()["review"] if item["word"] == "2024")
+        assert year["crop"].startswith("data:image/jpeg;base64,")
+        assert 0 <= year["confidence"] <= 100
         with pytest.raises(AppError) as error:
             client.post(url, content=b"broken")
         assert error.value.code == "INVALID_PHOTO"
+
+
+def test_review_does_not_guess_duplicate_coordinates():
+    from app.presentations.photo_review import review_items
+    from app.presentations.source_blocks import SourceDocument, TextBlock, TableBlock
+
+    source = SourceDocument((TextBlock("a", "Итог 20% 20%"),
+                             TableBlock("b", (("Омск", "123"),))))
+    tsv = "level\tleft\ttop\twidth\theight\tconf\ttext\n" + "\n".join(
+        f"5\t20\t20\t25\t15\t{score}\t{text}"
+        for text, score in [("Итог", 45), ("20%", 90), ("Омск", 95), ("123", 99)])
+    items = review_items(source, Image.new("L", (100, 100), 255), tsv)
+    assert [(i["key"], i["confidence"]) for i in items] == [("0.0", 45), ("1.0.1.0", 99)]

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { generateRequestSchema, LIMITS } from '@/domain/presentation'
 import {
   serverGenerateRequestSchema, sourceDocumentSchema, SOURCE_TEXT_MAX,
-  type ServerGenerateRequest, type PdfSourceImport, type SourceAttachment, type SourceDocument,
+  type ServerGenerateRequest, type PdfSourceImport, type PhotoSourceImport, type SourceAttachment, type SourceDocument,
 } from '@/domain/source-document'
 import type { ThemeId } from '@/theme/presentation-theme'
 import { demoExamples, type DemoExample } from '@/data/demo-examples'
@@ -82,7 +82,7 @@ export function CreatePage({
   defaultThemeId?: ThemeId
   sourceAttachment?: SourceAttachment | null
   setSourceAttachment?: (attachment: SourceAttachment | null) => void
-  readPhotoSource?: (file: File, signal: AbortSignal) => Promise<PdfSourceImport>
+  readPhotoSource?: (file: File, signal: AbortSignal) => Promise<PhotoSourceImport>
   readPdfSource?: (file: File, signal: AbortSignal) => Promise<PdfSourceImport>
   onOpenCurrent?: () => void
   /** Серверный режим: забыть текущую презентацию, чтобы следующая генерация создала новую */
@@ -134,10 +134,10 @@ export function CreatePage({
             if (/[.](heic|heif)$/i.test(photo.name) && photo.type !== 'image/jpeg') {
               throw new FileImportError('Сохраните снимок как JPEG, PNG или WebP.')
             }
-            const { blocks } = await readPhotoSource(photo, signal)
+            const { blocks, review } = await readPhotoSource(photo, signal)
             if (signal.aborted) return
             const next = pages.slice()
-            next.splice(replace ?? next.length, replace === undefined ? 0 : 1, { file: photo, blocks })
+            next.splice(replace ?? next.length, replace === undefined ? 0 : 1, { file: photo, blocks, review })
             const attachment = scanAttachment(next, sourceAttachment?.compare)
             setSourceAttachment(attachment)
             pages = next

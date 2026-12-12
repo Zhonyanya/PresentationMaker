@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ReviewPage } from './ReviewPage'
 import { movePage, type ScanPage } from '@/domain/scan'
 
 function Thumbnail({ file }: { file: File }) {
@@ -30,7 +31,7 @@ export function ScanPages({ pages, disabled, update, replace }: {
         event.target.value = ''
       }} />
     <ol className="divide-y">
-      {pages.map(({ file, blocks }, i) => (
+      {pages.map(({ file }, i) => (
         <li key={i} className="min-w-0 py-3">
           <div className="flex items-center gap-3">
             <Thumbnail file={file} />
@@ -50,10 +51,8 @@ export function ScanPages({ pages, disabled, update, replace }: {
           </div>
           <details open={pages.length === 1} className="mt-2">
             <summary className="cursor-pointer text-sm">Текст страницы {i + 1}</summary>
-            <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words text-sm">
-              {blocks.map(b => b.kind === 'text' ? b.text : b.kind === 'table'
-                ? b.rows.map(row => row.join('  |  ')).join('\n') : b.caption).join('\n\n')}
-            </pre>
+            <ReviewPage page={pages[i]} disabled={disabled}
+              save={page => update(pages.map((current, n) => n === i ? page : current))} />
           </details>
         </li>
       ))}

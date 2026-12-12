@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { presentationSchema } from '@/domain/presentation'
-import { pdfSourceImportSchema, serverGenerateRequestSchema, type ServerGenerateRequest } from '@/domain/source-document'
+import { photoSourceImportSchema, pdfSourceImportSchema, serverGenerateRequestSchema, type ServerGenerateRequest } from '@/domain/source-document'
 import { ApiError } from './errors'
 
 const userSchema = z.object({ id: z.string().uuid(), login: z.string() })
@@ -145,7 +145,7 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
     },
     async readPhotoSource(file: File, signal?: AbortSignal) {
       if (!csrfToken) await csrf()
-      return request('/presentations/photo-source', pdfSourceImportSchema, {
+      return request('/presentations/photo-source', photoSourceImportSchema, {
         method: 'POST', body: file, signal,
         headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-CSRF-Token': csrfToken! },
       }, 180_000)

@@ -38,6 +38,13 @@ export type ServerGenerateRequest = z.infer<typeof serverGenerateRequestSchema>
 export const pdfSourceImportSchema = sourceDocumentSchema.extend({
   unreadable_pages: z.array(z.number().int().min(1).max(250)).max(250).optional(),
 })
+export const photoSourceImportSchema = sourceDocumentSchema.extend({
+  review: z.array(z.object({
+    key: z.string(), word: z.string(), confidence: z.number().min(0).max(100),
+    crop: z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/).optional(),
+  })).max(1000).optional(),
+})
+export type PhotoSourceImport = z.infer<typeof photoSourceImportSchema>
 export type PdfSourceImport = z.infer<typeof pdfSourceImportSchema>
 
 export interface SourceAttachment {

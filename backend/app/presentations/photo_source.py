@@ -85,12 +85,15 @@ def prepare_photo(data: bytes):
     return Image.fromarray(deskew(corrected))
 
 
-def read_photo(data):
+def read_photo(data, review=False):
     prepared = prepare_photo(data)
     with BytesIO() as stream:
         prepared.convert("RGB").save(stream, "PDF", resolution=216, quality=95)
         stream.seek(0)
         source, missing = read_pdf_import(stream)
+        if review:
+            from .photo_review import photo_review
+            items = photo_review(source, stream)
     if missing or not any(b.kind in ("text", "table") for b in source.blocks):
         raise ValueError("No readable content")
-    return source
+    return (source, items) if review else source

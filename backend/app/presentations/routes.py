@@ -116,8 +116,8 @@ async def photo_source(request: Request, user: CurrentUser):
     except anyio.WouldBlock:
         raise AppError(503, "IMPORT_BUSY", "Импорт занят. Повторите позже.") from None
     try:
-        source = await anyio.to_thread.run_sync(read_photo, await request.body())
-        return source_response(source)
+        source, items = await anyio.to_thread.run_sync(read_photo, await request.body(), True)
+        return source_response(source, review=items)
     except (OSError, ValueError, Image.DecompressionBombError, CVError, SyntaxError):
         raise AppError(422, "INVALID_PHOTO",
                        "Не удалось прочитать фото. Снимите лист целиком при хорошем освещении. "
@@ -126,11 +126,16 @@ async def photo_source(request: Request, user: CurrentUser):
         pdf_import_slots.release()
 
 
-def source_response(source, unreadable=()):
+def source_response(source, unreadable=(), review=None):
     document = SOURCE_ADAPTER.dump_python(source, mode="json", exclude_none=True)
     if unreadable:
         document["unreadable_pages"] = unreadable
     data = json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if review:
+        enriched = json.dumps({**document, "review": review}, ensure_ascii=False,
+                              separators=(",", ":")).encode("utf-8")
+        if len(enriched) <= get_settings().max_http_bytes:
+            data = enriched
     if len(data) > get_settings().max_http_bytes:
         raise AppError(413, "PAYLOAD_TOO_LARGE", "Извлечённый доклад слишком большой.")
     return Response(content=data, media_type="application/json")
