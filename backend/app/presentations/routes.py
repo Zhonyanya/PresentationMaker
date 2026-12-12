@@ -102,6 +102,31 @@ async def pdf_source(request: Request, user: CurrentUser):
     from app.presentations.pdf_blocks import read_pdf_import
 
     source, unreadable = await read_pdf_upload(request, read_pdf_import)
+    return source_response(source, unreadable)
+
+
+@router.post("/presentations/photo-source", dependencies=WRITE)
+async def photo_source(request: Request, user: CurrentUser):
+    from PIL import Image
+    from cv2 import error as CVError
+    from app.presentations.photo_source import read_photo
+
+    try:
+        pdf_import_slots.acquire_nowait()
+    except anyio.WouldBlock:
+        raise AppError(503, "IMPORT_BUSY", "Импорт занят. Повторите позже.") from None
+    try:
+        source = await anyio.to_thread.run_sync(read_photo, await request.body())
+        return source_response(source)
+    except (OSError, ValueError, Image.DecompressionBombError, CVError, SyntaxError):
+        raise AppError(422, "INVALID_PHOTO",
+                       "Не удалось прочитать фото. Снимите лист целиком при хорошем освещении. "
+                       "Поддерживаются JPEG, PNG и WebP до 25 Мп.") from None
+    finally:
+        pdf_import_slots.release()
+
+
+def source_response(source, unreadable=()):
     document = SOURCE_ADAPTER.dump_python(source, mode="json", exclude_none=True)
     if unreadable:
         document["unreadable_pages"] = unreadable

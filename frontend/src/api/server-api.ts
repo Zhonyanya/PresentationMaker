@@ -143,6 +143,13 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
         headers: { 'Content-Type': 'application/pdf', 'X-CSRF-Token': csrfToken! },
       }, 180_000)
     },
+    async readPhotoSource(file: File, signal?: AbortSignal) {
+      if (!csrfToken) await csrf()
+      return request('/presentations/photo-source', pdfSourceImportSchema, {
+        method: 'POST', body: file, signal,
+        headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-CSRF-Token': csrfToken! },
+      }, 180_000)
+    },
     async readPdfSource(file: File, signal?: AbortSignal) {
       if (!csrfToken) await csrf()
       return request('/presentations/pdf-source', pdfSourceImportSchema, {

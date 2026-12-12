@@ -259,6 +259,7 @@ class BodyLimitMiddleware:
             scope.get('method') == 'POST'
             and scope.get('path') in {
                 '/api/v1/presentations/pdf-preview', '/api/v1/presentations/pdf-source',
+                '/api/v1/presentations/photo-source',
             }
         ) else self.limit
 

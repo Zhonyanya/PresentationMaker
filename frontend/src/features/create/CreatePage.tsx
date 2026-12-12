@@ -73,12 +73,13 @@ function SectionLabel({ number, title, aside }: { number: string; title: string;
 
 export function CreatePage({
   onGenerate, onOpenCurrent, onDiscardCurrent, serverMode = false, headerSlot, notice,
-  startAtWorkspace = false, sourceAttachment, setSourceAttachment, readPdfSource, defaultThemeId,
+  startAtWorkspace = false, sourceAttachment, setSourceAttachment, readPdfSource, readPhotoSource, defaultThemeId,
 }: {
   onGenerate?: (request: ServerGenerateRequest) => void
   defaultThemeId?: ThemeId
   sourceAttachment?: SourceAttachment | null
   setSourceAttachment?: (attachment: SourceAttachment | null) => void
+  readPhotoSource?: (file: File, signal: AbortSignal) => Promise<PdfSourceImport>
   readPdfSource?: (file: File, signal: AbortSignal) => Promise<PdfSourceImport>
   onOpenCurrent?: () => void
   /** Серверный режим: забыть текущую презентацию, чтобы следующая генерация создала новую */
@@ -110,6 +111,15 @@ export function CreatePage({
   const maxTextLength = serverMode ? SOURCE_TEXT_MAX : LIMITS.sourceTextMax
   const { importFile, loading } = useSourceFileImport(async (file, signal) => {
     const extension = file.name.split('.').pop()?.toLowerCase()
+    if (readPhotoSource && setSourceAttachment && (file.type.startsWith('image/') || /[.](jpe?g|png|webp|heic|heif)$/i.test(file.name))) {
+      if (file.size > 10_000_000) throw new FileImportError('Фото больше 10 МБ. Уменьшите разрешение снимка.')
+      if (/[.](heic|heif)$/i.test(file.name) && file.type !== 'image/jpeg') {
+        throw new FileImportError('Сохраните снимок как JPEG, PNG или WebP.')
+      }
+      const { blocks } = await readPhotoSource(file, signal)
+      if (!signal.aborted) setSourceAttachment({ name: file.name, document: { blocks }, compare: false })
+      return
+    }
     if (readPdfSource && setSourceAttachment && (extension === 'pdf' || extension === 'docx')) {
       if (file.size > 10_000_000) throw new FileImportError('Файл больше 10 МБ.')
       let source: SourceDocument
@@ -397,9 +407,20 @@ export function CreatePage({
                 loading={loading}
                 maxLength={maxTextLength}
                 acceptPdf
+                acceptPhoto={Boolean(readPhotoSource && setSourceAttachment)}
                 attachment={sourceAttachment && (
                   <div className="space-y-3 rounded border border-input bg-card p-4">
                     <p className="break-all text-sm">{sourceAttachment.name}</p>
+                    {/[.](jpe?g|png|webp|heic|heif)$/i.test(sourceAttachment.name) && (
+                      <details open>
+                        <summary className="cursor-pointer text-sm font-medium">Проверьте текст и числа</summary>
+                        <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words text-sm">
+                          {sourceAttachment.document.blocks.map((block) => block.kind === 'text' ? block.text
+                            : block.kind === 'table' ? block.rows.map(row => row.join('  |  ')).join('\n')
+                            : block.caption).join('\n\n')}
+                        </pre>
+                      </details>
+                    )}
                     {sourceAttachment.document.blocks.some((block) => block.kind === 'table' && block.comparable !== false) && (
                       <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={sourceAttachment.compare} disabled={loading}

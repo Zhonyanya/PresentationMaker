@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { ClipboardPaste, FileUp, Loader2, Trash2 } from 'lucide-react'
+import { Camera, ClipboardPaste, FileUp, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ACCEPTED_FILE_TYPES } from '@/lib/file-import'
 import { cn, formatNumber, plural } from '@/lib/utils'
@@ -17,14 +17,16 @@ interface SourceTextFieldProps {
   loading: boolean
   maxLength: number
   acceptPdf?: boolean
+  acceptPhoto?: boolean
   attachment?: ReactNode
 }
 
 export function SourceTextField({
   id, value, onChange, error, onSubmitShortcut, onShowExamples,
-  importFile, loading, maxLength, acceptPdf, attachment,
+  importFile, loading, maxLength, acceptPdf, acceptPhoto, attachment,
 }: SourceTextFieldProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
 
@@ -64,11 +66,22 @@ export function SourceTextField({
         <Label htmlFor={id} className="eyebrow">
           {attachment ? 'Исходный документ' : 'Текст доклада или план выступления'}
         </Label>
-        <div className="-mx-2 flex items-center gap-1 sm:mx-0">
+        <div className="-mx-2 flex flex-wrap items-center gap-1 sm:mx-0">
+          {acceptPhoto && <>
+            <input ref={camera} type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
+              className="hidden" onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (file) void importFile(file)
+                event.target.value = ''
+              }} />
+            <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={() => camera.current?.click()}>
+              <Camera /> Снять фото
+            </Button>
+          </>}
           <input
             ref={fileInputRef}
             type="file"
-            accept={ACCEPTED_FILE_TYPES + (acceptPdf ? ',.pdf,application/pdf' : '')}
+            accept={ACCEPTED_FILE_TYPES + (acceptPdf ? ',.pdf,application/pdf' : '') + (acceptPhoto ? ',image/jpeg,image/png,image/webp' : '')}
             className="sr-only"
             tabIndex={-1}
             aria-hidden
@@ -166,7 +179,7 @@ export function SourceTextField({
             </p>
           ) : (
             <p id={hintId} className="text-muted-foreground">
-              Можно перетащить файл в поле. Поддерживаются {extensions}.
+              Можно перетащить файл в поле. Поддерживаются {extensions}.{acceptPhoto && ' Фото листа — JPEG, PNG или WebP до 10 МБ и 25 Мп.'}
             </p>
           )}
         </div>

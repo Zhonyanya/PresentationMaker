@@ -507,6 +507,7 @@ function Workspace() {
         sourceAttachment={sourceAttachment}
         setSourceAttachment={setSourceAttachment}
         readPdfSource={api.readPdfSource}
+        readPhotoSource={api.readPhotoSource}
         headerSlot={account}
         startAtWorkspace={Boolean(job || current)}
         notice={<>
