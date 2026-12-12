@@ -2,7 +2,7 @@
 
 from bisect import bisect_right
 from collections import defaultdict
-from csv import DictReader
+from csv import QUOTE_NONE, DictReader
 from itertools import groupby, pairwise
 
 from PIL import Image
@@ -11,7 +11,7 @@ Grid = tuple[tuple[int, ...], tuple[int, ...]]
 
 
 def _words(tsv):
-    for word in DictReader(tsv.splitlines(), delimiter="\t"):
+    for word in DictReader(tsv.splitlines(), delimiter="\t", quoting=QUOTE_NONE):
         text = (word.get("text") or "").strip()
         if text and word["level"] == "5":
             x = int(word["left"]) + int(word["width"]) / 2
@@ -63,8 +63,11 @@ def raster_grids(image: Image.Image) -> list[Grid]:
     for (left, right), lines in rules.items():
         ys = []
         for y in lines:
-            if not ys or y - ys[-1] > 3:
+            if not ys or y - previous > 3:
+                first = y
                 ys.append(y)
+            previous = y
+            ys[-1] = (first + y) // 2
         start = None
         columns = ()
         for index, (top, bottom) in enumerate(pairwise(ys)):
@@ -76,7 +79,7 @@ def raster_grids(image: Image.Image) -> list[Grid]:
                     for x in range(left, right)
                 )
                 xs = tuple(left + (a + b) // 2 for a, b in _runs(vertical))
-                if (not 3 <= len(xs) <= 9 or xs[0] - left > 3 or right - xs[-1] > 4
+                if (not 3 <= len(xs) <= 9 or xs[0] - left > 6 or right - xs[-1] > 7
                         or any(b - a < 12 for a, b in pairwise(xs))):
                     xs = ()
             if xs != columns:

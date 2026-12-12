@@ -15,7 +15,7 @@ from app.presentations.source_blocks import (
     TextBlock,
 )
 
-from .pdf_ocr import recognize_pdf_pages, recognize_pdf_regions, recognize_pdf_tables
+from .pdf_ocr import OCR_PAGE_LIMIT, recognize_pdf_pages, recognize_pdf_regions, recognize_pdf_tables
 from .pdf_source import (
     SourcePage,
     SourceParagraph,
@@ -57,7 +57,7 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
         )
     )
     recovered = recognize_pdf_pages(source, unreadable) if unreadable else {}
-    scanned = tuple(page for page in pages if page.number in recovered and page.raster_regions)
+    scanned = tuple(page for page in pages if page.number in unreadable[:OCR_PAGE_LIMIT])
     raster_tables, cleaned = (
         recognize_pdf_tables(source, (page.number for page in scanned)) if scanned else ({}, {})
     )
@@ -68,15 +68,19 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
     )
     regional_text = recognize_pdf_regions(source, regions) if regions else {}
     pages = tuple(
-        replace(page, text=cleaned.get(page.number, recovered[page.number]),
+        replace(page, text=cleaned.get(page.number, recovered.get(page.number, "")),
                 tables=raster_tables.get(page.number, ()))
-        if page.number in recovered else page
+        if page.number in recovered or page.number in raster_tables else page
         for page in pages
     )
-    scan_images = tuple((page.number, bounds) for page in scanned for bounds in page.raster_regions)
+    scan_images = tuple(
+        (page.number, bounds) for page in scanned
+        if page.number in recovered or page.number in raster_tables
+        for bounds in page.raster_regions
+    )
     return (
         _build_pdf_source(source, pages, (*regions, *scan_images), regional_text),
-        tuple(n for n in unreadable if n not in recovered),
+        tuple(n for n in unreadable if n not in recovered and n not in raster_tables),
     )
 
 

@@ -1,6 +1,7 @@
 """Bounded local text recognition for PDF pages lacking usable native text."""
 
 import os
+import re
 import subprocess
 from collections.abc import Iterable
 from io import BytesIO
@@ -12,6 +13,8 @@ from pypdfium2 import PdfDocument, PdfiumError
 
 from .pdf_raster_tables import raster_cells, raster_grids, text_outside_tables
 from .pdf_source import PDF_RENDER_LOCK, SourceTable, render_pdf_region
+
+OCR_PAGE_LIMIT = 12
 
 PdfRegion = tuple[int, tuple[float, float, float, float]]
 
@@ -27,7 +30,7 @@ def _render_page(source: BinaryIO, number: int) -> tuple[bytes, float]:
 
 def recognize_pdf_pages(source: BinaryIO, numbers: Iterable[int]) -> dict[int, str]:
     """Return recognized page text without changing page identities or source order."""
-    return _recognize(numbers, lambda number: _render_page(source, number)[0], 55, 12, "1")
+    return _recognize(numbers, lambda number: _render_page(source, number)[0], 55, OCR_PAGE_LIMIT, "1")
 
 
 def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dict[PdfRegion, str]:
@@ -83,10 +86,10 @@ def _recognize_grids(image, deadline, scale):
         # Erase only the detected ruling lines before word recognition.
         for x in xs:
             column = x - left
-            crop.paste(255, (max(0, column - 2), 0, min(crop.width, column + 3), crop.height))
+            crop.paste(255, (max(0, column - 4), 0, min(crop.width, column + 5), crop.height))
         for y in ys:
             row = y - top
-            crop.paste(255, (0, max(0, row - 2), crop.width, min(crop.height, row + 3)))
+            crop.paste(255, (0, max(0, row - 4), crop.width, min(crop.height, row + 5)))
         with BytesIO() as buffer:
             ImageOps.expand(crop, border=10, fill=255).save(buffer, format="PNG")
             tsv = _run_tesseract(buffer.getvalue(), "6", min(remaining, 8), "tsv")
@@ -95,6 +98,18 @@ def _recognize_grids(image, deadline, scale):
             bounds = (left / scale, top / scale, right / scale, bottom / scale)
             tables.append(SourceTable(bounds, rows))
     return tuple(tables)
+
+
+def _page_reading_order(text: str) -> str:
+    """Only reorder consistent pairs of prose lines separated by a wide gutter."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    pairs = [re.split(r" {6,}", line) for line in lines]
+    if (len(pairs) >= 3 and all(len(pair) == 2 for pair in pairs)
+            and all(len(part.split()) >= 3 for pair in pairs for part in pair)
+            and all(sum(part.endswith((".", "!", "?")) for part in column) >= 2
+                    for column in zip(*pairs))):
+        return "\n\n".join("\n".join(column) for column in zip(*pairs))
+    return re.sub(r" {2,}", " ", text)
 
 
 def _recognize(targets, render, seconds, limit, segmentation):
@@ -108,7 +123,10 @@ def _recognize(targets, render, seconds, limit, segmentation):
             remaining = deadline - monotonic()
             if remaining <= 0:
                 break
-            text = _run_tesseract(png, segmentation, min(remaining, 12)).strip()
+            options = ("-c", "preserve_interword_spaces=1") if segmentation == "1" else ()
+            text = _run_tesseract(png, segmentation, min(remaining, 12), *options).strip()
+            if options:
+                text = _page_reading_order(text)
         except FileNotFoundError:
             break
         except (PdfiumError, OSError, subprocess.SubprocessError, ValueError):

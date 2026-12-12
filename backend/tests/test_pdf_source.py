@@ -517,3 +517,27 @@ def test_pdf_ocr_keeps_mixed_page_text_and_caption_in_order(monkeypatch):
     assert result.blocks[1].caption == "Рисунок 2 — Результаты"
     assert result.blocks[1].png
     assert all(block.page == 1 for block in result.blocks)
+
+
+def test_table_survives_empty_page_ocr_without_region(monkeypatch):
+    from app.presentations import pdf_blocks as adapter
+
+    page = SourcePage(1, "", (), ())
+    table = SourceTable((0, 0, 100, 100), (("Город", "Объём"), ("Казань", "420")))
+    monkeypatch.setattr(adapter, "read_pdf", lambda stream: (page,))
+    monkeypatch.setattr(adapter, "recognize_pdf_pages", lambda stream, numbers: {})
+    monkeypatch.setattr(adapter, "recognize_pdf_tables", lambda stream, numbers: ({1: (table,)}, {}))
+    doc, missing = adapter.read_pdf_import(BytesIO())
+    assert not missing
+    assert doc.blocks[0].rows == table.rows
+
+
+def test_column_reordering_requires_consistent_prose():
+    from app.presentations.pdf_ocr import _page_reading_order
+
+    lines = ["Первый абзац слева.       Первый абзац справа.",
+             "Второй абзац слева.       Второй абзац справа.",
+             "Последний абзац слева.       Последний абзац справа."]
+    result = _page_reading_order("\n".join(lines))
+    assert result.index("Последний абзац слева") < result.index("Первый абзац справа")
+    assert _page_reading_order("А       42\nБ       10\nВ       5") == "А 42\nБ 10\nВ 5"

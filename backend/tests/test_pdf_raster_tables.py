@@ -35,3 +35,29 @@ def test_table_filter_keeps_repeated_number_and_caption_outside_grid():
     )
     assert text_outside_tables(tsv, [(10, 20, 70, 50)]) == "Таблица 1\n82,2"
     assert text_outside_tables(tsv, []) is None
+
+def test_ocr_quotes_are_literal_even_when_split_across_words():
+    tsv = (
+        "level\tleft\ttop\twidth\theight\ttext\n"
+        '5\t5\t5\t12\t8\t"ООО\n'
+        '5\t22\t5\t25\t8\tРека"\n'
+        "5\t62\t5\t25\t8\t82,2\n"
+        '5\t5\t30\t25\t8\t"Итог"\n'
+        "5\t62\t30\t25\t8\t100"
+    )
+    grid = ((0, 60, 100), (0, 25, 50))
+    assert raster_cells(tsv, grid) == (('"ООО Река"', "82,2"), ('"Итог"', "100"))
+
+
+def test_thick_rules_are_single_boundaries():
+    image = Image.new("L", (600, 450), 255)
+    draw = ImageDraw.Draw(image)
+    for x in (100, 300, 500):
+        draw.line((x, 50, x, 350), fill=0, width=8)
+    for y in (50, 150, 250, 350):
+        draw.line((100, y, 500, y), fill=0, width=8)
+    grid, = raster_grids(image)
+    assert len(grid[0]) == 3
+    # Intersections extend the outer rules by half the stroke width.
+    assert len(grid[1]) == 4
+    assert all(abs(y - center) <= 2 for y, center in zip(grid[1], (50, 150, 250, 350)))
