@@ -13,7 +13,7 @@ interface SourceTextFieldProps {
   error?: string
   onSubmitShortcut: () => void
   onShowExamples: () => void
-  importFile: (file: File) => Promise<void>
+  importFile: (file: File, rest?: File[]) => Promise<void>
   loading: boolean
   maxLength: number
   acceptPdf?: boolean
@@ -56,8 +56,8 @@ export function SourceTextField({
   const onDrop = (event: DragEvent) => {
     event.preventDefault()
     setDragging(false)
-    const file = event.dataTransfer.files[0]
-    if (file) void importFile(file)
+    const [file, ...rest] = Array.from(event.dataTransfer.files)
+    if (file && !loading) void importFile(file, rest)
   }
 
   return (
@@ -80,14 +80,15 @@ export function SourceTextField({
           </>}
           <input
             ref={fileInputRef}
+            multiple={acceptPhoto}
             type="file"
             accept={ACCEPTED_FILE_TYPES + (acceptPdf ? ',.pdf,application/pdf' : '') + (acceptPhoto ? ',image/jpeg,image/png,image/webp' : '')}
             className="sr-only"
             tabIndex={-1}
             aria-hidden
             onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) void importFile(file)
+              const [file, ...rest] = Array.from(e.target.files ?? [])
+              if (file) void importFile(file, rest)
               e.target.value = ''
             }}
           />

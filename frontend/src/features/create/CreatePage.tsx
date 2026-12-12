@@ -16,6 +16,9 @@ import { Label } from '@/components/ui/label'
 import { AppHeader } from '@/components/app/AppHeader'
 import { EASE_OUT_EXPO, fadeUp, lineReveal, stagger } from '@/components/app/motion'
 import { BrandbookField } from './BrandbookField'
+import { ScanPages } from './ScanPages'
+import { isPhoto, scanAttachment } from '@/domain/scan'
+import { toApiError } from '@/api/errors'
 import { SourceTextField } from './SourceTextField'
 import { useSourceFileImport } from './useSourceFileImport'
 import { FileImportError, readSourceFile } from '@/lib/file-import'
@@ -109,15 +112,46 @@ export function CreatePage({
   const importing = brandbookLoading
   const [errors, setErrors] = useState<FieldErrors>({})
   const maxTextLength = serverMode ? SOURCE_TEXT_MAX : LIMITS.sourceTextMax
-  const { importFile, loading } = useSourceFileImport(async (file, signal) => {
+  const [progress, setProgress] = useState('')
+  const { importFile, loading } = useSourceFileImport(async (file, signal, rest, replace) => {
     const extension = file.name.split('.').pop()?.toLowerCase()
-    if (readPhotoSource && setSourceAttachment && (file.type.startsWith('image/') || /[.](jpe?g|png|webp|heic|heif)$/i.test(file.name))) {
-      if (file.size > 10_000_000) throw new FileImportError('Фото больше 10 МБ. Уменьшите разрешение снимка.')
-      if (/[.](heic|heif)$/i.test(file.name) && file.type !== 'image/jpeg') {
-        throw new FileImportError('Сохраните снимок как JPEG, PNG или WebP.')
+    const files = [file, ...rest]
+    if (rest.length && (!readPhotoSource || !files.every(isPhoto))) {
+      throw new FileImportError('Вместе можно загрузить только фотографии. Документы выбирайте по одному.')
+    }
+    if (readPhotoSource && setSourceAttachment && isPhoto(file)) {
+      let pages = sourceAttachment?.pages ?? []
+      if (replace === undefined && pages.length + files.length > 250) {
+        throw new FileImportError('В одном документе может быть до 250 страниц.')
       }
-      const { blocks } = await readPhotoSource(file, signal)
-      if (!signal.aborted) setSourceAttachment({ name: file.name, document: { blocks }, compare: false })
+      const failures: string[] = []
+      try {
+        for (const [i, photo] of files.entries()) {
+          if (signal.aborted) return
+          setProgress(`Распознаём фото ${i + 1} из ${files.length}`)
+          try {
+            if (photo.size > 10_000_000) throw new FileImportError('Фото больше 10 МБ.')
+            if (/[.](heic|heif)$/i.test(photo.name) && photo.type !== 'image/jpeg') {
+              throw new FileImportError('Сохраните снимок как JPEG, PNG или WebP.')
+            }
+            const { blocks } = await readPhotoSource(photo, signal)
+            if (signal.aborted) return
+            const next = pages.slice()
+            next.splice(replace ?? next.length, replace === undefined ? 0 : 1, { file: photo, blocks })
+            const attachment = scanAttachment(next, sourceAttachment?.compare)
+            setSourceAttachment(attachment)
+            pages = next
+          } catch (error) {
+            if (signal.aborted) return
+            failures.push(`${photo.name} — ${error instanceof FileImportError ? error.message : toApiError(error).message}`)
+          }
+        }
+        if (failures.length) {
+          throw new FileImportError(`Не загружено: ${failures.length}. ${failures.slice(0, 3).join(' ')}`)
+        }
+      } finally {
+        if (!signal.aborted) setProgress('')
+      }
       return
     }
     if (readPdfSource && setSourceAttachment && (extension === 'pdf' || extension === 'docx')) {
@@ -393,6 +427,7 @@ export function CreatePage({
                 </div>
               )}
 
+              {loading && progress && <p role="status" className="text-sm">{progress}</p>}
               <SourceTextField
                 id={textId}
                 value={draft.text}
@@ -411,15 +446,10 @@ export function CreatePage({
                 attachment={sourceAttachment && (
                   <div className="space-y-3 rounded border border-input bg-card p-4">
                     <p className="break-all text-sm">{sourceAttachment.name}</p>
-                    {/[.](jpe?g|png|webp|heic|heif)$/i.test(sourceAttachment.name) && (
-                      <details open>
-                        <summary className="cursor-pointer text-sm font-medium">Проверьте текст и числа</summary>
-                        <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words text-sm">
-                          {sourceAttachment.document.blocks.map((block) => block.kind === 'text' ? block.text
-                            : block.kind === 'table' ? block.rows.map(row => row.join('  |  ')).join('\n')
-                            : block.caption).join('\n\n')}
-                        </pre>
-                      </details>
+                    {sourceAttachment.pages && (
+                      <ScanPages pages={sourceAttachment.pages} disabled={loading}
+                        update={pages => setSourceAttachment?.(pages.length ? scanAttachment(pages, sourceAttachment.compare) : null)}
+                        replace={(photo, i) => void importFile(photo, [], i)} />
                     )}
                     {sourceAttachment.document.blocks.some((block) => block.kind === 'table' && block.comparable !== false) && (
                       <label className="flex items-center gap-2 text-sm">
@@ -429,7 +459,7 @@ export function CreatePage({
                       </label>
                     )}
                     <Button type="button" size="sm" variant="ghost" disabled={loading} onClick={() => setSourceAttachment?.(null)}>
-                      Убрать файл
+                      {sourceAttachment.pages ? 'Убрать все страницы' : 'Убрать файл'}
                     </Button>
                   </div>
                 )}

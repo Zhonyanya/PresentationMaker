@@ -41,6 +41,7 @@ export const pdfSourceImportSchema = sourceDocumentSchema.extend({
 export type PdfSourceImport = z.infer<typeof pdfSourceImportSchema>
 
 export interface SourceAttachment {
+  pages?: import('./scan').ScanPage[]
   name: string
   document: SourceDocument
   compare: boolean
