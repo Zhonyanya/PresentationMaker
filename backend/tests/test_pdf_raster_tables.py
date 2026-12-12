@@ -61,3 +61,29 @@ def test_thick_rules_are_single_boundaries():
     # Intersections extend the outer rules by half the stroke width.
     assert len(grid[1]) == 4
     assert all(abs(y - center) <= 2 for y, center in zip(grid[1], (50, 150, 250, 350)))
+
+
+def test_blank_cell_requires_blank_pixels():
+    grid = ((0, 60, 120), (0, 25, 50, 75))
+    image = Image.new("L", (120, 75), 255)
+    tsv = "level\tleft\ttop\twidth\theight\ttext\n" + "\n".join(
+        f"5\t{x}\t{y}\t12\t8\t{value}"
+        for x, y, value in [(8, 5, "City"), (68, 5, "Count"), (8, 30, "A"),
+                            (8, 55, "B"), (68, 55, "0")]
+    )
+    assert raster_cells(tsv, grid, image) == (("City", "Count"), ("A", None), ("B", "0"))
+    image.putpixel((72, 35), 0)
+    assert not raster_cells(tsv, grid, image)
+
+
+def test_borderless_table_needs_alignment_and_numbers():
+    from app.presentations.pdf_raster_tables import borderless_table
+
+    rows = (("City", "Count"), ("A", "15"), ("B", "0"), ("C", "12"))
+    tsv = "level\tleft\ttop\twidth\theight\ttext\n" + "\n".join(
+        f"5\t{x}\t{y*25}\t30\t12\t{value}"
+        for y, row in enumerate(rows) for x, value in zip((10, 160), row)
+    )
+    assert borderless_table(tsv) == rows
+    assert not borderless_table(tsv.replace("160\t25", "80\t25"))
+    assert not borderless_table(tsv.replace("\t15\n", "\twords\n"))

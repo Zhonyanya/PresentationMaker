@@ -59,7 +59,7 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
     recovered = recognize_pdf_pages(source, unreadable) if unreadable else {}
     scanned = tuple(page for page in pages if page.number in unreadable[:OCR_PAGE_LIMIT])
     raster_tables, cleaned = (
-        recognize_pdf_tables(source, (page.number for page in scanned)) if scanned else ({}, {})
+        recognize_pdf_tables(source, (page.number for page in scanned), recovered) if scanned else ({}, {})
     )
     regions = tuple(
         (page.number, bounds)

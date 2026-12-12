@@ -11,7 +11,7 @@ from typing import BinaryIO
 from PIL import Image, ImageOps
 from pypdfium2 import PdfDocument, PdfiumError
 
-from .pdf_raster_tables import raster_cells, raster_grids, text_outside_tables
+from .pdf_raster_tables import borderless_table, raster_cells, raster_grids, text_outside_tables
 from .pdf_source import PDF_RENDER_LOCK, SourceTable, render_pdf_region
 
 OCR_PAGE_LIMIT = 12
@@ -42,9 +42,9 @@ def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dic
 
 
 def recognize_pdf_tables(
-    source: BinaryIO, numbers: Iterable[int],
+    source: BinaryIO, numbers: Iterable[int], page_text: dict[int, str] | None = None,
 ) -> tuple[dict[int, tuple[SourceTable, ...]], dict[int, str]]:
-    """Recognize cells only on image-only pages with a closed grid."""
+    """Recognize ruled grids and isolated two-column numeric tables."""
     deadline = monotonic() + 25
     recovered = {}
     cleaned = {}
@@ -54,7 +54,7 @@ def recognize_pdf_tables(
         try:
             png, scale = _render_page(source, number)
             with Image.open(BytesIO(png)) as image:
-                tables = _recognize_grids(image, deadline, scale)
+                tables = _recognize_grids(image, deadline, scale, (page_text or {}).get(number, ""))
         except FileNotFoundError:
             break
         except (PdfiumError, OSError, subprocess.SubprocessError, ValueError):
@@ -75,9 +75,14 @@ def recognize_pdf_tables(
     return recovered, cleaned
 
 
-def _recognize_grids(image, deadline, scale):
+def _recognize_grids(image, deadline, scale, text=""):
     tables = []
-    for xs, ys in raster_grids(image):
+    headers = {}
+    grids = raster_grids(image, headers)
+    for xs, ys in grids:
+        header = headers.get((xs, ys))
+        if header is not None:
+            ys = (header, *ys)
         remaining = deadline - monotonic()
         if remaining <= 0:
             break
@@ -86,17 +91,30 @@ def _recognize_grids(image, deadline, scale):
         # Erase only the detected ruling lines before word recognition.
         for x in xs:
             column = x - left
-            crop.paste(255, (max(0, column - 4), 0, min(crop.width, column + 5), crop.height))
+            start = ys[1] - top if header is not None and x not in (left, right) else 0
+            crop.paste(255, (max(0, column - 4), start, min(crop.width, column + 5), crop.height))
         for y in ys:
             row = y - top
             crop.paste(255, (0, max(0, row - 4), crop.width, min(crop.height, row + 5)))
         with BytesIO() as buffer:
-            ImageOps.expand(crop, border=10, fill=255).save(buffer, format="PNG")
+            padded = ImageOps.expand(crop, border=10, fill=255)
+            padded.save(buffer, format="PNG")
             tsv = _run_tesseract(buffer.getvalue(), "6", min(remaining, 8), "tsv")
         grid = (tuple(x - left + 10 for x in xs), tuple(y - top + 10 for y in ys))
-        if rows := raster_cells(tsv, grid):
+        if rows := raster_cells(tsv, grid, padded, header is not None):
             bounds = (left / scale, top / scale, right / scale, bottom / scale)
             tables.append(SourceTable(bounds, rows))
+    # Only retry pages that look like an isolated list of label/value pairs.
+    words = text.split()
+    if (not grids and len(words) >= 8 and len(words) % 2 == 0
+            and all(any(c.isdigit() for c in value) for value in words[3::2])
+            and (remaining := deadline - monotonic()) > 0):
+        with BytesIO() as buffer:
+            image.save(buffer, format="PNG")
+            tsv = _run_tesseract(buffer.getvalue(), "6", min(remaining, 8), "tsv")
+        rows = borderless_table(tsv)
+        if rows and [cell for row in rows for cell in row] == words:
+            tables.append(SourceTable((0, 0, image.width/scale, image.height/scale), rows))
     return tuple(tables)
 
 
