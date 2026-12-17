@@ -8,7 +8,8 @@ FIXTURE = Path(__file__).parent / 'fixtures' / 'holdout' / 'terms-v1.json'
 def test_frozen_labels_and_offsets():
     data = json.loads(FIXTURE.read_text(encoding='utf-8'))
     canonical = json.dumps(data, sort_keys=True, ensure_ascii=False).encode()
-    assert hashlib.sha256(canonical).hexdigest() == FIXTURE.with_suffix('.sha256').read_text().strip()
+    expected = FIXTURE.with_suffix('.sha256').read_text().strip()
+    assert hashlib.sha256(canonical).hexdigest() == expected
     cases = data['documents'] + data['measurements']
     assert len({c['id'] for c in cases}) == len(cases)
     assert len(data['documents']) >= 10 and len(data['measurements']) >= 15
@@ -23,3 +24,23 @@ def test_frozen_labels_and_offsets():
             assert case['text'].count(text) == 1
             assert bool(upper is not None) == (kind == 'range')
             assert value and unit
+
+
+def test_scoring_requires_exact_boundaries_unit_and_modifier():
+    from tools.terms_benchmark import evaluate
+
+    data = {
+        'documents': [{'id': 'doc', 'text': 'Лесной массив растёт.',
+                       'groups': ['массив'], 'key': ['массив']}],
+        'measurements': [
+            {'id': 'mass', 'text': 'около 18 кг',
+             'gold': [['около 18 кг', '18', None, 'г', 'exact']]},
+            {'id': 'repeat', 'text': '4 кг и 4 кг', 'gold': [['4 кг', '4', None, 'кг', 'exact']]},
+        ],
+    }
+    stats = evaluate(data)
+    assert stats['groups']['tp'] == stats['concepts_at_3']['tp'] == 0
+    assert stats['quantities']['tp'] == 1
+    assert stats['quantities']['fp'] == 2
+    assert stats['quantities']['fn'] == 1
+    assert 'массив' not in str(stats)
