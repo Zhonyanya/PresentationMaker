@@ -70,3 +70,26 @@ def test_word_minus_and_unicode_minus_in_range():
     assert parse('минус 8 °С')[0].value == -8
     result, = parse('5−9 кг')
     assert (result.kind, result.value, result.upper) == ('range', 5, 9)
+
+
+@pytest.mark.parametrize(('raw', 'kind'), [
+    ('не\u00a0более 5 кг', 'le'), ('не  меньше 6 км', 'ge'),
+    ('НЕ\u202fМЕНЕЕ 7 %', 'ge'), ('не\tбольше 8 г', 'le'),
+])
+def test_whitespace_cannot_invert_a_negated_comparison(raw, kind):
+    q, = parse(raw)
+    assert q.kind == kind and q.text == raw
+
+
+@pytest.mark.parametrize('text', [
+    '100 руб./м²', '100 руб. / м²', '15 кВт*с', '20 кг ⋅ м', '8 кг × м',
+    'не\nболее 7 кг', 'не\r\nменее 5 км',
+])
+def test_no_truncated_compound_or_inverted_multiline_limit(text):
+    assert not parse(text)
+
+
+@pytest.mark.parametrize('raw', ['− 5 °C', '−\u202f5 °C', '- 5 °C'])
+def test_detached_minus_keeps_sign_and_exact_source(raw):
+    q, = parse(raw)
+    assert q.value == -5 and q.text == raw

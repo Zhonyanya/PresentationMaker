@@ -44,3 +44,15 @@ def test_scoring_requires_exact_boundaries_unit_and_modifier():
     assert stats['quantities']['fp'] == 2
     assert stats['quantities']['fn'] == 1
     assert 'массив' not in str(stats)
+
+
+def test_equal_values_are_scored_at_distinct_offsets():
+    from tools.terms_benchmark import evaluate
+
+    gold = ['7 кг', '7', None, 'кг', 'exact']
+    stats = evaluate({
+        'documents': [{'id': 'doc', 'text': 'Поле растёт.',
+                       'groups': ['Поле'], 'key': ['Поле']}],
+        'measurements': [{'id': 'two', 'text': '7 кг и 7 кг', 'gold': [gold, gold]}],
+    })
+    assert stats['quantities']['tp'] == 2

@@ -14,9 +14,13 @@ from tools.extraction_acceptance import metrics
 CASES = Path(__file__).resolve().parents[1] / 'tests/fixtures/holdout/terms-v1.json'
 
 
-def _span(text, surface):
-    start = text.index(surface)
-    return start, start + len(surface)
+def _spans(text, surfaces):
+    """Resolve labels in source order without reusing identical occurrences."""
+    cursors = Counter()
+    for surface in surfaces:
+        start = text.index(surface, cursors[surface])
+        cursors[surface] = start + len(surface)
+        yield start, cursors[surface]
 
 
 def _counts(total, gold, predictions):
@@ -45,9 +49,9 @@ def evaluate(data):
         text = case['text']
         report = extract_terms(SourceDocument((TextBlock(case['id'], text),)), limit=3)
         issues.update(item.issue for item in report.issues)
-        _counts(groups, [_span(text, g) for g in case['groups']],
+        _counts(groups, _spans(text, case['groups']),
                 [(g.start, g.stop) for g in report.groups])
-        keys = [_span(text, g) for g in case['key']]
+        keys = list(_spans(text, case['key']))
         _hits(ranked, keys, report.concepts)
         candidates = rank_concepts(report.groups, limit=max(1, len(report.groups)))
         baseline = sorted(candidates, key=lambda c: (-len(c.mentions), c.mentions[0].start))
@@ -55,10 +59,10 @@ def evaluate(data):
 
     for case in data['measurements']:
         text = case['text']
+        spans = _spans(text, (label[0] for label in case['gold']))
         gold = [
-            (*_span(text, word), Decimal(value), Decimal(upper) if upper is not None else None,
-             unit, kind)
-            for word, value, upper, unit, kind in case['gold']
+            (*span, Decimal(value), Decimal(upper) if upper is not None else None, unit, kind)
+            for span, (_, value, upper, unit, kind) in zip(spans, case['gold'], strict=True)
         ]
         observed = [
             (q.start, q.stop, q.value, q.upper, q.unit, q.kind)

@@ -49,18 +49,18 @@ _UNITS = {
     'si': (r'кг/м³|м³/ч|км/ч|м/с|км²|км|мм|см|мл|м|кг|мг|г|т|л|га|МВт|кВт|Вт|'
            r'Гц|кГц|МГц|кПа|МПа|Па|ГБ|МБ|кБ|мс', None),
 }
+_SPACE = r'[ \t\u00a0\u202f]'
 _QUALIFIERS = {
-    'le': r'не более|не больше|максимум|≤|<=',
-    'ge': r'не менее|не меньше|минимум|≥|>=',
+    'le': rf'не{_SPACE}+(?:более|больше)|максимум|≤|<=',
+    'ge': rf'не{_SPACE}+(?:менее|меньше)|минимум|≥|>=',
     'lt': r'менее|меньше|<',
     'gt': r'более|больше|свыше|>',
     'approx': r'примерно|около|приблизительно|≈|~',
 }
 _PREFIX = '|'.join(f'(?P<{k}>{v})' for k, v in _QUALIFIERS.items())
 _UNIT = '|'.join(f'(?P<{k}>{v})' for k, (v, _) in _UNITS.items())
-_SPACE = r'[ \t\u00a0\u202f]'
 # Cap grouped digits to prevent quadratic retries on a column of OCR numbers.
-_SIGN = rf'(?:[+−-]|(?i:минус|плюс){_SPACE}+)?'
+_SIGN = rf'(?:[+−-]{_SPACE}*|(?i:минус|плюс){_SPACE}+)?'
 _NUMBER = rf'{_SIGN}(?:\d{{1,3}}(?:{_SPACE}\d{{3}}){{1,6}}|\d+)(?:[.,]\d+)?'
 _AMOUNT = re.compile(
     rf'(?<![\w+−/–-])(?<!\d[.,:])(?<!\d{_SPACE})'
@@ -69,7 +69,7 @@ _AMOUNT = re.compile(
     rf'|(?i:{_PREFIX}){_SPACE}*)?'
     rf'(?P<number>{_NUMBER}){_SPACE}*'
     rf'(?:(?P<scale>(?i:тыс\.?|млн\.?|млрд\.?)){_SPACE}*)?'
-    rf'(?P<unit>{_UNIT})(?![\w/·⋅²³])(?!{_SPACE}*/)',
+    rf'(?P<unit>{_UNIT})(?![\w²³])(?!\.?{_SPACE}*[/·⋅*×])',
 )
 _POWERS = {'тыс': 3, 'млн': 6, 'млрд': 9}
 
@@ -83,6 +83,16 @@ def _decimal(raw: str, power: int) -> Decimal:
 
 def _scan(block, text, row=None, column=None) -> Iterator[Quantity]:
     for match in _AMOUNT.finditer(text):
+        # An OCR line break can leave "не" outside a positive comparison.
+        # Never reinterpret a detached negative operator as its opposite.
+        if match['lt'] or match['gt']:
+            pos = match.start()
+            while pos and text[pos - 1].isspace():
+                pos -= 1
+            if text[max(0, pos - 2):pos].casefold() == 'не' and (
+                pos == 2 or not text[pos - 3].isalnum()
+            ):
+                continue
         number = match['number']
         if match['unit'] == 'г' and re.fullmatch(r'(?:19|20)\d{2}', number):
             continue  # ambiguous year abbreviation
