@@ -58,3 +58,15 @@ def test_change_preserves_both_numbers_without_guessing_a_range():
 ])
 def test_no_partial_matches_or_invented_units(text):
     assert not parse(text)
+
+
+def test_ocr_digit_chain_cannot_become_a_partial_amount():
+    assert not parse('100 ' * 60 + 'кг')
+    assert not parse('12 34 кг')
+    assert parse('1 234 567 кг')[0].value == 1234567
+
+
+def test_word_minus_and_unicode_minus_in_range():
+    assert parse('минус 8 °С')[0].value == -8
+    result, = parse('5−9 кг')
+    assert (result.kind, result.value, result.upper) == ('range', 5, 9)

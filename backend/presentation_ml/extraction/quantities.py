@@ -59,11 +59,13 @@ _QUALIFIERS = {
 _PREFIX = '|'.join(f'(?P<{k}>{v})' for k, v in _QUALIFIERS.items())
 _UNIT = '|'.join(f'(?P<{k}>{v})' for k, (v, _) in _UNITS.items())
 _SPACE = r'[ \t\u00a0\u202f]'
-_NUMBER = rf'[+−-]?(?:\d{{1,3}}(?:{_SPACE}\d{{3}})+|\d+)(?:[.,]\d+)?'
+# Cap grouped digits to prevent quadratic retries on a column of OCR numbers.
+_SIGN = rf'(?:[+−-]|(?i:минус|плюс){_SPACE}+)?'
+_NUMBER = rf'{_SIGN}(?:\d{{1,3}}(?:{_SPACE}\d{{3}}){{1,6}}|\d+)(?:[.,]\d+)?'
 _AMOUNT = re.compile(
-    rf'(?<![\w+−/–-])(?<!\d[.,:])'
+    rf'(?<![\w+−/–-])(?<!\d[.,:])(?<!\d{_SPACE})'
     rf'(?:(?i:от){_SPACE}+(?P<from_value>{_NUMBER}){_SPACE}+(?i:до){_SPACE}+'
-    rf'|(?P<left>{_NUMBER}){_SPACE}*[-–—]{_SPACE}*'
+    rf'|(?P<left>{_NUMBER}){_SPACE}*[-–—−]{_SPACE}*'
     rf'|(?i:{_PREFIX}){_SPACE}*)?'
     rf'(?P<number>{_NUMBER}){_SPACE}*'
     rf'(?:(?P<scale>(?i:тыс\.?|млн\.?|млрд\.?)){_SPACE}*)?'
@@ -74,7 +76,8 @@ _POWERS = {'тыс': 3, 'млн': 6, 'млрд': 9}
 
 def _decimal(raw: str, power: int) -> Decimal:
     # Construct from digits and exponent directly, without Decimal context rounding.
-    digits = ''.join(raw.split()).replace('−', '-').replace(',', '.')
+    digits = ''.join(raw.split()).lower().replace('−', '-').replace(',', '.')
+    digits = digits.replace('минус', '-').replace('плюс', '+')
     return Decimal(f'{digits}e{power}')
 
 
