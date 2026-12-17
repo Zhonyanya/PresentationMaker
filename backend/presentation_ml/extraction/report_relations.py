@@ -38,6 +38,10 @@ _PENDING = re.compile(
     r'^(?:\d+[.)] )?(?:план\w*|задачи|цели|прогноз\w*|предложени\w*|'
     r'рекомендации|ожидаемые|пример\w*|цитат\w*|гипотез\w*|проект решения)\b', re.I,
 )
+_PASSIVE_DECISION = re.compile(
+    r'^(?:план|предложение)(?: [а-яё-]+){0,6} '
+    r'(?:утвержд[её]н|согласован|одобрен)[оы]? ', re.I,
+)
 _BULLET = re.compile(r'^[ \t]*[-•–—][ \t]+', re.M)
 _COUNT = re.compile(
     r'(В (?:[а-яё-]+ )?(?:проекте|пилоте|курсе|опросе|исследовании|эксперименте)'
@@ -197,7 +201,7 @@ class ReportContext:
             return False
         for line in phrase.splitlines():
             stripped = line.strip()
-            if _PENDING.match(stripped):
+            if _PENDING.match(stripped) and not _PASSIVE_DECISION.match(stripped):
                 self.pending = True
                 return False
             if _HEADING.fullmatch(stripped) or stripped.lower().rstrip(':') in {

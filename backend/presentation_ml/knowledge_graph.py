@@ -9,6 +9,8 @@ from itertools import pairwise
 from typing import Literal
 from uuid import uuid4
 
+from .extraction.qualitative import Predicate as QualitativePredicate
+from .extraction.qualitative import extract_qualitative
 from .extraction.relations import extract_relations
 from .extraction.report_relations import ReportContext, report_assertions
 from .grounding import recognize_entities
@@ -104,9 +106,9 @@ class RelationEdge:
     relation: Literal[
         'participates_in', 'responsible_for', 'metric_change', 'metric_comparison',
         'illustrated_by', 'tabulated_in', 'metric_observation', 'produces',
-    ]
+    ] | QualitativePredicate
     target: int
-    status: Literal['reported', 'planned', 'denied', 'forecast']
+    status: Literal['reported', 'planned', 'denied', 'forecast', 'proposed']
     page: int | None
     quote: str | None
     qualifiers: tuple[tuple[str, str], ...] = ()
@@ -114,6 +116,7 @@ class RelationEdge:
     block_id: str | None = None
     entity_count: int = 0
     span: tuple[int, int] | None = None
+    verb: str | None = None
 
 
 @dataclass(frozen=True)
@@ -139,7 +142,8 @@ class KnowledgeGraph:
         for edge in self.edges:
             if relations is not None and edge.relation not in relations:
                 continue
-            key = (edge.subject, edge.relation, edge.target, edge.status, edge.qualifiers)
+            key = (edge.subject, edge.relation, edge.target, edge.status,
+                   edge.qualifiers, edge.verb)
             selected.setdefault(key, edge)
             if len(selected) == limit:
                 break
@@ -423,6 +427,14 @@ def build_knowledge_graph(
                 ))
             continue
         if allowed and _append_report_edges(edges, node, source, start, sentence):
+            continue
+        if allowed and (link := extract_qualitative(body, organizations)):
+            fields = link.qualifiers + ((('period', period),) if period else ())
+            edges.append(RelationEdge(
+                node(*link.source), link.relation, node(*link.target), link.status, page,
+                sentence, fields, block_id=source.block_id, entity_count=len(entities),
+                span=(start, start + len(sentence)), verb=link.verb,
+            ))
             continue
         org = _leading_organization(body, entities)
         if org:

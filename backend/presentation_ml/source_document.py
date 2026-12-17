@@ -320,6 +320,8 @@ def build_source_payload(
         }
         if edge.quote is not None:
             fact['quote'] = edge.quote
+        if edge.verb is not None:
+            fact['verb'] = edge.verb
         if edge.table_row is not None:
             fact['source_row'] = list(edge.table_row)
         if item.related_block_id is not None:
