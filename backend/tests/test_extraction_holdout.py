@@ -49,4 +49,5 @@ def test_independent_inputs_and_frozen_labels():
             if extras:
                 assert all(isinstance(v, str) and v for v in extras[0].values())
     canonical = json.dumps(cases, ensure_ascii=False, sort_keys=True).encode()
-    assert hashlib.sha256(canonical).hexdigest() == HOLDOUT.with_suffix('.sha256').read_text().strip()
+    expected = HOLDOUT.with_suffix('.sha256').read_text().strip()
+    assert hashlib.sha256(canonical).hexdigest() == expected

@@ -19,6 +19,7 @@ dependencies = [
   "numpy>=2.2,<3",
   # Офлайн-NER для русского текста (MIT, модели внутри пакета, без сетевых вызовов)
   "natasha==1.6.0",
+  "pymorphy3>=2.0,<3",
 ]
 
 [dependency-groups]
