@@ -21,6 +21,7 @@ def benchmark(fixtures: Path) -> dict:
         'ru-v1': control,
         'ru-v1-public-subset': [case for case in control if 'source_url' in case],
         'relations-v1': read(fixtures / 'holdout/relations-v1.json'),
+        'qualitative-v1': read(fixtures / 'holdout/qualitative-v1.json'),
     }
     results = {}
     for name, cases in suites.items():
