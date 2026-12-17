@@ -1,10 +1,11 @@
+import json
 from dataclasses import asdict
 
 import pytest
 
 from app.presentations.source_blocks import IllustrationBlock, SourceDocument, TableBlock, TextBlock
 from presentation_ml.extraction import linguistic as ling
-from tools.linguistic_report import summarize
+from tools.linguistic_report import main, summarize
 
 
 def test_source_offsets_and_links_are_local_to_each_sentence():
@@ -60,6 +61,13 @@ def test_oversized_input_keeps_the_next_sentence_and_exact_position():
     assert b.start == text.index('Корабль') and b.tokens[0].text == 'Корабль'
 
 
+def test_ocr_noise_in_one_word_does_not_break_later_sentences():
+    text = 'дом' + '-то' * 600 + '. Завод работает.'
+    bad, good = ling.analyze_source(SourceDocument((TextBlock('ocr', text),)))
+    assert bad.issue == 'token_too_long' and not bad.tokens
+    assert good.issue is None and good.tokens[0].text == 'Завод'
+
+
 @pytest.mark.parametrize('heads', [(None, 3, 2), (None, None), (None, 7), (1,), ()])
 def test_bad_dependency_graph_is_not_a_valid_tree(heads):
     assert not ling.valid_tree(heads)
@@ -77,3 +85,24 @@ def test_diagnostic_summary_does_not_expose_source():
     assert 'Пилот' not in str(report) and 'Конфиденциально' not in str(report)
     parsed, = ling.analyze_source(SourceDocument((TextBlock('p', sample[0]['pages'][0]),)))
     assert asdict(parsed)['tokens'][0]['start'] == 0
+
+
+@pytest.mark.parametrize('bad_input', [
+    [{'id': 'case', 'source': {'blocks': [
+        {'id': 'dup', 'kind': 'text', 'text': 'PRIVATE_SOURCE_123'},
+        {'id': 'dup', 'kind': 'text', 'text': 'PRIVATE_SOURCE_123'},
+    ]}}],
+    [{'id': 'case', 'pages': 'PRIVATE_SOURCE_123'}],
+    [{'id': 'case', 'pages': ['PRIVATE_SOURCE_123'], 'source': None}],
+    [{'id': 'case', 'pages': []}],
+])
+def test_invalid_report_never_prints_source(tmp_path, monkeypatch, capsys, bad_input):
+    source = tmp_path / 'case.json'
+    source.write_text(json.dumps(bad_input), encoding='utf-8')
+    monkeypatch.setattr('sys.argv', ['report', '--cases', str(source)])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert 'Invalid or unreadable corpus' in captured.err
+    assert 'PRIVATE_SOURCE_123' not in captured.err + captured.out

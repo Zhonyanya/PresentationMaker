@@ -14,7 +14,10 @@ from app.presentations.source_blocks import SourceDocument, TextBlock
 # Bound parser memory on OCR noise without inventing sentence boundaries.
 MAX_TOKENS = 256
 MAX_CHARS = 4096
-type Issue = Literal['too_many_characters', 'too_many_tokens', 'invalid_tree', 'misalignment']
+MAX_TOKEN_CHARS = 128
+type Issue = Literal[
+    'too_many_characters', 'too_many_tokens', 'token_too_long', 'invalid_tree', 'misalignment',
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +89,9 @@ def _parse(segmenter, text: str, offset: int) -> tuple[tuple[Token, ...], Issue 
     spans = list(segmenter.tokenize(text))
     if len(spans) > MAX_TOKENS:
         return (), 'too_many_tokens'
+    # Long OCR artifacts with repeated suffixes can exhaust the dictionary parser's stack.
+    if any(len(span.text) > MAX_TOKEN_CHARS for span in spans):
+        return (), 'token_too_long'
     if not spans:
         return (), 'misalignment'
     tagger, parser, vocab = _models()
