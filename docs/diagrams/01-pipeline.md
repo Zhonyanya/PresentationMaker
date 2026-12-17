@@ -13,7 +13,12 @@ flowchart TD
     L --> D["Локальный отчёт о разборе"]
     N --> G["Граф документа"]
     R --> G
-    L -.-> S["Понятия, величины и отношения"]
+    L --> K["Понятия и именные группы"]
+    T --> U["Величины в тексте и ячейках"]
+    R --> U
+    U --> K
+    K -.-> S["Извлечение смысловых отношений"]
+    U -.-> S
     S -.-> G
     G --> F["Отбор фактов и сущностей"]
     C --> P["Запрос с исходным текстом"]
@@ -25,7 +30,7 @@ flowchart TD
     C -.-> Q
     classDef local fill:#ddf4ef,stroke:#16765f,color:#10392f
     classDef future fill:#fff3dc,stroke:#b97316,color:#503108
-    class L,D local
+    class L,D,K,U local
     class S,Q future
 ```
 
