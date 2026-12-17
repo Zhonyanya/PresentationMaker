@@ -15,6 +15,8 @@
 
 Документация:
 
+- [Схемы архитектуры](docs/diagrams/README.md) · [Извлечение и проверка утверждений](docs/adr/0006-source-evidence.md) · [Контрольная выборка](docs/EXTRACTION_QUALITY.md)
+
 - **[Контракт подключения ML](ML_CONTRACT.md)** — обязательный интерфейс, формат данных и ограничения совместимости.
 - **Backend:** [архитектура](#архитектура-бэкенда), [тесты](#тесты), [production-эксплуатация](#production-эксплуатация).
 - **OpenAPI** запущенного backend: `/docs`, `/openapi.json` (вне production); префикс API — `/api/v1`.
