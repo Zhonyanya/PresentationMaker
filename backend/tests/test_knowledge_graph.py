@@ -46,6 +46,18 @@ def test_numeric_change_keeps_period_scope_and_unit():
     }
 
 
+def test_ambiguous_or_nonactual_metric_values_are_excluded():
+    sentences = [
+        'Охват вырос с 82% до 78% в 2024 году.',
+        'Численность сократилась с 78% до 18 человек в 2024 году.',
+        'Охват не вырос с 78% до 82% в 2024 году.',
+        'Доля школ по плану составила 82% в 2024 году.',
+        'Охват вырос с 78% до 82% в 2024 году по прогнозу.',
+    ]
+    graph = build_knowledge_graph([(1, ' '.join(sentences))])
+    assert not graph.edges
+
+
 def test_offline_selection_comparison_on_hand_labeled_example():
     text = (
         'ООО «Альфа» и АО «Бета» указаны в приложении от 10 мая 2025 года.\n\n'

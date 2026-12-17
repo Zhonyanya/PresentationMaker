@@ -1,16 +1,19 @@
-"""Offline prototype for explicit entity relations in a single report."""
+"""Extract explicit entities and relations grounded in a single report."""
 
 import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from itertools import pairwise
 from typing import Literal
 from uuid import uuid4
 
 from .grounding import recognize_entities
 
-_SENTENCES = re.compile(r'(?<=[.!?])\s+(?=[А-ЯЁA-Z«])')
+_SENTENCES = re.compile(
+    r'(?<=[.!?])(?<!\b[А-ЯЁA-Z]\.)(?<!\bг\.)(?<!\bим\.)\s+(?=[А-ЯЁA-Z«])',
+)
 _ALIAS = re.compile(r'^\s*\(далее\s*[—–-]?\s*(«[^»\n]{1,100}»)\)', re.I)
 _QUOTED_NAME = re.compile(r'^«[^»\n]{1,100}»')
 _PROGRAM = re.compile(r'\bпрограмм[аеуы]\s+«([^»\n]{1,100})»', re.I)
@@ -20,12 +23,42 @@ _PARTICIPATION = re.compile(
     r'(?: с (?P<since>[^.!?;]+))?[.!?]?$', re.I,
 )
 _RESPONSIBILITY = re.compile(
-    r'^\s+отвечает за реализацию программы «(?P<target>[^»\n]{1,100})»[.!?]?$', re.I,
+    r'^\s+(?:отвечает|назначен[аоы]? ответственн(?:ым|ой|ыми)) за реализацию'
+    r' программы «(?P<target>[^»\n]{1,100})»[.!?]?$', re.I,
 )
-_CHANGE = re.compile(
-    r'^\s+(?P<verb>увеличил[аио]?|снизил[аио]?) (?P<target>охват|численность|долю)'
-    r' с (?P<before>\d+(?:[.,]\d+)?)\s*% до (?P<after>\d+(?:[.,]\d+)?)\s*%'
-    r'(?: в (?P<period>\d{4} году))?(?: (?P<scope>в [^.!?;]+))?[.!?]?$', re.I,
+_PERIOD = (
+    r'(?:(?:[IVX]{1,5}|[1-4](?:-й|-го|-м)?) квартал[ае]? )?'
+    r'\d{4}(?:/\d{2,4})? (?:учебном |учебного )?(?:год[ау]?|г\.)'
+)
+_LEADING_PERIOD = re.compile(rf'^(?:в|за|по итогам) (?P<period>{_PERIOD}),? ', re.I)
+_TRAILING_PERIOD = rf'(?: (?:в|за|по итогам) (?P<period>{_PERIOD}))?'
+_METRIC = (
+    r'(?P<metric>охват|число|численность|количество|дол[яю]|уровень|средний балл|показатель)'
+    r'(?P<description>(?: [а-яё]+(?:-[а-яё]+)*){0,12}?)'
+)
+_NUMBER = r'[+-]?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?'
+_UNIT = (
+    r'%|человек(?:а)?|балл(?:а|ов)?|тыс\.(?: (?:человек|руб\.))?'
+    r'|млн(?: (?:человек|руб\.))?|руб\.'
+)
+_CHANGE_VALUES = (
+    rf' с (?P<before>{_NUMBER})(?:\s*(?P<before_unit>{_UNIT}))?'
+    rf' до (?P<after>{_NUMBER})\s*(?P<unit>{_UNIT}){_TRAILING_PERIOD}'
+    r'(?: (?P<scope>в [^.!?;]+))?[.!?]?'
+)
+_ORG_CHANGE = re.compile(
+    rf'^\s+(?P<verb>увеличил[аио]?|снизил[аио]?|сократил[аио]?) {_METRIC}{_CHANGE_VALUES}', re.I,
+)
+_METRIC_CHANGE = re.compile(
+    rf'{_METRIC} (?P<verb>вырос(?:ла|ло|ли)?|снизил(?:ся|ась|ось|ись)|'
+    rf'увеличил(?:ся|ась|ось|ись)|сократил(?:ся|ась|ось|ись)|упал[аио]?){_CHANGE_VALUES}', re.I,
+)
+_METRIC_OBSERVATION = re.compile(
+    rf'{_METRIC} составил[аио]? (?P<value>{_NUMBER})\s*(?P<unit>{_UNIT})'
+    rf'{_TRAILING_PERIOD}[.!?]?', re.I,
+)
+_UNREPORTED = re.compile(
+    r'\b(?:не|по плану|по прогнозу|по оценке|ожидаемо|планируем\w*|прогнозируем\w*)\b', re.I,
 )
 _REFERENCE = r'(?:на (?:диаграмме|рисунке|графике)|в таблице)\s+(?:№\s*)?\d+'
 _PRESENTED_IN = re.compile(
@@ -49,6 +82,21 @@ class EntityNode:
 
 
 @dataclass(frozen=True)
+class ReportText:
+    page: int | None
+    text: str
+    block_id: str | None = None
+
+
+@dataclass(frozen=True)
+class EntityMention:
+    kind: str
+    spelling: str
+    page: int | None
+    block_id: str | None
+
+
+@dataclass(frozen=True)
 class RelationEdge:
     subject: int
     relation: Literal[
@@ -61,6 +109,8 @@ class RelationEdge:
     quote: str | None
     qualifiers: tuple[tuple[str, str], ...] = ()
     table_row: tuple[str | None, ...] | None = None
+    block_id: str | None = None
+    entity_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -74,6 +124,7 @@ class ReportTable:
 class KnowledgeGraph:
     nodes: tuple[EntityNode, ...]
     edges: tuple[RelationEdge, ...]
+    mentions: tuple[EntityMention, ...] = ()
 
     def select_edges(
         self, *, limit: int, relations: frozenset[str] | None = None,
@@ -96,51 +147,95 @@ def _key(name: str) -> str:
     return ' '.join(name.casefold().split())
 
 
-def _sentences(pages: Iterable[tuple[int | None, str]]) -> Iterable[tuple[int | None, str]]:
-    for page, text in pages:
-        if page is not None:
-            first_line, separator, remaining = text.lstrip().partition('\n')
-            if separator and re.fullmatch(r'\d{1,4}', first_line.strip()):
-                text = remaining
-        for paragraph in re.split(r'\n\s*\n', text):
-            for sentence in _SENTENCES.split(' '.join(paragraph.split())):
-                if sentence:
-                    yield page, sentence
+def _sentences(source: ReportText) -> Iterable[str]:
+    text = source.text
+    if source.page is not None:
+        first_line, separator, remaining = text.lstrip().partition('\n')
+        if separator and re.fullmatch(r'\d{1,4}', first_line.strip()):
+            text = remaining
+    for paragraph in re.split(r'\n\s*\n', text):
+        yield from filter(None, _SENTENCES.split(paragraph.strip()))
 
 
 def _leading_organization(quote: str, entities: list[tuple[str, str]]) -> str | None:
-    return next((name for kind, name in entities
-                 if kind == 'organization' and quote.startswith(name)), None)
+    for kind, spelling in entities:
+        if kind == 'organization':
+            name = ' '.join(spelling.split())
+            if quote.startswith(name):
+                return name
+    return None
+
+
+def _strip_period(quote: str) -> tuple[str | None, str]:
+    if match := _LEADING_PERIOD.match(quote):
+        return match['period'], quote[match.end():]
+    return None, quote
 
 
 def _extract_relation(
-    subject: int, tail: str, page: int | None, quote: str, node: Callable[[str, str], int],
+    subject: int, tail: str, period: str | None, page: int | None, quote: str,
+    node: Callable[[str, str], int],
 ) -> RelationEdge | None:
+    period_fields = (('period', period),) if period else ()
     if match := _PARTICIPATION.fullmatch(tail):
         status = 'planned' if match['planned'] else 'denied' if match['denied'] else 'reported'
         qualifiers = (('since', match['since']),) if match['since'] else ()
         return RelationEdge(
             subject, 'participates_in', node('program', match['target']),
-            status, page, quote, qualifiers,
+            status, page, quote, qualifiers + period_fields,
         )
     if match := _RESPONSIBILITY.fullmatch(tail):
         return RelationEdge(
             subject, 'responsible_for', node('program', match['target']), 'reported', page, quote,
-        )
-    if match := _CHANGE.fullmatch(tail):
-        before, after = match['before'], match['after']
-        increasing = float(after.replace(',', '.')) > float(before.replace(',', '.'))
-        decreasing = float(after.replace(',', '.')) < float(before.replace(',', '.'))
-        if not (increasing if match['verb'].casefold().startswith('увелич') else decreasing):
-            return None
-        qualifiers = [('before', before), ('after', after), ('unit', '%')]
-        qualifiers.extend((key, match[key]) for key in ('period', 'scope') if match[key])
-        name = 'доля' if match['target'].casefold() == 'долю' else match['target'].casefold()
-        return RelationEdge(
-            subject, 'metric_change', node('metric', name), 'reported', page, quote,
-            tuple(qualifiers),
+            period_fields,
         )
     return None
+
+
+def _metric_name(match: re.Match[str]) -> str:
+    head = match['metric'].casefold()
+    return ('доля' if head == 'долю' else head) + match['description']
+
+
+def _metric_relation(
+    sentence: str, subject: int | None, period: str | None, page: int | None, quote: str,
+    node: Callable[[str, str], int],
+) -> RelationEdge | None:
+    change_rule = _METRIC_CHANGE if subject is None else _ORG_CHANGE
+    change = change_rule.fullmatch(sentence)
+    observation = _METRIC_OBSERVATION.fullmatch(sentence) if subject is None else None
+    match = change or observation
+    if not match or _UNREPORTED.search(match['description']) or (period and match['period']):
+        return None
+    period = period or match['period']
+    if change:
+        first_unit, unit = match['before_unit'], match['unit']
+        if first_unit and first_unit.casefold() != unit.casefold():
+            return None
+        before, after = match['before'], match['after']
+        first, second = (Decimal(value.replace(' ', '').replace(',', '.'))
+                         for value in (before, after))
+        increasing = match['verb'].casefold().startswith(('увелич', 'вырос'))
+        if first == second or (second > first) != increasing:
+            return None
+        qualifiers = [('before', before), ('after', after), ('unit', unit)]
+        if match['scope'] and _UNREPORTED.search(match['scope']):
+            return None
+        if match['scope']:
+            qualifiers.append(('scope', match['scope']))
+        relation = 'metric_change'
+    else:
+        if not period:
+            return None
+        qualifiers = [('value', match['value']), ('unit', match['unit'])]
+        relation = 'metric_observation'
+    if period:
+        qualifiers.append(('period', period))
+    metric = node('metric', _metric_name(match))
+    return RelationEdge(
+        metric if subject is None else subject, relation, metric, 'reported', page, quote,
+        tuple(qualifiers),
+    )
 
 
 def _table_relations(table: ReportTable, node: Callable[[str, str], int]) -> Iterable[RelationEdge]:
@@ -245,20 +340,26 @@ def table_comparison_slide(graph: KnowledgeGraph, edge: RelationEdge) -> dict[st
 
 
 def build_knowledge_graph(
-    pages: Iterable[tuple[int | None, str]], *, tables: Iterable[ReportTable] = (),
+    pages: Iterable[ReportText | tuple[int | None, str]], *, tables: Iterable[ReportTable] = (),
 ) -> KnowledgeGraph:
     """Extract literal relations from a narrow set of explicit Russian constructions."""
-    sources = [(page, quote, recognize_entities(quote)) for page, quote in _sentences(pages)]
+    texts = (item if isinstance(item, ReportText) else ReportText(*item) for item in pages)
+    sources = [
+        (source, ' '.join(sentence.split()), recognize_entities(sentence))
+        for source in texts for sentence in _sentences(source)
+    ]
     aliases: dict[str, set[str]] = defaultdict(set)
     alias_display = {}
     for _, quote, entities in sources:
-        org = _leading_organization(quote, entities)
-        if org and (alias := _ALIAS.match(quote[len(org):])):
+        _, body = _strip_period(quote)
+        org = _leading_organization(body, entities)
+        if org and (alias := _ALIAS.match(body[len(org):])):
             aliases[_key(alias[1])].add(_key(org))
             alias_display.setdefault(_key(alias[1]), alias[1])
 
     nodes = {}
     edges = []
+    mentions = []
 
     def node(kind: str, name: str) -> int:
         key = kind, _key(name)
@@ -268,10 +369,11 @@ def build_knowledge_graph(
             nodes[key] = EntityNode(len(nodes), kind, name, spellings)
         return nodes[key].id
 
-    for page, quote, entities in sources:
+    for source, quote, entities in sources:
+        page = source.page
         for kind, name in entities:
-            if kind != 'person':  # The existing recognizer also returns capitalized non-names.
-                node(kind, name)
+            node(kind, name)
+            mentions.append(EntityMention(kind, name, page, source.block_id))
         for program in _PROGRAM.finditer(quote):
             node('program', program[1])
         if len(quote) > 800:
@@ -285,16 +387,21 @@ def build_knowledge_graph(
                 target = node('table_reference' if is_table else 'figure_reference', label)
                 edges.append(RelationEdge(
                     subject, 'tabulated_in' if is_table else 'illustrated_by',
-                    target, 'reported', page, quote,
+                    target, 'reported', page, quote, block_id=source.block_id,
+                    entity_count=len(entities),
                 ))
             continue
-        org = _leading_organization(quote, entities)
+        period, body = _strip_period(quote)
+        if edge := _metric_relation(body, None, period, page, quote, node):
+            edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities)))
+            continue
+        org = _leading_organization(body, entities)
         if org:
             subject = node('organization', org)
-            tail = quote[len(org):]
+            tail = body[len(org):]
             if alias := _ALIAS.match(tail):
                 tail = tail[alias.end():]
-        elif name := _QUOTED_NAME.match(quote):
+        elif name := _QUOTED_NAME.match(body):
             owners = aliases.get(_key(name[0]), set())
             if len(owners) != 1:
                 continue
@@ -302,14 +409,16 @@ def build_knowledge_graph(
             if canonical is None:
                 continue
             subject = canonical.id
-            tail = quote[name.end():]
+            tail = body[name.end():]
         else:
             continue
-        if edge := _extract_relation(subject, tail, page, quote, node):
-            edges.append(edge)
+        edge = (_extract_relation(subject, tail, period, page, quote, node)
+                or _metric_relation(tail, subject, period, page, quote, node))
+        if edge is not None:
+            edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities)))
     tables = tuple(tables)
     for table in tables:
         edges.extend(_table_relations(table, node))
     for table in tables:
         edges.extend(_table_observations(table, node))
-    return KnowledgeGraph(tuple(nodes.values()), tuple(edges))
+    return KnowledgeGraph(tuple(nodes.values()), tuple(edges), tuple(mentions))

@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from tools.extraction_acceptance import evaluate
 
 
@@ -28,3 +31,10 @@ def test_checks_numeric_attributes_independently_of_relation():
     assert score["micro"]["prompt_facts"]["tp"] == 1
     assert score["micro"]["qualified_prompt_facts"]["tp"] == 0
     assert score["micro"]["qualified_prompt_facts"]["fn"] == 1
+
+
+def test_education_corpus_keeps_exact_mentions_and_qualified_facts():
+    corpus = Path(__file__).parent / 'fixtures' / 'extraction_acceptance_education_ru.json'
+    scores = evaluate(json.loads(corpus.read_text(encoding='utf-8')))["micro"]
+    for category, expected in [("entities", 24), ("qualified_prompt_facts", 11)]:
+        assert tuple(scores[category][key] for key in ("tp", "fp", "fn")) == (expected, 0, 0)

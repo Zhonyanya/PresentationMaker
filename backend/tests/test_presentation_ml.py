@@ -224,6 +224,28 @@ def test_targeted_revision_preserves_snapshot(monkeypatch, ml, inputs, document)
     assert revised["title"] == original["title"]
 
 
+def test_generation_and_revision_send_facts_and_entities(monkeypatch, ml, inputs, document):
+    guidance = 'Доклад представила Мария Олеговна Белова.'
+    observation = 'Доля школ с интернетом составила 96% по итогам I квартала 2025 года.'
+    inputs = {**inputs, 'text': f'{guidance}\n\n{observation}'}
+    calls = provider(monkeypatch, ml, document)
+
+    ml.generate(**inputs)
+    revise(ml, inputs, document, [3])
+
+    assert len(calls) == 2
+    for request in calls:
+        assert request['payload']['text'] == inputs['text']
+        fact, = request['payload']['source_facts']
+        assert fact['relation'] == 'metric_observation'
+        assert fact['qualifiers'] == {'value': '96', 'unit': '%', 'period': 'I квартала 2025 года'}
+        assert fact['quote'] == observation
+        assert fact['source'] == {'block_id': 'text-2'}
+        assert request['payload']['source_entities'] == [
+            {'kind': 'person', 'text': 'Мария Олеговна Белова', 'source': {'block_id': 'text-1'}},
+        ]
+
+
 def test_global_revision_can_change_title(monkeypatch, ml, inputs, document):
     result = copy.deepcopy(document)
     result["title"] = "Новое название"
