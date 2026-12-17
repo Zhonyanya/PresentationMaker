@@ -10,6 +10,7 @@ from typing import Literal
 from uuid import uuid4
 
 from .extraction.relations import extract_relations
+from .extraction.report_relations import ReportContext, report_assertions
 from .grounding import recognize_entities
 
 _SENTENCES = re.compile(
@@ -375,14 +376,20 @@ def build_knowledge_graph(
             nodes[key] = EntityNode(len(nodes), kind, name, spellings)
         return nodes[key].id
 
+    context = ReportContext()
     for source, start, sentence, quote, entities in sources:
+        allowed = context.allows(sentence)
         page = source.page
         for kind, name in entities:
             node(kind, name)
             mentions.append(EntityMention(kind, name, page, source.block_id))
         for program in _PROGRAM.finditer(quote):
             node('program', program[1])
-        if len(quote) > 800 or quote.endswith('?'):
+        if len(quote) > 800:
+            if allowed and '\n' in sentence:
+                _append_report_edges(edges, node, source, start, sentence)
+            continue
+        if quote.endswith('?'):
             continue
         if presented := _PRESENTED_IN.fullmatch(quote):
             subject = node('topic', presented['topic'])
@@ -415,6 +422,8 @@ def build_knowledge_graph(
                     span=(start, start + len(sentence)),
                 ))
             continue
+        if allowed and _append_report_edges(edges, node, source, start, sentence):
+            continue
         org = _leading_organization(body, entities)
         if org:
             subject = node('organization', org)
@@ -442,3 +451,16 @@ def build_knowledge_graph(
     for table in tables:
         edges.extend(_table_observations(table, node))
     return KnowledgeGraph(tuple(nodes.values()), tuple(edges), tuple(mentions))
+
+
+def _append_report_edges(edges, node, source, start, sentence) -> bool:
+    previous = len(edges)
+    for offset, quote, assertion in report_assertions(sentence):
+        metric = node('metric', assertion.subject)
+        first = start + offset
+        edges.append(RelationEdge(
+            metric, assertion.relation, metric, assertion.status, source.page,
+            quote, assertion.qualifiers, block_id=source.block_id,
+            span=(first, first + len(quote)),
+        ))
+    return len(edges) > previous

@@ -47,7 +47,8 @@ def measure(case, reference):
         'stage4_with_period': sum(bool(_TIME.search(s)) for s in candidates),
         'edges': len(graph.edges), 'addressable': len(evidence), 'facts': len(facts),
         'covered': int(bool(facts)), 'targets': expected.total(),
-        'matched': (expected & observed).total(), 'outside_reference': (observed - expected).total(),
+        'matched': (expected & observed).total(),
+        'outside_reference': (observed - expected).total(),
         'invalid_spans': invalid,
     }
 
