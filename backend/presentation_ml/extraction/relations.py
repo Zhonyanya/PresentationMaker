@@ -1,0 +1,224 @@
+"""Conservative, sentence-local relations. Syntax identifies the arguments.
+Closed surface patterns keep the scope of time, modality and quantity explicit.
+"""
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Literal
+
+from app.presentations.source_blocks import SourceDocument, TextBlock
+
+from .concepts import noun_groups
+from .linguistic import Sentence, analyze_source
+from .quantities import extract_quantities
+
+type Predicate = Literal['metric_observation', 'metric_change', 'metric_comparison', 'produces']
+type Status = Literal['reported', 'forecast', 'planned']
+
+
+@dataclass(frozen=True, slots=True)
+class Assertion:
+    subject: str
+    relation: Predicate
+    target: str
+    status: Status
+    qualifiers: tuple[tuple[str, str], ...]
+
+
+_MONTH = (r'(?:январ[ье]|феврал[ье]|март[ае]?|апрел[ье]|ма[йе]|июн[ье]|июл[ье]|'
+          r'август[ае]?|сентябр[ье]|октябр[ье]|ноябр[ье]|декабр[ье])')
+_PERIOD = rf'(?:в|за|по итогам) ((?:{_MONTH} )?(?:19|20)\d\d (?:год[уа]?|г\.))'
+_TIME = re.compile(_PERIOD, re.I)
+_FORECAST = re.compile(r'^по прогнозу,? ', re.I)
+_MEASURE = re.compile(r'составил[аои]?|достиг(?:л[аои])?')
+_FUTURE = re.compile(r'состав(?:ит|ят)|достигн(?:ет|ут)')
+_UP = re.compile(r'вырос(?:л[аои])?|увеличил(?:ся|ась|ось|ись)')
+_DOWN = re.compile(r'снизил(?:ся|ась|ось|ись)|сократил(?:ся|ась|ось|ись)|упал[аои]?')
+_MADE = re.compile(r'выпустил[аои]?|изготовил[аои]?|произв[её]л[аои]?')
+_WILL_MAKE = re.compile(r'выпуст(?:ит|ят)|изготов(?:ит|ят)|произвед(?:ет|ёт|ут)')
+_PLAN = re.compile(r'планир(?:ует|уют|овал[аои]?)')
+_PRODUCERS = {'завод', 'цех', 'мастерская', 'фабрика', 'комбинат', 'предприятие',
+              'компания', 'производитель', 'корпорация', 'концерн', 'верфь'}
+_NON_PRODUCTS = {
+    'год', 'месяц', 'день', 'тысяча', 'миллион', 'миллиард', 'тыс', 'млн', 'млрд',
+    'метр', 'сантиметр', 'километр', 'грамм', 'килограмм', 'литр', 'гектар', 'процент',
+}
+_PRODUCT = re.compile(
+    r'(?:(выпустить|выпускать|изготовить|произвести) )?(\d+) ([а-яё-]+)'
+    r'(?:, но (\w+) (?:только )?(\d+))?', re.I,
+)
+_NUMBER = re.compile(r'[+−-]?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?')
+_SECOND = re.compile(r'(.+?), (?:а )?в ((?:19|20)\d\d) году [—–-] (.+)', re.I)
+_CANDIDATE = re.compile(
+    r'\b(?:состав|достиг|вырос|увеличил|снизил|сократил|упал|выпус|изготов|произв)', re.I,
+)
+
+
+def _amount(raw: str) -> tuple[str, str] | None:
+    """Keep written scale and decimal spelling. Reject partial matches and ranges."""
+    match = _NUMBER.match(raw)
+    if not match:
+        return None
+    unit = raw[match.end():].strip()
+    if not unit:
+        return None
+    source = SourceDocument((TextBlock('value', raw),))
+    quantity = next(extract_quantities(source), None)
+    if quantity and quantity.kind == 'exact' and quantity.text == raw:
+        return match[0], unit
+    if re.fullmatch(r'тонн(?:а|ы)?', unit, re.I):
+        return match[0], unit
+    return None
+
+
+def _decimal(value: str) -> Decimal:
+    return Decimal(value.replace(' ', '').replace(',', '.').replace('−', '-'))
+
+
+def _change(tail: str, increase: bool) -> dict[str, str] | None:
+    if tail.startswith('на '):
+        amount = _amount(tail[3:])
+        if amount and _decimal(amount[0]) > 0:
+            return dict(delta=amount[0], unit=amount[1],
+                        direction='increase' if increase else 'decrease')
+        return None
+    pair = re.fullmatch(r'с (.+?) до (.+)', tail)
+    if not pair or not (right := _amount(pair[2])):
+        return None
+    after, unit = right
+    if _NUMBER.fullmatch(pair[1]):
+        before = pair[1]
+    elif (left := _amount(pair[1])) and left[1] == unit:
+        before = left[0]
+    else:
+        return None
+    a, b = _decimal(before), _decimal(after)
+    if a == b or (b > a) != increase:
+        return None
+    return dict(before=before, after=after, unit=unit)
+
+
+def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: str,
+                forecast: bool, negative: bool) -> tuple[Assertion, ...]:
+    match = _PRODUCT.fullmatch(tail)
+    if not match:
+        return ()
+    infinitive, value, product, result_verb, result = match.groups()
+    plan = bool(_PLAN.fullmatch(verb))
+    if plan != bool(infinitive) or (plan and forecast):
+        return ()
+    if not plan and not (_WILL_MAKE if forecast else _MADE).fullmatch(verb):
+        return ()
+    root = next(t for t in sentence.tokens if t.head is None)
+    action = root
+    if plan:
+        action = next((t for t in sentence.tokens if t.head == root.id and t.relation == 'xcomp'
+                       and t.text == infinitive), None)
+        if not action:
+            return ()
+    obj = next((t for t in sentence.tokens if t.head == action.id and t.relation == 'obj'
+                and t.pos == 'NOUN' and t.text == product), None)
+    if not obj or not any(t.head == obj.id and t.relation.startswith('nummod') and t.text == value
+                          for t in sentence.tokens):
+        return ()
+    # A count must denote a product, not a currency, time or physical quantity.
+    if (dict(obj.features).get('Animacy') == 'Anim' or obj.lemma in _NON_PRODUCTS
+            or product.lower() in _NON_PRODUCTS or _amount(f'{value} {product}')):
+        return ()
+    fields = dict(value=value, period=period)
+    if negative:
+        fields['negated'] = 'true'
+    first = Assertion(subject, 'produces', product,
+                      'planned' if plan else 'forecast' if forecast else 'reported',
+                      tuple(fields.items()))
+    if result is None:
+        return (first,)
+    # Ellipsis is allowed only for a coordinated repetition of the same action.
+    if not plan or negative or not _MADE.fullmatch(result_verb) or not any(
+        t.head == root.id and t.relation == 'conj' and t.lemma == action.lemma
+        and t.text == result_verb for t in sentence.tokens
+    ):
+        return ()
+    return first, Assertion(subject, 'produces', product, 'reported',
+                            (('value', result), ('period', period)))
+
+
+def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tuple[Assertion, ...]:
+    """Accept an entire clause or abstain. Never infer a link from proximity alone."""
+    if len(text) > 800 or '?' in text or not _CANDIDATE.search(text):
+        return ()
+    # Offsets used here are local to the parse. The graph retains the untouched quote.
+    text = ' '.join(text.split())
+    if not _TIME.search(text):
+        return ()
+    parsed = tuple(analyze_source(SourceDocument((TextBlock('sentence', text),))))
+    if len(parsed) != 1 or parsed[0].issue:
+        return ()
+    sentence, = parsed
+    root = next(t for t in sentence.tokens if t.head is None)
+    subjects = [t for t in sentence.tokens if t.head == root.id and t.relation == 'nsubj']
+    if len(subjects) != 1 or root.pos != 'VERB':
+        return ()
+    head = subjects[0]
+    group = next((g for g in noun_groups(sentence) if g.start <= head.start < g.stop), None)
+    if not group or group.stop >= root.start:
+        return ()
+    subject = group.text
+    # Natasha separates a quoted apposition from its head. Restore only a name
+    # already recognized in this sentence, at the exact syntactic subject.
+    named = [name for name in organizations
+             if name.startswith(group.text + ' «') and name.endswith('»')
+             and text.startswith(name, group.start)]
+    if len(named) == 1:
+        subject = named[0]
+    if re.search(r'\b(?:не|возможн\w*|прогноз\w*|ожидаем\w*|план\w*|оценочн\w*)\b', subject, re.I):
+        return ()
+    prefix = text[:group.start].strip()
+    forecast = bool(_FORECAST.match(prefix + ' '))
+    if forecast:
+        prefix = _FORECAST.sub('', prefix + ' ').strip()
+    between = text[group.start + len(subject):root.start].strip()
+    negative = between == 'не' or between.endswith(' не')
+    if negative:
+        between = between[:-2].strip()
+    tail = text[root.stop:].strip().removesuffix('.')
+    trailing = re.search(rf' {_PERIOD}$', tail, re.I)
+    if trailing:
+        tail = tail[:trailing.start()]
+    times = [s for s in (prefix.removesuffix(','), between,
+                         trailing[0].strip() if trailing else '') if s]
+    if len(times) != 1 or not (time := _TIME.fullmatch(times[0])):
+        return ()
+    period = time[1]
+    verb = root.text.lower()
+    if _PLAN.fullmatch(verb) or _MADE.fullmatch(verb) or _WILL_MAKE.fullmatch(verb):
+        producer = head.lemma in _PRODUCERS or subject in named
+        if not producer or (', но ' in tail and not prefix):
+            return ()
+        return _production(sentence, subject, verb, tail, period, forecast, negative)
+    if _UP.fullmatch(verb) or _DOWN.fullmatch(verb):
+        if negative or forecast or not (fields := _change(tail, bool(_UP.fullmatch(verb)))):
+            return ()
+        fields['period'] = period
+        return (Assertion(subject, 'metric_change', subject, 'reported', tuple(fields.items())),)
+    if not (_FUTURE if forecast else _MEASURE).fullmatch(verb):
+        return ()
+    if pair := _SECOND.fullmatch(tail):
+        if forecast or negative or not re.fullmatch(r'\d{4} году', period) or period[:4] == pair[2]:
+            return ()
+        left, right = _amount(pair[1]), _amount(pair[3])
+        if not left or not right or left[1] != right[1]:
+            return ()
+        fields = dict(first_period=period[:4], first_value=left[0],
+                      second_period=pair[2], second_value=right[0], unit=left[1])
+        comparison = Assertion(subject, 'metric_comparison', subject, 'reported',
+                               tuple(fields.items()))
+        return (comparison,)
+    if not (amount := _amount(tail)):
+        return ()
+    fields = dict(value=amount[0], unit=amount[1], period=period)
+    if negative:
+        fields['negated'] = 'true'
+    return (Assertion(subject, 'metric_observation', subject,
+                      'forecast' if forecast else 'reported', tuple(fields.items())),)

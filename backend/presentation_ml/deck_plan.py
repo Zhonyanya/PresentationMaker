@@ -1150,7 +1150,8 @@ def apply_plan_compositions(
 ) -> set[str]:
     """Place text according to the plan and build structured visuals from cited rows."""
     by_id = {fact['id']: fact for fact in facts
-             if fact['relation'] == 'metric_comparison' and fact['status'] == 'reported'}
+             if fact['relation'] == 'metric_comparison' and fact['status'] == 'reported'
+             and 'source_row' in fact}
     tables = {block.id: block for block in source.blocks if isinstance(block, TableBlock)}
     trees = tuple(_source_trees(source))
     rendered_charts = set()

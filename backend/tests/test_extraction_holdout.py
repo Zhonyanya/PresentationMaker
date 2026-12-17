@@ -20,6 +20,16 @@ def _key(text):
     return ''.join(char for char in text.casefold() if char.isalnum())
 
 
+def test_frozen_relation_scenarios():
+    path = HOLDOUT.with_name('relations-v1.json')
+    cases = json.loads(path.read_text(encoding='utf-8'))
+    canonical = json.dumps(cases, ensure_ascii=False, sort_keys=True).encode()
+    assert hashlib.sha256(canonical).hexdigest() == path.with_suffix('.sha256').read_text().strip()
+    assert len({c['id'] for c in cases}) == len(cases)
+    original = json.loads(HOLDOUT.read_text(encoding='utf-8'))
+    assert not {_key(_text(c)) for c in cases} & {_key(_text(c)) for c in original}
+
+
 def test_independent_inputs_and_frozen_labels():
     cases = json.loads(HOLDOUT.read_text(encoding='utf-8'))
     prior = [

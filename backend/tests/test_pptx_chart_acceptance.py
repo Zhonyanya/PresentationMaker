@@ -122,6 +122,10 @@ def test_chart_matches_source_rows(tmp_path, scenario, first_mismatch, issue):
         ['Север', '12,5%', '18%'],
         ['Юг', '25%', '24%'],
     ]}]}
+    source['blocks'].append({
+        'kind': 'text', 'id': 'prose',
+        'text': 'В 2022 году выручка составила 1 млн рублей, а в 2023 году — 2 млн рублей.',
+    })
     if scenario == 'coverage-gap':
         source['blocks'][0]['rows'].append(['Центр', '30%', '32%'])
     document = {'title': 'Пилот', 'slides': [

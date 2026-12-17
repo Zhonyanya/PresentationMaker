@@ -143,6 +143,7 @@ def build_comparison_preview(
     facts = build_source_payload(
         source, limit=None, relations=frozenset({'metric_comparison'}),
     )['source_facts']
+    facts = [fact for fact in facts if 'source_row' in fact]
     if not facts:
         raise AppError(
             422, 'NO_TABLE_COMPARISONS', 'В таблицах нет распознанных сравнений по периодам.',

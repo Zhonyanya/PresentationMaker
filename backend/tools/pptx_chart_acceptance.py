@@ -194,7 +194,7 @@ def inspect_charts(path, source, document, checks, coverage):
     facts = {
         (fact['source']['block_id'], fact['source']['row'],
          fact['qualifiers']['first_period'], fact['qualifiers']['second_period']): fact
-        for fact in payload['source_facts']
+        for fact in payload['source_facts'] if 'source_row' in fact
     }
     results = []
     with ZipFile(path) as deck:

@@ -54,7 +54,8 @@ def table_comparison_chart(claims: list[TableClaim]) -> dict | None:
 
 
 def table_claim_from_fact(fact: dict) -> TableClaim:
-    if fact['relation'] != 'metric_comparison' or fact['status'] != 'reported':
+    if (fact['relation'] != 'metric_comparison' or fact['status'] != 'reported'
+            or 'source_row' not in fact):
         raise ValueError('Unknown or incompatible table fact')
     return TableClaim(fact_id=fact['id'], group=fact['subject'], metric=fact['target'],
                       **fact['qualifiers'])

@@ -50,7 +50,9 @@ def test_pdf_preview_rejects_comparison_requests():
 
 
 def test_comparison_without_recognized_rows_does_not_call_model():
-    source = SourceDocument((TextBlock('text', 'Результаты будут опубликованы позже.'),))
+    source = SourceDocument((TextBlock(
+        'text', 'В 2022 году выручка составила 1 млн рублей, а в 2023 году — 2 млн рублей.',
+    ),))
     with pytest.raises(AppError) as exc:
         build_comparison_preview(source, 'Доклад', 3, propose=lambda *_: pytest.fail('Called ML'))
     assert exc.value.code == 'NO_TABLE_COMPARISONS'

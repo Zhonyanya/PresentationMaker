@@ -9,6 +9,7 @@ from itertools import pairwise
 from typing import Literal
 from uuid import uuid4
 
+from .extraction.relations import extract_relations
 from .grounding import recognize_entities
 
 _SENTENCES = re.compile(
@@ -101,16 +102,17 @@ class RelationEdge:
     subject: int
     relation: Literal[
         'participates_in', 'responsible_for', 'metric_change', 'metric_comparison',
-        'illustrated_by', 'tabulated_in', 'metric_observation',
+        'illustrated_by', 'tabulated_in', 'metric_observation', 'produces',
     ]
     target: int
-    status: Literal['reported', 'planned', 'denied']
+    status: Literal['reported', 'planned', 'denied', 'forecast']
     page: int | None
     quote: str | None
     qualifiers: tuple[tuple[str, str], ...] = ()
     table_row: tuple[str | None, ...] | None = None
     block_id: str | None = None
     entity_count: int = 0
+    span: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -147,14 +149,18 @@ def _key(name: str) -> str:
     return ' '.join(name.casefold().split())
 
 
-def _sentences(source: ReportText) -> Iterable[str]:
+def _sentences(source: ReportText) -> Iterable[tuple[int, str]]:
     text = source.text
     if source.page is not None:
         first_line, separator, remaining = text.lstrip().partition('\n')
         if separator and re.fullmatch(r'\d{1,4}', first_line.strip()):
             text = remaining
+    cursor = len(source.text) - len(text)
     for paragraph in re.split(r'\n\s*\n', text):
-        yield from filter(None, _SENTENCES.split(paragraph.strip()))
+        for sentence in filter(None, _SENTENCES.split(paragraph.strip())):
+            start = source.text.index(sentence, cursor)
+            yield start, sentence
+            cursor = start + len(sentence)
 
 
 def _leading_organization(quote: str, entities: list[tuple[str, str]]) -> str | None:
@@ -345,12 +351,12 @@ def build_knowledge_graph(
     """Extract literal relations from a narrow set of explicit Russian constructions."""
     texts = (item if isinstance(item, ReportText) else ReportText(*item) for item in pages)
     sources = [
-        (source, ' '.join(sentence.split()), recognize_entities(sentence))
-        for source in texts for sentence in _sentences(source)
+        (source, start, sentence, ' '.join(sentence.split()), recognize_entities(sentence))
+        for source in texts for start, sentence in _sentences(source)
     ]
     aliases: dict[str, set[str]] = defaultdict(set)
     alias_display = {}
-    for _, quote, entities in sources:
+    for _, _, _, quote, entities in sources:
         _, body = _strip_period(quote)
         org = _leading_organization(body, entities)
         if org and (alias := _ALIAS.match(body[len(org):])):
@@ -369,14 +375,14 @@ def build_knowledge_graph(
             nodes[key] = EntityNode(len(nodes), kind, name, spellings)
         return nodes[key].id
 
-    for source, quote, entities in sources:
+    for source, start, sentence, quote, entities in sources:
         page = source.page
         for kind, name in entities:
             node(kind, name)
             mentions.append(EntityMention(kind, name, page, source.block_id))
         for program in _PROGRAM.finditer(quote):
             node('program', program[1])
-        if len(quote) > 800:
+        if len(quote) > 800 or quote.endswith('?'):
             continue
         if presented := _PRESENTED_IN.fullmatch(quote):
             subject = node('topic', presented['topic'])
@@ -394,6 +400,20 @@ def build_knowledge_graph(
         period, body = _strip_period(quote)
         if edge := _metric_relation(body, None, period, page, quote, node):
             edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities)))
+            continue
+        organizations = tuple(' '.join(name.split()) for kind, name in entities
+                              if kind == 'organization')
+        if assertions := extract_relations(sentence, organizations=organizations):
+            for assertion in assertions:
+                production = assertion.relation == 'produces'
+                edges.append(RelationEdge(
+                    node('organization' if production else 'metric', assertion.subject),
+                    assertion.relation,
+                    node('product' if production else 'metric', assertion.target),
+                    assertion.status, page, sentence, assertion.qualifiers,
+                    block_id=source.block_id, entity_count=len(entities),
+                    span=(start, start + len(sentence)),
+                ))
             continue
         org = _leading_organization(body, entities)
         if org:

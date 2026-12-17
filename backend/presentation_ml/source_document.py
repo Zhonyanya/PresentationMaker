@@ -276,7 +276,8 @@ def prepare_evidence(
                 ]
                 if len(referenced) == 1:
                     related = referenced[0].id
-            numeric = edge.relation in {'metric_change', 'metric_observation'}
+            numeric = edge.relation in {'metric_change', 'metric_observation',
+                                        'metric_comparison', 'produces'}
             candidates.append((max(edge.entity_count, int(numeric)), Evidence(
                 edge.block_id, edge, related_block_id=related,
             )))
@@ -297,6 +298,8 @@ def build_source_payload(
         edge = item.edge
         qualifiers = dict(edge.qualifiers)
         address = {'block_id': item.block_id}
+        if edge.span is not None:
+            address['start'], address['stop'] = edge.span
         if edge.page is not None:
             address['page'] = edge.page
         if item.row is not None:
