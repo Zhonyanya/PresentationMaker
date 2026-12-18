@@ -1,0 +1,134 @@
+"""Potential disagreements. Never resolve a tie by order, frequency or recency."""
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass, replace
+from datetime import date
+from decimal import Decimal
+
+from app.presentations.source_blocks import SourceDocument, TextBlock
+
+from .quantities import extract_quantities
+
+_MONTHS = ('января февраля марта апреля мая июня июля августа сентября октября ноября декабря'
+           .split())
+_DATE = r'\d{1,2} (?:' + '|'.join(_MONTHS) + r')(?: \d{4} года)?'
+_EVENT = r'(?:переезд|открытие|встреча|заседание|конференция|запуск|форум|совещание|выставка)'
+_SCHEDULE = re.compile(
+    rf'(?:В протоколе (?P<version>[А-ЯЁA-Z]|\d{{1,4}})'
+    rf'(?:, помеченном (?P<stamp>{_DATE}),)? указано: )?'
+    rf'(?P<event>{_EVENT}(?: «[^«»\n]{{1,80}}»)?) запланирован[ао]? на (?P<day>{_DATE})'
+    r'(?:, предусмотрено (?P<amount>\d+(?:[,.]\d+)?) (?P<unit>(?:(?:тыс\.|млн) )?рублей))?'
+    r'(?:, ответственн(?:ая|ый) — [а-яё -]{2,80})?\.?', re.I,
+)
+
+
+def _day(text):
+    day, month, *rest = text.lower().split()
+    try:
+        dt = date(int(rest[0]) if rest else 2000, _MONTHS.index(month) + 1, int(day))
+    except ValueError:
+        return None
+    return dt.month, dt.day, dt.year if rest else None
+
+
+def schedule(text):
+    """Extract versioned or named events without borrowing the document year."""
+    match = _SCHEDULE.fullmatch(text)
+    if not match or not _day(match['day']):
+        return
+    version = match['version']
+    if not version and '«' not in match['event']:
+        return
+    fields = {'version': version} if version else {}
+    if stamp := match['stamp']:
+        if not _day(stamp):
+            return
+        fields['version_date'] = stamp
+    yield match['event'], 'scheduled_for', 'дата', dict(fields, value=match['day'])
+    if match['amount']:
+        if year := _day(match['day'])[2]:
+            fields['event_year'] = str(year)
+        yield match['event'], 'event_budget', 'бюджет', dict(
+            fields, value=match['amount'], unit=match['unit'],
+        )
+
+
+@dataclass(frozen=True)
+class Conflict:
+    id: str
+    kind: str
+
+
+def _amount(fields):
+    raw = fields['value'] + ' ' + fields['unit']
+    q = next(extract_quantities(SourceDocument((TextBlock('v', raw),))), None)
+    if q and q.kind == 'exact' and q.text == raw:
+        return q.unit, q.value
+    return None
+
+
+def event_scope(edge):
+    """Dates and budgets share quotes, so select all disputed versions together."""
+    fields = dict(edge.qualifiers)
+    year = (str(_day(fields['value'])[2] or '') if edge.relation == 'scheduled_for'
+            else fields.get('event_year', ''))
+    return edge.subject, year, bool(fields.get('version'))
+
+
+def annotate(edges):
+    groups = defaultdict(list)
+    for i, edge in enumerate(edges):
+        fields = dict(edge.qualifiers)
+        if edge.table_row is not None or edge.status in {'forecast', 'proposed'}:
+            continue
+        negative = fields.pop('negated', '') == 'true' or edge.status == 'denied'
+        status = 'reported' if edge.status == 'denied' else edge.status
+        base = edge.subject, edge.relation, edge.target, status
+        kind = 'polarity'
+        value = None
+        if edge.relation in {'scheduled_for', 'event_budget'}:
+            base += event_scope(edge)
+            if edge.relation == 'scheduled_for':
+                month, day, _ = _day(fields['value'])
+                kind, value = 'date', (month, day)
+            else:
+                amount = _amount(fields)
+                if not amount:
+                    continue
+                kind, value = 'budget', amount[1]
+                base += (amount[0],)
+        elif edge.relation in {'metric_observation', 'produces'}:
+            if not re.search(r'\b\d{4}\b', fields.get('period', '')) or 'value' not in fields:
+                continue
+            if edge.relation == 'produces':
+                unit, value = 'count', Decimal(fields['value'])
+            elif 'unit' in fields and (amount := _amount(fields)):
+                unit, value = amount
+            else:
+                continue
+            fields.pop('value')
+            fields.pop('unit', None)
+            kind = 'value'
+            base += (unit, tuple(sorted(fields.items())))
+        else:
+            if edge.relation not in {'participates_in', 'implements', 'used_for',
+                                     'aims_at', 'caused_by', 'decision_by', 'serves_as'}:
+                continue
+            base += (edge.verb, tuple(sorted(fields.items())))
+        groups[base].append((i, kind, value, negative))
+
+    result = list(edges)
+    serial = 0
+    for members in groups.values():
+        positive = {v for _, _, v, neg in members if not neg}
+        denied = {v for _, _, v, neg in members if neg}
+        disagreement = positive & denied
+        if len(positive) <= 1 and not disagreement:
+            continue
+        serial += 1
+        tag = Conflict(f'conflict-{serial}', members[0][1] if len(positive) > 1 else 'polarity')
+        for i, _, value, neg in members:
+            if not neg or value in disagreement:
+                result[i] = replace(edges[i], conflict=tag)
+    return tuple(result)

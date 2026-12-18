@@ -246,6 +246,26 @@ def test_generation_and_revision_send_facts_and_entities(monkeypatch, ml, inputs
         ]
 
 
+def test_generation_and_revision_keep_disputed_versions(monkeypatch, ml, inputs, document):
+    text = ('В протоколе А указано: открытие запланировано на 4 мая, '
+            'предусмотрено 90 тыс. рублей. В протоколе Б указано: открытие '
+            'запланировано на 6 мая, предусмотрено 96 тыс. рублей.')
+    inputs = {**inputs, 'text': text}
+    calls = provider(monkeypatch, ml, document)
+    ml.generate(**inputs)
+    revise(ml, inputs, document, [3])
+    assert len(calls) == 2
+    for request in calls:
+        packet = request['payload']
+        facts = {f['id']: f for f in packet['source_facts']}
+        assert {g['kind'] for g in packet['source_conflicts']} == {'date', 'budget'}
+        for group in packet['source_conflicts']:
+            members = [facts[i] for i in group['fact_ids']]
+            assert {f['qualifiers']['version'] for f in members} == {'А', 'Б'}
+            assert all(f['conflict_id'] == group['id'] for f in members)
+        assert 'Не усредняй' in request['system']
+
+
 def test_global_revision_can_change_title(monkeypatch, ml, inputs, document):
     result = copy.deepcopy(document)
     result["title"] = "Новое название"

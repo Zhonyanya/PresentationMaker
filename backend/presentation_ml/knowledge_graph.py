@@ -1,7 +1,6 @@
 """Extract explicit entities and relations grounded in a single report."""
 
 import re
-from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -9,6 +8,8 @@ from itertools import pairwise
 from typing import Literal
 from uuid import uuid4
 
+from .extraction.conflicts import Conflict, annotate, schedule
+from .extraction.identity import OrganizationIndex, Reference
 from .extraction.qualitative import Predicate as QualitativePredicate
 from .extraction.qualitative import extract_qualitative
 from .extraction.relations import extract_relations
@@ -18,8 +19,6 @@ from .grounding import recognize_entities
 _SENTENCES = re.compile(
     r'(?<=[.!?])(?<!\b[А-ЯЁA-Z]\.)(?<!\bг\.)(?<!\bим\.)\s+(?=[А-ЯЁA-Z«])',
 )
-_ALIAS = re.compile(r'^\s*\(далее\s*[—–-]?\s*(«[^»\n]{1,100}»)\)', re.I)
-_QUOTED_NAME = re.compile(r'^«[^»\n]{1,100}»')
 _PROGRAM = re.compile(r'\bпрограмм[аеуы]\s+«([^»\n]{1,100})»', re.I)
 _PARTICIPATION = re.compile(
     r'^\s+(?:(?P<planned>планирует участвовать)|(?P<denied>не участвует)|участвует)'
@@ -106,6 +105,7 @@ class RelationEdge:
     relation: Literal[
         'participates_in', 'responsible_for', 'metric_change', 'metric_comparison',
         'illustrated_by', 'tabulated_in', 'metric_observation', 'produces',
+        'scheduled_for', 'event_budget',
     ] | QualitativePredicate
     target: int
     status: Literal['reported', 'planned', 'denied', 'forecast', 'proposed']
@@ -117,6 +117,8 @@ class RelationEdge:
     entity_count: int = 0
     span: tuple[int, int] | None = None
     verb: str | None = None
+    reference: Reference | None = None
+    conflict: Conflict | None = None
 
 
 @dataclass(frozen=True)
@@ -131,6 +133,10 @@ class KnowledgeGraph:
     nodes: tuple[EntityNode, ...]
     edges: tuple[RelationEdge, ...]
     mentions: tuple[EntityMention, ...] = ()
+
+    @property
+    def conflicts(self) -> tuple[Conflict, ...]:
+        return tuple(dict.fromkeys(e.conflict for e in self.edges if e.conflict))
 
     def select_edges(
         self, *, limit: int, relations: frozenset[str] | None = None,
@@ -359,14 +365,11 @@ def build_knowledge_graph(
         (source, start, sentence, ' '.join(sentence.split()), recognize_entities(sentence))
         for source in texts for start, sentence in _sentences(source)
     ]
-    aliases: dict[str, set[str]] = defaultdict(set)
-    alias_display = {}
+    index = OrganizationIndex()
     for _, _, _, quote, entities in sources:
         _, body = _strip_period(quote)
-        org = _leading_organization(body, entities)
-        if org and (alias := _ALIAS.match(body[len(org):])):
-            aliases[_key(alias[1])].add(_key(org))
-            alias_display.setdefault(_key(alias[1]), alias[1])
+        org = index.leading(body, _leading_organization(body, entities))
+        index.register(body, org, entities)
 
     nodes = {}
     edges = []
@@ -375,8 +378,7 @@ def build_knowledge_graph(
     def node(kind: str, name: str) -> int:
         key = kind, _key(name)
         if key not in nodes:
-            spellings = tuple(alias_display[alias] for alias, owners in aliases.items()
-                              if kind == 'organization' and owners == {key[1]})
+            spellings = index.aliases(key[1]) if kind == 'organization' else ()
             nodes[key] = EntityNode(len(nodes), kind, name, spellings)
         return nodes[key].id
 
@@ -384,6 +386,10 @@ def build_knowledge_graph(
     for source, start, sentence, quote, entities in sources:
         allowed = context.allows(sentence)
         page = source.page
+        period, body = _strip_period(quote)
+        org = index.leading(body, _leading_organization(body, entities))
+        actor = index.resolve(source, start, sentence, body, org, entities, allowed)
+        reference = actor.reference if actor else None
         for kind, name in entities:
             node(kind, name)
             mentions.append(EntityMention(kind, name, page, source.block_id))
@@ -408,13 +414,23 @@ def build_knowledge_graph(
                     entity_count=len(entities),
                 ))
             continue
-        period, body = _strip_period(quote)
+        if allowed:
+            for event, relation, label, values in schedule(quote):
+                edges.append(RelationEdge(
+                    node('event', event), relation, node('property', label), 'planned',
+                    page, sentence, tuple(values.items()), block_id=source.block_id,
+                    span=(start, start + len(sentence)), entity_count=len(entities),
+                ))
         if edge := _metric_relation(body, None, period, page, quote, node):
             edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities)))
             continue
         organizations = tuple(' '.join(name.split()) for kind, name in entities
                               if kind == 'organization')
-        if assertions := extract_relations(sentence, organizations=organizations):
+        parsed_body = actor.name + actor.tail if actor else body
+        parsed_sentence = quote[:len(quote) - len(body)] + parsed_body
+        if actor and parsed_body != body:
+            organizations = (actor.name,)
+        if assertions := extract_relations(parsed_sentence, organizations=organizations):
             for assertion in assertions:
                 production = assertion.relation == 'produces'
                 edges.append(RelationEdge(
@@ -423,46 +439,37 @@ def build_knowledge_graph(
                     node('product' if production else 'metric', assertion.target),
                     assertion.status, page, sentence, assertion.qualifiers,
                     block_id=source.block_id, entity_count=len(entities),
-                    span=(start, start + len(sentence)),
+                    span=(start, start + len(sentence)), reference=reference,
                 ))
             continue
         if allowed and _append_report_edges(edges, node, source, start, sentence):
             continue
-        if allowed and (link := extract_qualitative(body, organizations)):
+        if allowed and (link := extract_qualitative(parsed_body, organizations)):
             fields = link.qualifiers + ((('period', period),) if period else ())
             edges.append(RelationEdge(
                 node(*link.source), link.relation, node(*link.target), link.status, page,
                 sentence, fields, block_id=source.block_id, entity_count=len(entities),
-                span=(start, start + len(sentence)), verb=link.verb,
+                span=(start, start + len(sentence)), verb=link.verb, reference=reference,
             ))
             continue
-        org = _leading_organization(body, entities)
-        if org:
-            subject = node('organization', org)
-            tail = body[len(org):]
-            if alias := _ALIAS.match(tail):
-                tail = tail[alias.end():]
-        elif name := _QUOTED_NAME.match(body):
-            owners = aliases.get(_key(name[0]), set())
-            if len(owners) != 1:
-                continue
-            canonical = nodes.get(('organization', next(iter(owners))))
-            if canonical is None:
-                continue
-            subject = canonical.id
-            tail = body[name.end():]
-        else:
+        if not actor:
             continue
+        subject = node('organization', actor.name)
+        tail = actor.tail
         edge = (_extract_relation(subject, tail, period, page, quote, node)
                 or _metric_relation(tail, subject, period, page, quote, node))
         if edge is not None:
-            edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities)))
+            edges.append(replace(
+                edge, block_id=source.block_id, entity_count=len(entities), reference=reference,
+                quote=sentence if reference else quote,
+                span=(start, start + len(sentence)) if reference else None,
+            ))
     tables = tuple(tables)
     for table in tables:
         edges.extend(_table_relations(table, node))
     for table in tables:
         edges.extend(_table_observations(table, node))
-    return KnowledgeGraph(tuple(nodes.values()), tuple(edges), tuple(mentions))
+    return KnowledgeGraph(tuple(nodes.values()), annotate(edges), tuple(mentions))
 
 
 def _append_report_edges(edges, node, source, start, sentence) -> bool:

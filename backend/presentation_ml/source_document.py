@@ -12,6 +12,7 @@ from app.presentations.source_blocks import (
     TextBlock,
 )
 
+from .extraction.conflicts import event_scope
 from .knowledge_graph import (
     KnowledgeGraph,
     RelationEdge,
@@ -282,7 +283,19 @@ def prepare_evidence(
                 edge.block_id, edge, related_block_id=related,
             )))
     candidates.sort(key=lambda item: -item[0])
-    return graph, tuple(evidence for _, evidence in candidates[:limit])
+    # Do not let a prompt boundary turn a disputed value into the only answer.
+    bundles = defaultdict(list)
+    events = {'scheduled_for', 'event_budget'}
+    disputed = {event_scope(e) for e in graph.edges if e.conflict and e.relation in events}
+    for i, (_, evidence) in enumerate(candidates):
+        edge = evidence.edge
+        scope = event_scope(edge) if edge.relation in events else None
+        bundles[scope if scope in disputed else edge.conflict or i].append(evidence)
+    selected = []
+    for bundle in bundles.values():
+        if limit is None or len(selected) + len(bundle) <= limit:
+            selected.extend(bundle)
+    return graph, tuple(selected)
 
 
 def build_source_payload(
@@ -294,6 +307,7 @@ def build_source_payload(
     entities = {node.id: node.name for node in graph.nodes}
     tables = {block.id: block for block in source.blocks if isinstance(block, TableBlock)}
     facts = []
+    conflicts = {}
     for index, item in enumerate(evidence, 1):
         edge = item.edge
         qualifiers = dict(edge.qualifiers)
@@ -322,12 +336,28 @@ def build_source_payload(
             fact['quote'] = edge.quote
         if edge.verb is not None:
             fact['verb'] = edge.verb
+        if ref := edge.reference:
+            anchor = ref.anchor
+            fact['reference'] = {
+                'mention': ref.mention, 'method': ref.method, 'block_id': anchor.block_id,
+                'page': anchor.page, 'start': anchor.start,
+                'stop': anchor.start + len(anchor.quote),
+                'quote': anchor.quote,
+            }
+        if group := edge.conflict:
+            fact['conflict_id'] = group.id
+            record = conflicts.setdefault(group.id, {
+                'id': group.id, 'kind': group.kind, 'fact_ids': [],
+            })
+            record['fact_ids'].append(fact['id'])
         if edge.table_row is not None:
             fact['source_row'] = list(edge.table_row)
         if item.related_block_id is not None:
             fact['related_block_id'] = item.related_block_id
         facts.append(fact)
     payload = {'source_facts': facts}
+    if conflicts:
+        payload['source_conflicts'] = list(conflicts.values())
     if include_entities:
         hints = defaultdict(dict)
         for mention in graph.mentions:
