@@ -266,6 +266,38 @@ def test_generation_and_revision_keep_disputed_versions(monkeypatch, ml, inputs,
         assert 'Не усредняй' in request['system']
 
 
+def test_generation_and_revision_prioritize_requested_topic(monkeypatch, ml, inputs, document):
+    filler = ' '.join(
+        f'ООО «Сад» участвует в программе «Занятия {i}».' for i in range(15)
+    )
+    text = filler + ' ООО «Сад» участвует в программе «Робототехника».'
+    base = ml.build_source_payload(ml.text_blocks(text))
+    assert all(f['target'] != 'Робототехника' for f in base['source_facts'])
+    calls = provider(monkeypatch, ml, document)
+    ml.generate(**{**inputs, 'text': text}, title='Основы робототехники')
+    ml.revise(**{**inputs, 'text': text}, document=document, instruction='Уточни робототехнику',
+              target_slide_numbers=[3], target_slide_ids=[document['slides'][2]['id']])
+    assert len(calls) == 2
+    for call in calls:
+        facts = call['payload']['source_facts']
+        assert len(facts) == 12
+        assert any(f['target'] == 'Робототехника' for f in facts)
+
+
+def test_revision_uses_pasted_table_for_fact_selection(monkeypatch, ml, inputs, document):
+    from app.presentations.source_blocks import SourceDocument, TextBlock
+
+    text = ' '.join(f'ООО «Сад» участвует в программе «Курс {i}».' for i in range(13))
+    text += '\n\n| Регион | Число участников | Год |\n| --- | --- | --- |\n| Север | 24 | 2024 |'
+    source = SourceDocument((TextBlock('pasted', text),))
+    calls = provider(monkeypatch, ml, document)
+    ml.revise(**inputs, source=source, document=document, instruction='Уточни число участников',
+              target_slide_numbers=None, target_slide_ids=None)
+    payload = calls[0]['payload']
+    assert payload['text'] == text
+    assert payload['source_facts'][0]['source_row'] == ['Север', '24', '2024']
+
+
 def test_global_revision_can_change_title(monkeypatch, ml, inputs, document):
     result = copy.deepcopy(document)
     result["title"] = "Новое название"

@@ -20,6 +20,7 @@ from .knowledge_graph import (
     ReportText,
     build_knowledge_graph,
 )
+from .selection import rank_bundles
 
 
 def read_source_json(payload: str | bytes) -> SourceDocument:
@@ -246,8 +247,9 @@ def review_sections(source: SourceDocument) -> dict[str, list[str]]:
 
 def prepare_evidence(
     source: SourceDocument, *, limit: int | None, relations: frozenset[str] | None = None,
+    topic: str | None = None,
 ) -> tuple[KnowledgeGraph, tuple[Evidence, ...]]:
-    """Rank graph assertions with resolvable evidence, preferring named entities."""
+    """Keep the original packet intact unless evidence exceeds the budget."""
     if limit is not None and limit < 1:
         raise ValueError('Evidence limit must be positive')
     texts = [block for block in source.blocks if isinstance(block, TextBlock)]
@@ -291,19 +293,17 @@ def prepare_evidence(
         edge = evidence.edge
         scope = event_scope(edge) if edge.relation in events else None
         bundles[scope if scope in disputed else edge.conflict or i].append(evidence)
-    selected = []
-    for bundle in bundles.values():
-        if limit is None or len(selected) + len(bundle) <= limit:
-            selected.extend(bundle)
-    return graph, tuple(selected)
+    if limit is None or len(candidates) <= limit:
+        return graph, tuple(item for group in bundles.values() for item in group)
+    return graph, rank_bundles(graph, list(bundles.values()), limit, topic)
 
 
 def build_source_payload(
     source: SourceDocument, *, limit: int | None = 12, relations: frozenset[str] | None = None,
-    include_entities: bool = False,
+    include_entities: bool = False, topic: str | None = None,
 ) -> dict:
     """Build source-addressed facts and optional literal spellings for the prompt."""
-    graph, evidence = prepare_evidence(source, limit=limit, relations=relations)
+    graph, evidence = prepare_evidence(source, limit=limit, relations=relations, topic=topic)
     entities = {node.id: node.name for node in graph.nodes}
     tables = {block.id: block for block in source.blocks if isinstance(block, TableBlock)}
     facts = []

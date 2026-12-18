@@ -119,6 +119,12 @@ class RelationEdge:
     verb: str | None = None
     reference: Reference | None = None
     conflict: Conflict | None = None
+    paragraph: int = 0  # Internal coverage unit within a pasted block.
+
+    @property
+    def assertion_key(self) -> tuple:
+        return (self.subject, self.relation, self.target, self.status,
+                self.qualifiers, self.verb)
 
 
 @dataclass(frozen=True)
@@ -148,9 +154,7 @@ class KnowledgeGraph:
         for edge in self.edges:
             if relations is not None and edge.relation not in relations:
                 continue
-            key = (edge.subject, edge.relation, edge.target, edge.status,
-                   edge.qualifiers, edge.verb)
-            selected.setdefault(key, edge)
+            selected.setdefault(edge.assertion_key, edge)
             if len(selected) == limit:
                 break
         return tuple(selected.values())
@@ -161,16 +165,21 @@ def _key(name: str) -> str:
 
 
 def _sentences(source: ReportText) -> Iterable[tuple[int, str]]:
+    for _, start, sentence in _paragraph_sentences(source):
+        yield start, sentence
+
+
+def _paragraph_sentences(source: ReportText) -> Iterable[tuple[int, int, str]]:
     text = source.text
     if source.page is not None:
         first_line, separator, remaining = text.lstrip().partition('\n')
         if separator and re.fullmatch(r'\d{1,4}', first_line.strip()):
             text = remaining
     cursor = len(source.text) - len(text)
-    for paragraph in re.split(r'\n\s*\n', text):
+    for index, paragraph in enumerate(re.split(r'\n\s*\n', text)):
         for sentence in filter(None, _SENTENCES.split(paragraph.strip())):
             start = source.text.index(sentence, cursor)
-            yield start, sentence
+            yield index, start, sentence
             cursor = start + len(sentence)
 
 
@@ -362,11 +371,12 @@ def build_knowledge_graph(
     """Extract literal relations from a narrow set of explicit Russian constructions."""
     texts = (item if isinstance(item, ReportText) else ReportText(*item) for item in pages)
     sources = [
-        (source, start, sentence, ' '.join(sentence.split()), recognize_entities(sentence))
-        for source in texts for start, sentence in _sentences(source)
+        (source, paragraph, start, sentence, ' '.join(sentence.split()),
+         recognize_entities(sentence))
+        for source in texts for paragraph, start, sentence in _paragraph_sentences(source)
     ]
     index = OrganizationIndex()
-    for _, _, _, quote, entities in sources:
+    for _, _, _, _, quote, entities in sources:
         _, body = _strip_period(quote)
         org = index.leading(body, _leading_organization(body, entities))
         index.register(body, org, entities)
@@ -383,7 +393,7 @@ def build_knowledge_graph(
         return nodes[key].id
 
     context = ReportContext()
-    for source, start, sentence, quote, entities in sources:
+    for source, paragraph, start, sentence, quote, entities in sources:
         allowed = context.allows(sentence)
         page = source.page
         period, body = _strip_period(quote)
@@ -397,7 +407,7 @@ def build_knowledge_graph(
             node('program', program[1])
         if len(quote) > 800:
             if allowed and '\n' in sentence:
-                _append_report_edges(edges, node, source, start, sentence)
+                _append_report_edges(edges, node, source, start, sentence, paragraph)
             continue
         if quote.endswith('?'):
             continue
@@ -411,7 +421,7 @@ def build_knowledge_graph(
                 edges.append(RelationEdge(
                     subject, 'tabulated_in' if is_table else 'illustrated_by',
                     target, 'reported', page, quote, block_id=source.block_id,
-                    entity_count=len(entities),
+                    entity_count=len(entities), paragraph=paragraph,
                 ))
             continue
         if allowed:
@@ -420,9 +430,11 @@ def build_knowledge_graph(
                     node('event', event), relation, node('property', label), 'planned',
                     page, sentence, tuple(values.items()), block_id=source.block_id,
                     span=(start, start + len(sentence)), entity_count=len(entities),
+                    paragraph=paragraph,
                 ))
         if edge := _metric_relation(body, None, period, page, quote, node):
-            edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities)))
+            edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities),
+                                 paragraph=paragraph))
             continue
         organizations = tuple(' '.join(name.split()) for kind, name in entities
                               if kind == 'organization')
@@ -440,9 +452,10 @@ def build_knowledge_graph(
                     assertion.status, page, sentence, assertion.qualifiers,
                     block_id=source.block_id, entity_count=len(entities),
                     span=(start, start + len(sentence)), reference=reference,
+                    paragraph=paragraph,
                 ))
             continue
-        if allowed and _append_report_edges(edges, node, source, start, sentence):
+        if allowed and _append_report_edges(edges, node, source, start, sentence, paragraph):
             continue
         if allowed and (link := extract_qualitative(parsed_body, organizations)):
             fields = link.qualifiers + ((('period', period),) if period else ())
@@ -450,6 +463,7 @@ def build_knowledge_graph(
                 node(*link.source), link.relation, node(*link.target), link.status, page,
                 sentence, fields, block_id=source.block_id, entity_count=len(entities),
                 span=(start, start + len(sentence)), verb=link.verb, reference=reference,
+                paragraph=paragraph,
             ))
             continue
         if not actor:
@@ -463,6 +477,7 @@ def build_knowledge_graph(
                 edge, block_id=source.block_id, entity_count=len(entities), reference=reference,
                 quote=sentence if reference else quote,
                 span=(start, start + len(sentence)) if reference else None,
+                paragraph=paragraph,
             ))
     tables = tuple(tables)
     for table in tables:
@@ -472,7 +487,7 @@ def build_knowledge_graph(
     return KnowledgeGraph(tuple(nodes.values()), annotate(edges), tuple(mentions))
 
 
-def _append_report_edges(edges, node, source, start, sentence) -> bool:
+def _append_report_edges(edges, node, source, start, sentence, paragraph) -> bool:
     previous = len(edges)
     for offset, quote, assertion in report_assertions(sentence):
         metric = node('metric', assertion.subject)
@@ -481,5 +496,6 @@ def _append_report_edges(edges, node, source, start, sentence) -> bool:
             metric, assertion.relation, metric, assertion.status, source.page,
             quote, assertion.qualifiers, block_id=source.block_id,
             span=(first, first + len(quote)),
+            paragraph=paragraph,
         ))
     return len(edges) > previous

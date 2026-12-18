@@ -411,6 +411,17 @@ def generate(
     ).document
 
 
+def _planning_source(source, text):
+    """Use the same table addresses for generation and revision of pasted text."""
+    wrapped = (source is not None and len(source.blocks) == 1
+               and isinstance(source.blocks[0], TextBlock) and source.blocks[0].page is None)
+    if source is None or wrapped:
+        parsed = text_blocks(text)
+        if any(isinstance(block, TableBlock) for block in parsed.blocks):
+            source = parsed
+    return with_parallel_tables(source) if source is not None else None
+
+
 def _generate(
     *, text, slideCount, job_id, deadline, title=None, page_passages=None, source=None, mode=None,
 ) -> GeneratedDeck:
@@ -451,17 +462,9 @@ def _generate(
     if title is not None:
         payload["title"] = title
     if version == 'v4':
-        # The website wraps pasted text in one unpaginated source block.
-        wrapped_text = (source is not None and len(source.blocks) == 1
-                        and isinstance(source.blocks[0], TextBlock) and source.blocks[0].page is None)
-        if source is None or wrapped_text:
-            parsed = text_blocks(text)
-            if any(isinstance(block, TableBlock) for block in parsed.blocks):
-                source = parsed
-        if source is not None:
-            source = with_parallel_tables(source)
+        source = _planning_source(source, text)
     report = source or text_blocks(text)
-    facts = build_source_payload(report, include_entities=True)
+    facts = build_source_payload(report, include_entities=True, topic=title)
     review = review_sections(report) if version == 'v4' else {}
     if review:
         payload['review_sections'] = review
@@ -622,7 +625,14 @@ def revise(*, document, text, slideCount, instruction, target_slide_numbers,
     if source is not None:
         source = SOURCE_ADAPTER.validate_python(source)
         payload['text'] = source_text(source)
-    facts = build_source_payload(source or text_blocks(text), include_entities=True)
+    if get_prompt_version() == 'v4':
+        source = _planning_source(source, payload['text'])
+    titles = [s.get('title') or '' for s in original['slides']
+              if scoped and s['id'] in expected_ids]
+    # Reserve room for headings even with a long revision instruction.
+    topic = ' '.join([*instruction.split()[:16], *' '.join(titles).split()[:8],
+                      *(original.get('title') or '').split()[:8]])
+    facts = build_source_payload(source or text_blocks(text), include_entities=True, topic=topic)
     if facts['source_facts'] or facts.get('source_entities'):
         payload.update({key: value for key, value in facts.items() if value})
         system += SOURCE_FACTS_INSTRUCTION

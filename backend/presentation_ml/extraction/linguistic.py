@@ -45,11 +45,16 @@ class Sentence:
 
 
 @lru_cache(maxsize=1)
-def _models():
+def morphology():
     from pymorphy3 import MorphAnalyzer
 
+    return MorphAnalyzer()
+
+
+@lru_cache(maxsize=1)
+def _models():
     embedding = NewsEmbedding()
-    return NewsMorphTagger(embedding), NewsSyntaxParser(embedding), MorphAnalyzer()
+    return NewsMorphTagger(embedding), NewsSyntaxParser(embedding), morphology()
 
 
 def _lemma(vocab, word, pos, features):
