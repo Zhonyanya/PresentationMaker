@@ -49,6 +49,10 @@ _PRODUCT = re.compile(
     r'(?:, но (\w+) (?:только )?(\d+))?', re.I,
 )
 _NUMBER = re.compile(r'[+−-]?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?')
+_FREIGHT = re.compile(
+    r'(\d+(?:[.,]\d+)?) ((?:(?:тыс\.|млн|млрд) )?тонно[-‑]километр(?:а|ов)?)'
+    r', перевезено грузов [–—] (\d+(?:[.,]\d+)?) ((?:(?:тыс\.|млн|млрд) )?тонн(?:а|ы)?)',
+)
 _SECOND = re.compile(r'(.+?), (?:а )?в ((?:19|20)\d\d) году [—–-] (.+)', re.I)
 _CANDIDATE = re.compile(
     r'\b(?:состав|достиг|вырос|увеличил|снизил|сократил|упал|выпус|изготов|произв)', re.I,
@@ -204,6 +208,16 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
         return (Assertion(subject, 'metric_change', subject, 'reported', tuple(fields.items())),)
     if not (_FUTURE if forecast else _MEASURE).fullmatch(verb):
         return ()
+    if (subject.casefold().startswith('грузооборот ') and not forecast and not negative
+            and prefix and (freight := _FREIGHT.fullmatch(tail))):
+        # The second clause inherits the date and mode of transport, not the unit.
+        mass = 'объём перевозок грузов ' + subject.split(' ', 1)[1]
+        return tuple(
+            Assertion(name, 'metric_observation', name, 'reported',
+                      (('value', value), ('unit', unit), ('period', period)))
+            for name, value, unit in ((subject, freight[1], freight[2]),
+                                      (mass, freight[3], freight[4]))
+        )
     if pair := _SECOND.fullmatch(tail):
         if forecast or negative or not re.fullmatch(r'\d{4} году', period) or period[:4] == pair[2]:
             return ()

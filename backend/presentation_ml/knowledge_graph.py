@@ -9,6 +9,7 @@ from typing import Literal
 from uuid import uuid4
 
 from .extraction.conflicts import Conflict, annotate, schedule
+from .extraction.economic import observations, rate_decision, statistical_levels
 from .extraction.identity import OrganizationIndex, Reference
 from .extraction.qualitative import Predicate as QualitativePredicate
 from .extraction.qualitative import extract_qualitative
@@ -105,7 +106,7 @@ class RelationEdge:
     relation: Literal[
         'participates_in', 'responsible_for', 'metric_change', 'metric_comparison',
         'illustrated_by', 'tabulated_in', 'metric_observation', 'produces',
-        'scheduled_for', 'event_budget',
+        'scheduled_for', 'event_budget', 'rate_decision',
     ] | QualitativePredicate
     target: int
     status: Literal['reported', 'planned', 'denied', 'forecast', 'proposed']
@@ -120,6 +121,7 @@ class RelationEdge:
     reference: Reference | None = None
     conflict: Conflict | None = None
     paragraph: int = 0  # Internal coverage unit within a pasted block.
+    table_column: int | None = None
 
     @property
     def assertion_key(self) -> tuple:
@@ -307,7 +309,14 @@ def _table_relations(table: ReportTable, node: Callable[[str, str], int]) -> Ite
 def _table_observations(
     table: ReportTable, node: Callable[[str, str], int],
 ) -> Iterable[RelationEdge]:
-    """Read counts only from tables with explicit label, period and measure headers."""
+    """Read labelled statistical cells and counts with explicit period and measure headers."""
+    for cell in observations(table.rows):
+        metric = node('metric', cell.metric)
+        fields = dict(table=table.number, row=str(cell.row), period=cell.period,
+                      unit=cell.unit, value=cell.value)
+        yield RelationEdge(metric, 'metric_observation', metric, 'reported', table.page,
+                           None, tuple(fields.items()), table.rows[cell.row - 1],
+                           table_column=cell.column)
     if not table.rows or len(table.rows[0]) != 3:
         return
     header = [" ".join((cell or "").split()) for cell in table.rows[0]]
@@ -425,6 +434,24 @@ def build_knowledge_graph(
                 ))
             continue
         if allowed:
+            if levels := tuple(statistical_levels(quote)):
+                for name, fields in levels:
+                    metric = node('metric', name)
+                    edges.append(RelationEdge(
+                        metric, 'metric_observation', metric, 'reported', page, sentence,
+                        tuple(fields.items()), block_id=source.block_id, paragraph=paragraph,
+                        span=(start, start + len(sentence)), entity_count=len(entities),
+                    ))
+                continue
+            if decision := rate_decision(quote):
+                authority, rate, fields = decision
+                edges.append(RelationEdge(
+                    node('organization', authority), 'rate_decision', node('metric', rate),
+                    'reported', page, sentence, tuple(fields.items()), block_id=source.block_id,
+                    span=(start, start + len(sentence)), entity_count=len(entities),
+                    paragraph=paragraph,
+                ))
+                continue
             for event, relation, label, values in schedule(quote):
                 edges.append(RelationEdge(
                     node('event', event), relation, node('property', label), 'planned',

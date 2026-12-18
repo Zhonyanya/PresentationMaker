@@ -105,10 +105,17 @@ def _join_quotes(graph, groups):
     links = defaultdict(set)
     first = {}
     for edge in graph.edges:
-        if edge.span is None or edge.assertion_key not in owner:
+        if edge.assertion_key not in owner:
+            continue
+        if edge.table_column is not None:
+            fields = dict(edge.qualifiers)
+            location = (fields['table'], fields['row'])
+        elif edge.span is not None:
+            location = (edge.block_id, edge.span)
+        else:
             continue
         i = owner[edge.assertion_key]
-        j = first.setdefault((edge.block_id, edge.span), i)
+        j = first.setdefault(location, i)
         if i != j:
             links[i].add(j)
             links[j].add(i)

@@ -14,7 +14,7 @@ from typing import Literal
 
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
-from .extraction.conflicts import _amount, _day
+from .extraction.conflicts import _amount, _day, period_key
 from .extraction.report_relations import _HEADING, _PENDING
 from .knowledge_graph import (
     KnowledgeGraph,
@@ -35,6 +35,7 @@ class Address:
     start: int | None = None
     stop: int | None = None
     row: int | None = None
+    column: int | None = None
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,13 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
     status = 'reported' if edge.status == 'denied' else edge.status
     negative = fields.pop('negated', '') == 'true' or edge.status == 'denied'
     values = {}
+    if edge.table_column is not None:
+        fields.pop('table')
+        fields.pop('row')
+    if edge.relation == 'rate_decision':
+        fields['period'] = _day(fields['period'])
+        values['decision'] = fields.pop('decision')
+        values['change'] = int(fields.pop('change'))
     if edge.relation == 'scheduled_for':
         month, day, year = _day(fields.pop('value'))
         fields['event_year'] = str(year or '')
@@ -94,8 +102,8 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
         'period' in key for key in fields
     ):
         fields['period'] = heading
-    if re.fullmatch(r'\d{4} год[уа]?', fields.get('period', '')):
-        fields['period'] = fields['period'][:4]
+    if isinstance(fields.get('period'), str):
+        fields['period'] = period_key(fields['period'])
     unit = fields.get('unit')
     for name in ('value', 'before', 'after', 'first_value', 'second_value', 'delta'):
         if name in fields:
@@ -139,8 +147,11 @@ class _Index:
                     pair = fields['first_value'], fields['second_value']
                     address = Address(fields['table'], edge.page, row=int(fields['row']))
                     self.tables[key].append((pair, address))
-                continue
-            if edge.span is not None:
+                if edge.table_column is None:
+                    continue
+                address = Address(fields['table'], edge.page, row=int(fields['row']),
+                                  column=edge.table_column)
+            elif edge.span is not None:
                 address = Address(edge.block_id, edge.page, *edge.span)
             else:
                 address = next((a for a in self.sentences.get(edge.quote, ())

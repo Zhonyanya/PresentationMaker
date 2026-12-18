@@ -76,12 +76,25 @@ def event_scope(edge):
     return edge.subject, year, bool(fields.get('version'))
 
 
+def period_key(period: str) -> str:
+    if re.fullmatch(r'\d{4} (?:год[уа]?|г\.)', period):
+        return period[:4]
+    return period
+
+
 def annotate(edges):
     groups = defaultdict(list)
     for i, edge in enumerate(edges):
         fields = dict(edge.qualifiers)
-        if edge.table_row is not None or edge.status in {'forecast', 'proposed'}:
+        if edge.status in {'forecast', 'proposed'}:
             continue
+        if edge.table_row is not None:
+            if edge.table_column is None:
+                continue
+            fields.pop('table')
+            fields.pop('row')
+        if 'period' in fields:
+            fields['period'] = period_key(fields['period'])
         negative = fields.pop('negated', '') == 'true' or edge.status == 'denied'
         status = 'reported' if edge.status == 'denied' else edge.status
         base = edge.subject, edge.relation, edge.target, status
@@ -98,6 +111,11 @@ def annotate(edges):
                     continue
                 kind, value = 'budget', amount[1]
                 base += (amount[0],)
+        elif edge.relation == 'rate_decision':
+            base += (_day(fields['period'].lower()),)
+            kind = 'value'
+            value = (fields['decision'], int(fields['change']),
+                     Decimal(fields['after'].replace(',', '.')))
         elif edge.relation in {'metric_observation', 'produces'}:
             if not re.search(r'\b\d{4}\b', fields.get('period', '')) or 'value' not in fields:
                 continue

@@ -28,6 +28,9 @@ class Quantity:
 
 # Keep SI prefixes case-sensitive. Never silently shorten an unknown compound unit.
 _UNITS = {
+    'freight': (r'(?i:тонно[-‑]километр(?:а|ов)?|т[·⋅]км)', 'т·км'),
+    'tonnes': (r'(?i:тонн(?:а|ы)?)', 'т'),
+    'basis': (r'(?i:б\.[ \t]*п\.|базисн(?:ый|ых|ого) пункт(?:а|ов)?)', 'б.п.'),
     'points': (r'(?i:п\.[ \t]*п\.|процентн(?:ый|ых|ого) пункт(?:а|ов)?)', 'п. п.'),
     'percent': (r'(?i:%|процент(?:а|ов)?)', '%'),
     'rubles': (r'(?i:₽|руб\.?|рубл(?:ь|я|ей))', 'RUB'),

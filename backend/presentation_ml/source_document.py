@@ -280,7 +280,7 @@ def prepare_evidence(
                 if len(referenced) == 1:
                     related = referenced[0].id
             numeric = edge.relation in {'metric_change', 'metric_observation',
-                                        'metric_comparison', 'produces'}
+                                        'metric_comparison', 'produces', 'rate_decision'}
             candidates.append((max(edge.entity_count, int(numeric)), Evidence(
                 edge.block_id, edge, related_block_id=related,
             )))
@@ -358,6 +358,9 @@ def evidence_payload(source: SourceDocument, graph: KnowledgeGraph, evidence: tu
             record['fact_ids'].append(fact['id'])
         if edge.table_row is not None:
             fact['source_row'] = list(edge.table_row)
+            if edge.table_column is not None:
+                address['column'] = edge.table_column
+                fact['source_header'] = list(tables[item.block_id].rows[0])
         if item.related_block_id is not None:
             fact['related_block_id'] = item.related_block_id
         facts.append(fact)
