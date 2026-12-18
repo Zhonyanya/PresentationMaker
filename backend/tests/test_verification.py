@@ -102,6 +102,50 @@ def test_chart_values_checked_independently_of_verified_body():
     assert chart.evidence[0].row == 3 and chart.evidence[0].page == 2
 
 
-def test_no_time_left_abstains():
+def test_no_time_left_abstains(monkeypatch):
+    from presentation_ml import verification
+
+    def forbidden(*args, **kwargs):
+        pytest.fail('Do not rebuild the graph after the deadline')
+
+    monkeypatch.setattr(verification, 'prepare_evidence', forbidden)
     item, = verify_document(text_blocks(FACT), {'slides': [{'id': '1', 'body': FACT}]}, until=0)
     assert item.reason == 'budget' and item.verdict == 'UNVERIFIED'
+
+
+def test_equivalent_scale_in_change_and_irrelevant_year_in_schedule():
+    change = 'В 2024 году выручка выросла с 10 до 18 млн рублей.'
+    result, = check(change, change.replace('10 до 18 млн', '10000 до 18000 тыс.'))
+    assert result.verdict == 'SUPPORTED'
+    event = 'Открытие «Весна» запланировано на 4 мая 2024 года.'
+    result, = check(event, event.replace('2024', '2025'))
+    assert result.verdict == 'INSUFFICIENT_EVIDENCE'
+
+
+def test_no_support_for_claim_in_different_heading_year():
+    source = 'Результаты за 2022 год\nПрибыль составила 6 млн рублей.'
+    deck = {'slides': [{'id': 'a', 'title': 'Результаты за 2022 год',
+                        'body': 'Прибыль составила 6 млн рублей.'}]}
+    _, correct = verify_document(text_blocks(source), deck)
+    assert correct.verdict == 'SUPPORTED'
+    deck['slides'][0]['title'] = 'Результаты за 2023 год'
+    _, changed = verify_document(text_blocks(source), deck)
+    assert changed.verdict == 'INSUFFICIENT_EVIDENCE'
+
+
+def test_date_format_and_unparsed_owner_are_separate():
+    event = 'Форум «Мир» запланирован на 3 мая 2024 года, ответственный — Иван.'
+    edited = event.replace('3 мая', '03 мая').replace('Иван', 'Алексей')
+    date, owner = check(event, edited)
+    assert date.verdict == 'SUPPORTED'
+    assert owner.verdict == 'UNVERIFIED'
+    assert 'Алексей' in edited[owner.start:owner.stop]
+
+
+def test_body_heading_context_and_forecast_do_not_disappear():
+    body = 'Результаты за 2022 год\nПрибыль составила 6 млн рублей.'
+    _, correct = check(body, body)
+    assert correct.verdict == 'SUPPORTED'
+    for fields in ({'title': 'Прогноз', 'body': FACT}, {'body': 'Прогноз\n' + FACT}):
+        deck = {'slides': [{'id': 'forecast', **fields}]}
+        assert verify_document(text_blocks(FACT), deck)[-1].verdict == 'UNVERIFIED'

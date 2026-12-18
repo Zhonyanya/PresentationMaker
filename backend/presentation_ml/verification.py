@@ -14,7 +14,8 @@ from typing import Literal
 
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
-from .extraction.conflicts import _amount
+from .extraction.conflicts import _amount, _day
+from .extraction.report_relations import _HEADING, _PENDING
 from .knowledge_graph import (
     KnowledgeGraph,
     RelationEdge,
@@ -75,7 +76,7 @@ class _Assertion:
     disputed: bool
 
 
-def _assertion(graph: KnowledgeGraph, edge: RelationEdge) -> _Assertion:
+def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Assertion:
     def endpoint(index):
         node = graph.nodes[index]
         return node.kind, _key(node.name)
@@ -85,28 +86,50 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge) -> _Assertion:
     status = 'reported' if edge.status == 'denied' else edge.status
     negative = fields.pop('negated', '') == 'true' or edge.status == 'denied'
     values = {}
-    if 'value' in fields and 'unit' in fields and (quantity := _amount(fields)):
-        fields['unit'], values['value'] = quantity
-        del fields['value']
+    if edge.relation == 'scheduled_for':
+        month, day, year = _day(fields.pop('value'))
+        fields['event_year'] = str(year or '')
+        values['value'] = (month, day)
+    if edge.relation.startswith('metric_') and heading and not any(
+        'period' in key for key in fields
+    ):
+        fields['period'] = heading
+    if re.fullmatch(r'\d{4} год[уа]?', fields.get('period', '')):
+        fields['period'] = fields['period'][:4]
+    unit = fields.get('unit')
     for name in ('value', 'before', 'after', 'first_value', 'second_value', 'delta'):
         if name in fields:
-            values[name] = fields.pop(name)
+            raw = fields.pop(name)
+            if unit and (quantity := _amount({'value': raw, 'unit': unit})):
+                fields['unit'], values[name] = quantity
+            elif re.fullmatch(r'[+-]?\d[\d ]*(?:[.,]\d+)?', raw):
+                values[name] = Decimal(raw.replace(' ', '').replace(',', '.'))
+            else:
+                values[name] = raw
     context = (status, tuple(sorted(fields.items())))
     return _Assertion(relation, context, tuple(sorted(values.items())), negative,
                       bool(edge.conflict))
 
 
+def _expired(until):
+    return until is not None and monotonic() >= until
+
+
 class _Index:
-    def __init__(self, source, graph):
+    def __init__(self, source, graph, until):
         self.by_relation = defaultdict(list)
         self.sentences = defaultdict(list)
         self.tables = defaultdict(list)
         for block in source.blocks:
+            if _expired(until):
+                return
             if isinstance(block, TextBlock):
                 for start, text in _sentences(ReportText(block.page, block.text, block.id)):
                     self.sentences[' '.join(text.split())].append(
                         Address(block.id, block.page, start, start + len(text)))
         for edge in graph.edges:
+            if _expired(until):
+                return
             if edge.table_row is not None:
                 fields = dict(edge.qualifiers)
                 if edge.relation == 'metric_comparison':
@@ -197,41 +220,69 @@ def _fields(slide) -> Iterator[tuple[str, str]]:
 def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeGraph | None = None,
                     slide_ids=None, until: float | None = None) -> tuple[Check, ...]:
     """Offsets are Python character indices within the indicated final field and source block."""
-    if graph is None:
+    if graph is None and not _expired(until):
         graph, _ = prepare_evidence(source, limit=None)
-    index = _Index(source, graph)
+    index = _Index(source, graph, until) if not _expired(until) else None
     checks = []
     cache = {}
     for slide in document['slides']:
         sid = slide['id']
         if slide_ids is not None and sid not in slide_ids:
             continue
+        pending = bool(_PENDING.match(slide.get('title', '').strip()))
         for field, text in _fields(slide):
-            if field == 'body' and (table := index.table(slide.get('title', ''), text)):
+            if _expired(until):
+                checks.append(Check(sid, field, 0, len(text), 0, 'UNVERIFIED', 'budget'))
+                continue
+            title = slide.get('title', '')
+            if field.startswith(('left[', 'right[')):
+                title = slide.get(field.split('[')[0] + 'Title') or title
+            heading = _HEADING.fullmatch(title.strip()) if field != 'title' else None
+            period = heading[1] if heading else None
+            uncertain = field != 'title' and (pending or bool(_PENDING.match(title.strip())))
+            if field == 'body' and not uncertain and (table := index.table(title, text)):
                 checks.append(Check(sid, field, 0, len(text), 0, *table))
                 continue
             for line in re.finditer(r'[^\r\n]+', text):
+                if label := _HEADING.fullmatch(line[0].strip()):
+                    period = label[1]
+                if _PENDING.match(line[0].strip()) and not re.search(r'[.!?]$', line[0].strip()):
+                    uncertain = True
                 for offset, sentence in _sentences(ReportText(None, line[0])):
                     start = line.start() + offset
                     where = sid, field, start, start + len(sentence)
-                    if until is not None and monotonic() >= until:
+                    if uncertain:
+                        checks.append(Check(*where, 0, 'UNVERIFIED', 'heading_status'))
+                        continue
+                    if _expired(until):
                         checks.append(Check(*where, 0, 'UNVERIFIED', 'budget'))
                         continue
-                    if sentence not in cache:
+                    key = (sentence, period)
+                    if key not in cache:
                         claims = ()
                         if len(sentence) <= 800:
                             parsed = build_knowledge_graph([ReportText(None, sentence, 'claim')])
-                            claims = tuple(index.resolve(_assertion(parsed, e))
+                            claims = tuple(index.resolve(_assertion(parsed, e, period))
                                            for e in parsed.edges)
                         if not claims:
                             literal = index.sentences.get(' '.join(sentence.split()), ())
                             claims = (('UNVERIFIED', 'literal' if literal else 'unsupported',
                                        tuple(literal[:1])),)
-                        cache[sentence] = claims
-                    for part, result in enumerate(cache[sentence]):
+                        cache[key] = claims
+                    owner = re.search(r',\s+ответственн(?:ая|ый) — .+$', sentence, re.I)
+                    if owner and cache[key][0][0] != 'UNVERIFIED':
+                        where = sid, field, start, start + owner.start()
+                    for part, result in enumerate(cache[key]):
                         checks.append(Check(*where, part, *result))
+                    if owner and cache[key][0][0] != 'UNVERIFIED':
+                        checks.append(Check(sid, field, start + owner.start() + 2,
+                                            start + len(sentence), len(cache[key]),
+                                            'UNVERIFIED', 'event_owner'))
         chart = slide.get('composition') or {}
-        if chart.get('kind') == 'comparison':
+        if chart.get('kind') == 'comparison' and (pending or _expired(until)):
+            reason = 'heading_status' if pending else 'budget'
+            checks.append(Check(sid, 'composition', 0, 0, 0, 'UNVERIFIED', reason))
+        elif chart.get('kind') == 'comparison':
             first, second = chart['series']
             unit = chart.get('unit') or ''
             for i, group in enumerate(chart['categories']):

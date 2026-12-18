@@ -404,9 +404,13 @@ def _generate_comparisons(source, title, slide_count, deadline):
             payload=payload, schema=schema, timeout=remaining_seconds(deadline),
         )
 
-    document = build_comparison_preview(source, title, slide_count, propose=propose)
+    graphs = []
+    document = build_comparison_preview(source, title, slide_count, propose=propose,
+                                        on_graph=graphs.append)
     remaining_seconds(deadline)
-    return document.model_dump(exclude_none=True)
+    result = document.model_dump(exclude_none=True)
+    diagnose(source, result, deadline, graph=graphs[0])
+    return result
 
 
 def generate(
@@ -437,7 +441,6 @@ def _generate(
         source = SOURCE_ADAPTER.validate_python(source)
         if mode == 'comparisons':
             document = _generate_comparisons(source, title or 'Доклад', slideCount, deadline)
-            diagnose(source, document, deadline)
             return GeneratedDeck(document)
         text = source_text(source)
     version = get_prompt_version()

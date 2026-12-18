@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict
 
 from app.core.errors import AppError
 from app.presentations.source_blocks import IllustrationBlock, SourceDocument, TableBlock
-from presentation_ml.source_document import build_source_payload
+from presentation_ml.knowledge_graph import KnowledgeGraph
+from presentation_ml.source_document import build_source_payload, evidence_payload, prepare_evidence
 from presentation_ml.source_reply import (
     COMPARISON_CATEGORY_LIMIT,
     TableClaim,
@@ -135,14 +136,18 @@ def build_comparison_preview(
     source: SourceDocument, title: str, slide_count: int, *,
     propose: Callable[[dict, dict], object],
     render: Callable[[IllustrationBlock], dict] | None = None,
+    on_graph: Callable[[KnowledgeGraph], None] | None = None,
 ) -> Document:
     """Run a supplied offline responder and return a validated presentation."""
     if not 3 <= slide_count <= 20:
         raise ValueError('Slide count must be between 3 and 20')
     comparison_slots = slide_count - 2
-    facts = build_source_payload(
+    graph, evidence = prepare_evidence(
         source, limit=None, relations=frozenset({'metric_comparison'}),
-    )['source_facts']
+    )
+    if on_graph is not None:
+        on_graph(graph)
+    facts = evidence_payload(source, graph, evidence, include_entities=False)['source_facts']
     facts = [fact for fact in facts if 'source_row' in fact]
     if not facts:
         raise AppError(
