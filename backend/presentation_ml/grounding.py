@@ -265,7 +265,7 @@ def _merge_initialled_names(line: str, mentions: list[_Mention]) -> None:
             mentions[overlap] = [(start, end, 'person')]
 
 
-def recognize_entities(text: str) -> list[tuple[str, str]]:
+def recognize_entities(text: str, *, use_ner: bool = True) -> list[tuple[str, str]]:
     """Combine explicit source spellings with Russian NER, retaining literal mentions."""
     entities = []
     for line in text.splitlines():
@@ -277,7 +277,7 @@ def recognize_entities(text: str) -> list[tuple[str, str]]:
             or not _inside_quotes(*match.span(), quoted)
         ]
         mentions = list(explicit)
-        if _CYRILLIC.search(line):
+        if use_ner and _CYRILLIC.search(line):
             segmenter, tagger = _ner()
             doc = Doc(line)
             doc.segment(segmenter)
