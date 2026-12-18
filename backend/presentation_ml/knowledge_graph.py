@@ -9,7 +9,7 @@ from typing import Literal
 from uuid import uuid4
 
 from .extraction.conflicts import Conflict, annotate, schedule
-from .extraction.economic import observations, rate_decision, statistical_levels
+from .extraction.economic import annual_bullet, observations, rate_decision, statistical_levels
 from .extraction.identity import OrganizationIndex, Reference
 from .extraction.qualitative import Predicate as QualitativePredicate
 from .extraction.qualitative import extract_qualitative
@@ -314,6 +314,8 @@ def _table_observations(
         metric = node('metric', cell.metric)
         fields = dict(table=table.number, row=str(cell.row), period=cell.period,
                       unit=cell.unit, value=cell.value)
+        if cell.footnote:
+            fields['footnote'] = cell.footnote
         yield RelationEdge(metric, 'metric_observation', metric, 'reported', table.page,
                            None, tuple(fields.items()), table.rows[cell.row - 1],
                            table_column=cell.column)
@@ -414,6 +416,14 @@ def build_knowledge_graph(
             mentions.append(EntityMention(kind, name, page, source.block_id))
         for program in _PROGRAM.finditer(quote):
             node('program', program[1])
+        if allowed and '\n' in sentence:
+            for name, fields, end in annual_bullet(sentence):
+                metric = node('metric', name)
+                edges.append(RelationEdge(
+                    metric, 'metric_observation', metric, 'reported', page, sentence[:end],
+                    tuple(fields.items()), block_id=source.block_id, paragraph=paragraph,
+                    span=(start, start + end), entity_count=len(entities),
+                ))
         if len(quote) > 800:
             if allowed and '\n' in sentence:
                 _append_report_edges(edges, node, source, start, sentence, paragraph)
@@ -467,6 +477,8 @@ def build_knowledge_graph(
                               if kind == 'organization')
         parsed_body = actor.name + actor.tail if actor else body
         parsed_sentence = quote[:len(quote) - len(body)] + parsed_body
+        if re.search(r'тонно-[ \t]*\r?\n[ \t]*километр', sentence):
+            parsed_sentence = parsed_sentence.replace('тонно- километр', 'тонно-километр')
         if actor and parsed_body != body:
             organizations = (actor.name,)
         if assertions := extract_relations(parsed_sentence, organizations=organizations):

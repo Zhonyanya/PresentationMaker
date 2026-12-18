@@ -34,6 +34,7 @@ _AMOUNT_HEADER = re.compile(
     re.I,
 )
 _BASE_HEADER = re.compile(rf'в % к ({_YEAR})', re.I)
+_NOTE = re.compile(r' ?(\d{1,2}\)|\*{1,3})$')
 _NUMBER = re.compile(r'(?:\d{1,3}(?: \d{3}){1,6}|\d{1,18})(?:[,.]\d{1,8})?')
 
 # A pair of abbreviated years can produce an invalid dependency tree. Require
@@ -50,6 +51,10 @@ _REFERENCE = (
 _RELATIVE = tuple(re.compile(
     rf'{_INDICATOR} {body} (?:[—–] )?(?P<value>\d+(?:[.,]\d+)?) ?%\.?', re.I,
 ) for body in (rf'составила? {_REFERENCE}', rf'{_REFERENCE} составила?'))
+_FIRST_BULLET = re.compile(
+    r'(?P<header>[^\r\n]{1,140})[ \t]*\r?\n[ \t]*[–—•-][ \t]+'
+    r'(?P<item>[^\r\n]{1,150}?[%;.])(?=[ \t]*(?:\r?\n[ \t]*[–—•-][ \t]+|\Z))',
+)
 _CURRENT_MONTHS = ('январе феврале марте апреле мае июне июле августе сентябре октябре '
                    'ноябре декабре').split()
 _BASE_MONTHS = ('январю февралю марту апрелю маю июню июлю августу сентябрю октябрю '
@@ -85,6 +90,25 @@ def statistical_levels(quote: str) -> Iterator[tuple[str, dict[str, str]]]:
                                value=pair['percent'], unit='%', condition=pair['condition'])
 
 
+def annual_bullet(sentence: str):
+    """Keep the original heading and first complete annual item as one citation."""
+    match = _FIRST_BULLET.match(sentence)
+    if not match:
+        return
+    header = ' '.join(match['header'].split())
+    if not header.lower().endswith(' составил:'):
+        return
+    indicator = header[:-len(' составил:')]
+    note = _NOTE.search(indicator)
+    if note:
+        indicator = indicator[:note.start()]
+    item = ' '.join(match['item'].split()).removesuffix(';')
+    for metric, fields in statistical_levels(f'{indicator} составил {item}'):
+        if note:
+            fields['footnote'] = note[1]
+        yield metric, fields, match.end()
+
+
 @dataclass(frozen=True)
 class Observation:
     row: int
@@ -93,6 +117,7 @@ class Observation:
     period: str
     unit: str
     value: str
+    footnote: str | None
 
 
 def observations(rows: tuple[tuple[str | None, ...], ...]) -> Iterator[Observation]:
@@ -100,20 +125,21 @@ def observations(rows: tuple[tuple[str | None, ...], ...]) -> Iterator[Observati
     if len(rows) < 2 or len(rows[0]) != 3:
         return
     label, current, relative = (' '.join((s or '').split()) for s in rows[0])
-    if label.casefold() not in {'показатель', 'показатели', 'наименование показателя'}:
+    if label.casefold() not in {'', 'показатель', 'показатели', 'наименование показателя'}:
         return
-    level = _AMOUNT_HEADER.fullmatch(current)
-    base = _BASE_HEADER.fullmatch(relative)
+    level = _AMOUNT_HEADER.fullmatch(_NOTE.sub('', current))
+    base = _BASE_HEADER.fullmatch(_NOTE.sub('', relative))
     if not level or not base or level[1][:4] == base[1][:4]:
         return
-    columns = ((level[1], level[2]), (f'{level[1]} к {base[1]}', '%'))
+    columns = ((level[1], level[2], _NOTE.search(current)),
+               (f'{level[1]} к {base[1]}', '%', _NOTE.search(relative)))
     for i, row in enumerate(rows[1:], 2):
         if len(row) != 3:
             continue
         name = ' '.join((row[0] or '').split())
         if not re.fullmatch(r'[А-ЯЁа-яё][А-ЯЁа-яё -]{1,179}', name):
             continue
-        for j, (period, unit) in enumerate(columns, 2):
+        for j, (period, unit, note) in enumerate(columns, 2):
             value = ' '.join((row[j - 1] or '').split())
             if _NUMBER.fullmatch(value):
-                yield Observation(i, j, name, period, unit, value)
+                yield Observation(i, j, name, period, unit, value, note[1] if note else None)

@@ -179,6 +179,35 @@ def test_industrial_index_with_preverbal_period():
     assert item['qualifiers']['value'] == '99,2'
 
 
+def test_heading_and_first_annual_bullet_have_a_single_exact_span():
+    first = 'Индекс потребительских цен* составил:\n– в 2022 г. к 2021 г. – 101,7%;'
+    raw = first + '\n– в мае к апрелю – 100,2%.'
+    item, = facts(raw)
+    assert item['target'] == 'Индекс потребительских цен'
+    assert item['quote'] == first and item['source']['stop'] == len(first)
+    assert item['qualifiers']['value'] == '101,7'
+    assert not facts(first.replace('составил', 'может составить'))
+
+
+def test_freight_wrapped_after_hyphen_keeps_exact_quote():
+    raw = CARGO.replace('тонно-', 'тонно-\n')
+    item, = facts(raw)
+    assert item['quote'] == raw and item['source']['stop'] == len(raw)
+    assert item['qualifiers']['unit'] == 'млн тонно-километров'
+
+
+def test_footnote_markers_stay_attached_to_their_own_columns():
+    header = (None, '2021 г., тыс. рублей 1)', 'В % к 2020 г.2)')
+    source = table(header, ROW)
+    absolute, relative = build_source_payload(source)['source_facts']
+    assert absolute['source_header'] == relative['source_header'] == list(header)
+    assert absolute['qualifiers']['footnote'] == '1)'
+    assert relative['qualifiers']['footnote'] == '2)'
+    assert verdict(source, 'В 2021 году выручка составила 1234,5 тыс. рублей.').verdict == (
+        'INSUFFICIENT_EVIDENCE'
+    )
+
+
 @pytest.mark.parametrize('header,row', [
     (HEADER, ('Доход', '', '—')), (HEADER, ('Доход', '12 34', '15–20')),
     (HEADER, ('Доход', '15')), (HEADER, ('', '120', '103')),
