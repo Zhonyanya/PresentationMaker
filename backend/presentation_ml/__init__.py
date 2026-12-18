@@ -30,8 +30,15 @@ from .deck_plan import (
 )
 from .grounding import attach_source_quotes, restore_percentage_scopes, select_source_passages
 from .prompts import build_generation_prompt, build_revision_prompt, get_prompt_version
-from .source_document import build_source_payload, review_sections, source_glossary, text_blocks
+from .source_document import (
+    evidence_payload,
+    prepare_evidence,
+    review_sections,
+    source_glossary,
+    text_blocks,
+)
 from .transport import request_document
+from .verification import diagnose
 
 PRESERVES_SLIDE_IDS = True
 SUPPORTS_SOURCE_DOCUMENT = True
@@ -429,9 +436,9 @@ def _generate(
     if source is not None:
         source = SOURCE_ADAPTER.validate_python(source)
         if mode == 'comparisons':
-            return GeneratedDeck(
-                _generate_comparisons(source, title or 'Доклад', slideCount, deadline)
-            )
+            document = _generate_comparisons(source, title or 'Доклад', slideCount, deadline)
+            diagnose(source, document, deadline)
+            return GeneratedDeck(document)
         text = source_text(source)
     version = get_prompt_version()
     if page_passages is not None:
@@ -464,7 +471,8 @@ def _generate(
     if version == 'v4':
         source = _planning_source(source, text)
     report = source or text_blocks(text)
-    facts = build_source_payload(report, include_entities=True, topic=title)
+    graph, selected = prepare_evidence(report, limit=12, topic=title)
+    facts = evidence_payload(report, graph, selected, include_entities=True)
     review = review_sections(report) if version == 'v4' else {}
     if review:
         payload['review_sections'] = review
@@ -581,6 +589,7 @@ def _generate(
         apply_referenced_figures(document, source, plan)
         plan = restore_mixed_source_visual(document, source, target_count, plan)
         plan = expand_referenced_wide_tables(document, source, target_count, plan)
+    diagnose(report, document, deadline, graph=graph)
     return GeneratedDeck(document, plan)
 
 
@@ -632,7 +641,9 @@ def revise(*, document, text, slideCount, instruction, target_slide_numbers,
     # Reserve room for headings even with a long revision instruction.
     topic = ' '.join([*instruction.split()[:16], *' '.join(titles).split()[:8],
                       *(original.get('title') or '').split()[:8]])
-    facts = build_source_payload(source or text_blocks(text), include_entities=True, topic=topic)
+    report = source or text_blocks(text)
+    graph, selected = prepare_evidence(report, limit=12, topic=topic)
+    facts = evidence_payload(report, graph, selected, include_entities=True)
     if facts['source_facts'] or facts.get('source_entities'):
         payload.update({key: value for key, value in facts.items() if value})
         system += SOURCE_FACTS_INSTRUCTION
@@ -671,4 +682,5 @@ def revise(*, document, text, slideCount, instruction, target_slide_numbers,
     elif current_ids != ids:
         raise ValueError("Revision changed slide identities or order")
     validate_revision(document, current, frozen_targets)
+    diagnose(report, current, deadline, graph=graph, slide_ids=frozen_targets)
     return current

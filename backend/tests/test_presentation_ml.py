@@ -271,7 +271,9 @@ def test_generation_and_revision_prioritize_requested_topic(monkeypatch, ml, inp
         f'ООО «Сад» участвует в программе «Занятия {i}».' for i in range(15)
     )
     text = filler + ' ООО «Сад» участвует в программе «Робототехника».'
-    base = ml.build_source_payload(ml.text_blocks(text))
+    from presentation_ml.source_document import build_source_payload
+
+    base = build_source_payload(ml.text_blocks(text))
     assert all(f['target'] != 'Робототехника' for f in base['source_facts'])
     calls = provider(monkeypatch, ml, document)
     ml.generate(**{**inputs, 'text': text}, title='Основы робототехники')
@@ -296,6 +298,40 @@ def test_revision_uses_pasted_table_for_fact_selection(monkeypatch, ml, inputs, 
     payload = calls[0]['payload']
     assert payload['text'] == text
     assert payload['source_facts'][0]['source_row'] == ['Север', '24', '2024']
+
+
+def test_verification_uses_final_deck_without_valid_plan(monkeypatch, ml, inputs, document):
+    from presentation_ml.verification import capture_checks
+
+    monkeypatch.setenv('PM_ML_PROMPT_VERSION', 'v4')
+    text = 'В 2024 году прибыль составила 6 млн рублей.'
+    source = {'blocks': [{'kind': 'text', 'id': 'b', 'text': text}]}
+    calls = provider(monkeypatch, ml, document)
+    with capture_checks() as checks:
+        deck = ml._generate(**inputs, source=source, title=text.replace('6 млн', '9 млн'))
+    assert deck.plan is None and len(calls) == 1
+    assert any(item.slide_id == deck.document['slides'][0]['id'] and item.field == 'title'
+               and item.verdict == 'CONTRADICTED' for item in checks)
+    assert 'checks' not in deck.document
+
+
+def test_verification_scoped_revision_and_safe_failure(monkeypatch, ml, inputs, document, caplog):
+    from presentation_ml import verification
+
+    calls = provider(monkeypatch, ml, document)
+    target = document['slides'][2]['id']
+    options = dict(**inputs, document=document, instruction='Уточни заголовок',
+                   target_slide_numbers=[3], target_slide_ids=[target])
+    with verification.capture_checks() as checks:
+        result = ml.revise(**options)
+    assert {item.slide_id for item in checks} == {target}
+
+    def broken(*args, **kwargs):
+        raise ValueError('PRIVATE_MARKER')
+
+    monkeypatch.setattr(verification, 'verify_document', broken)
+    assert ml.revise(**options) == result and len(calls) == 2
+    assert 'PRIVATE_MARKER' not in caplog.text
 
 
 def test_global_revision_can_change_title(monkeypatch, ml, inputs, document):

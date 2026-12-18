@@ -304,6 +304,12 @@ def build_source_payload(
 ) -> dict:
     """Build source-addressed facts and optional literal spellings for the prompt."""
     graph, evidence = prepare_evidence(source, limit=limit, relations=relations, topic=topic)
+    return evidence_payload(source, graph, evidence, include_entities=include_entities)
+
+
+def evidence_payload(source: SourceDocument, graph: KnowledgeGraph, evidence: tuple[Evidence, ...],
+                     *, include_entities: bool) -> dict:
+    """Serialize only selected hints while retaining the complete graph for verification."""
     entities = {node.id: node.name for node in graph.nodes}
     tables = {block.id: block for block in source.blocks if isinstance(block, TableBlock)}
     facts = []
