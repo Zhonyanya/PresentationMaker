@@ -36,13 +36,15 @@ flowchart TD
     F --> P
     P --> M["JsonProvider · сейчас GigaChat"]
     M --> V["Компоновка и проверка структуры"]
-    V -.-> Q["Проверка утверждений"]
-    G -.-> Q
-    C -.-> Q
+    V --> Q["Диагностика утверждений после компоновки"]
+    G --> Q
+    C --> Q
+    Q --> W["Локальные результаты и обезличенные счётчики"]
+    W -.-> A8["Сопоставление с независимой разметкой слайдов"]
     classDef local fill:#ddf4ef,stroke:#16765f,color:#10392f
     classDef future fill:#fff3dc,stroke:#b97316,color:#503108
-    class L,D,K,U,S local
-    class Q future
+    class L,D,K,U,S,Q,W local
+    class A8 future
 ```
 
 [Все схемы](README.md) · [Модель фактов](02-facts.md) · [Отбор фактов](09-fact-selection.md)
