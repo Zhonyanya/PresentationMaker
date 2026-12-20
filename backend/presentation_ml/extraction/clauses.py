@@ -7,12 +7,15 @@ from itertools import pairwise
 from app.presentations.source_blocks import SourceDocument, TextBlock
 from presentation_ml.extraction.linguistic import MAX_CHARS, Sentence, Token, analyze_source
 
-_PAIRS = {'(': ')', '[': ']', '{': '}', '«': '»', '„': '“', '“': '”', '"': '"'}
+_PAIRS = {
+    '(': ')', '[': ']', '{': '}', '«': '»', '„': '“', '“': '”', '"': '"',
+    "'": "'", '‘': '’', '‹': '›',
+}
 _SEPARATOR = re.compile(r';|(?:,\s*|\s+)(?P<word>а|но|прич[её]м|и)(?=\s)', re.I)
 # A conjunct can be attached to the main verb even inside a subordinate clause.
 _DEPENDENT = re.compile(
     r'\b(?:если|бы|чтобы|что|котор[а-яё]+|поскольку|когда|пока|ибо|'
-    r'так\s+как|при\s+условии|в\s+случае|из-за\s+того|не\s+только|а\s+также)\b', re.I,
+    r'(?:так|потому)\s+как|ведь|при|в\s+случае|из-за\s+того|не\s+только|а\s+также)\b', re.I,
 )
 
 
@@ -29,6 +32,9 @@ def _outside(text: str) -> str | None:
     stack = []
     chars = list(text)
     for i, char in enumerate(text):
+        if (char in "'’" and 0 < i < len(text) - 1
+                and text[i-1].isalpha() and text[i+1].isalpha()):
+            continue
         if stack and char == stack[-1]:
             stack.pop()
         elif char in _PAIRS:
@@ -62,9 +68,11 @@ def _independent(text: str) -> bool:
     if not sentence or sentence.issue:
         return False
     root = next(t for t in sentence.tokens if t.head is None)
-    return _predicate(root) and sum(
-        t.head == root.id and t.relation in {'nsubj', 'nsubj:pass'} for t in sentence.tokens
-    ) == 1
+    subjects = [t for t in sentence.tokens
+                if t.head == root.id and t.relation in {'nsubj', 'nsubj:pass'}]
+    if not _predicate(root) or len(subjects) != 1 or subjects[0].pos not in {'NOUN', 'PROPN'}:
+        return False
+    return not any(t.head == subjects[0].id and t.relation == 'conj' for t in sentence.tokens)
 
 
 def _main_predicate(token: Token, tokens: tuple[Token, ...], mask: str) -> bool:

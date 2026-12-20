@@ -90,6 +90,8 @@ def test_refuse_unsafe_input(source):
     (None, 'цех отгрузил 7 комплектов.', 2),
     ('invalid_tree', 'цех отгрузил 7 комплектов.', 0),
     (None, 'отгрузил 7 комплектов.', 0),
+    (None, 'цех или завод отгрузил 7 машин.', 0),
+    (None, 'он принял 7 машин.', 0),
 ])
 def test_retry_once_only_for_independent_subjects(monkeypatch, second_issue, right, count):
     original = clauses.analyze_source
@@ -112,6 +114,11 @@ def test_retry_once_only_for_independent_subjects(monkeypatch, second_issue, rig
     'Завод не только выпустил станки, но и отгрузил их.',
     'Завод закрылся, поскольку спрос упал и цены выросли.',
     'Завод открылся, а также склад и цех начали работать.',
+    'Завод закрылся, потому как спрос упал и цены выросли.',
+    'Завод остановился, ведь спрос упал и цены выросли.',
+    'При нехватке сырья завод остановится, а склад закроется.',
+    "Директор сообщил: 'Завод закрылся, а цех открылся'.",
+    'Директор сообщил: ‘Завод закрылся, а цех открылся’.',
 ])
 def test_do_not_strip_paired_conjunctions_or_causal_context(source):
     assert len(split_clauses(source, start=0)) <= 1
