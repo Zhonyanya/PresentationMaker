@@ -14,6 +14,30 @@ def check(source, claim):
     return verify_document(text_blocks(source), {'slides': [{'id': 's', 'body': claim}]})
 
 
+@pytest.mark.parametrize('source,old,new', [
+    (FACT, '2023', '2022'),
+    ('В 2023 году завод отгрузил 62 комплекта запасных частей для компании АБВ.',
+     'АБВ', 'ДЕЖ'),
+    ('В 2024 году выручка выросла на 5%.', 'выросла', 'снизилась'),
+    ('В 2025 году завод планировал выпустить 150 станков.',
+     'планировал выпустить', 'выпустил'),
+])
+def test_acceptance_rejects_changed_qualifier(source, old, new):
+    correct, = check(source, source)
+    assert correct.verdict == 'SUPPORTED' and correct.evidence
+    edited, = check(source, source.replace(old, new))
+    assert edited.verdict in {'INSUFFICIENT_EVIDENCE', 'CONTRADICTED'}
+
+
+@pytest.mark.parametrize('source', [
+    FACT + '\n\n' + FACT.replace('4 млн', '5 млн'),
+    'Результаты за 2023 год.',
+])
+def test_acceptance_requires_uncontested_evidence(source):
+    result, = check(source, FACT)
+    assert result.verdict == 'INSUFFICIENT_EVIDENCE'
+
+
 def test_frozen_pairs():
     path = Path(__file__).parent / 'fixtures' / 'holdout' / 'verification-v1.json'
     assert hashlib.sha256(path.read_text(encoding='utf8').encode()).hexdigest() == (

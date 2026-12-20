@@ -117,7 +117,56 @@ def _sentences_with_context(doc):
                 yield block.page, sentence, _norm(sentence), context.allows(sentence)
 
 
-def measure(case):
+def review_precision(labels: list[bool]) -> float | None:
+    if any(type(label) is not bool for label in labels):
+        raise ValueError('Expected boolean review labels')
+    return sum(labels) / len(labels) if labels else None
+
+
+def _digest(value):
+    data = json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
+def _review_index(case, packet, index):
+    # Positional fact IDs can recur after edits or across versions.
+    source_hash = _digest(case['source'])
+    for fact in packet:
+        key = case['id'], fact['id']
+        if key in index:
+            raise ValueError('Duplicate packet fact')
+        targets = {t['key'] for t in case['targets'] if matches(t, fact)}
+        index[key] = (_digest([source_hash, fact]), targets)
+
+
+def _audit(index, reviews):
+    if not isinstance(reviews, list):
+        raise ValueError('Expected a list of reviews')
+    labels = {}
+    fields = {'document_id', 'fact_id', 'digest', 'supported'}
+    for row in reviews:
+        if not isinstance(row, dict) or set(row) != fields:
+            raise ValueError('Invalid review fields')
+        key = row['document_id'], row['fact_id']
+        if (not all(isinstance(part, str) for part in key) or key not in index
+                or key in labels or index[key][0] != row['digest']):
+            raise ValueError('Unknown, duplicate or stale review')
+        label = row['supported']
+        if label is not None and type(label) is not bool:
+            raise ValueError('Expected a boolean review or null')
+        labels[key] = label
+    done = [label for label in labels.values() if label is not None]
+    result = dict(status='incomplete', reviewed=len(done), facts=len(index), supported=sum(done),
+                  precision=None, confirmed_targets=None, confirmed_documents=None)
+    if len(done) == len(index):
+        hits = {(key[0], target) for key in index if labels[key] for target in index[key][1]}
+        result.update(status='complete' if index else 'empty', precision=review_precision(done),
+                      confirmed_targets=len(hits),
+                      confirmed_documents=len({doc for doc, _ in hits}))
+    return result
+
+
+def measure(case, *, review_index=None):
     doc = SOURCE_ADAPTER.validate_python(case['source'])
     blocks = {b.id: b for b in doc.blocks}
     graph, evidence = prepare_evidence(doc, limit=12)
@@ -125,6 +174,8 @@ def measure(case):
     facts = payload['source_facts']
     edges = _edges(graph)
     packet = [dict(f, page=f['source'].get('page')) for f in facts]
+    if review_index is not None:
+        _review_index(case, packet, review_index)
     results = {}
     sentences = list(_sentences_with_context(doc))
     # One occurrence may contain several targets. Equal text at two addresses
@@ -192,7 +243,7 @@ def measure(case):
                 relations=dict(Counter(f['relation'] for f in facts)))
 
 
-def benchmark(cases):
+def benchmark(cases, *, reviews=None, template=None):
     if not cases or any(len({c[k] for c in cases}) != len(cases) for k in ('id', 'sha256')):
         raise ValueError('Expected unique document IDs and hashes')
     for case in cases:
@@ -203,13 +254,20 @@ def benchmark(cases):
                 or any(not t[name] or not all(v.strip() for v in t[name])
                        for t in case['targets'] for name in ('terms', 'markers'))):
             raise ValueError('Invalid targets or paired claims')
-    rows = {case['id']: measure(case) for case in cases}
+    index = {} if reviews is not None or template is not None else None
+    rows = {case['id']: measure(case, review_index=index) for case in cases}
     counts = Counter()
     reasons = Counter()
     for row in rows.values():
         counts.update(row['counts'])
         reasons.update(row['reasons'])
-    return {'total': dict(counts), 'cases': rows, 'reasons': dict(reasons)}
+    report = {'total': dict(counts), 'cases': rows, 'reasons': dict(reasons)}
+    if template is not None:
+        template.extend(dict(document_id=doc, fact_id=fact, digest=digest, supported=None)
+                        for (doc, fact), (digest, _) in index.items())
+    if reviews is not None:
+        report['audit'] = _audit(index, reviews)
+    return report
 
 
 def main():
@@ -217,8 +275,22 @@ def main():
     parser.add_argument('--cases', type=Path, required=True)
     parser.add_argument('--sha256', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--review-template', type=Path, help='Create a text-free checklist')
+    mode.add_argument('--reviews', type=Path, help='Score the completed local checklist')
     args = parser.parse_args()
-    result = benchmark(load_cases(args.cases, args.sha256))
+    files = (args.cases, args.output, args.review_template, args.reviews)
+    paths = [p.resolve() for p in files if p]
+    if len(set(paths)) != len(paths):
+        parser.error('Use separate paths for documents, results and reviews')
+    template = [] if args.review_template else None
+    reviews = json.loads(args.reviews.read_bytes()) if args.reviews else None
+    if args.reviews and not isinstance(reviews, list):
+        parser.error('Expected a list of reviews')
+    result = benchmark(load_cases(args.cases, args.sha256), reviews=reviews, template=template)
+    if args.review_template:
+        with args.review_template.open('x', encoding='utf8') as file:
+            json.dump(template, file, indent=2)
     result['input_sha256'] = args.sha256
     args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf8')
     print(result['total'])

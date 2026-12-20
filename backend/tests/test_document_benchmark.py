@@ -7,6 +7,79 @@ import pytest
 from tools.document_benchmark import benchmark, load_cases, matches, verdict
 
 
+def test_review_precision():
+    from tools.document_benchmark import review_precision
+
+    assert review_precision([]) is None
+    assert review_precision([True] * 9 + [False]) == 0.9
+    with pytest.raises(ValueError):
+        review_precision([1])
+
+
+def test_review_cli_protects_input_and_existing_labels(tmp_path, monkeypatch):
+    from tools.document_benchmark import main
+
+    cases, labels, output = (tmp_path / k for k in ('cases', 'labels', 'output'))
+    cases.write_text(json.dumps([sample()]), encoding='utf8')
+    args = ['benchmark', '--cases', str(cases), '--sha256',
+            hashlib.sha256(cases.read_bytes()).hexdigest(), '--output']
+    monkeypatch.setattr('sys.argv', args + [str(output), '--review-template', str(labels)])
+    main()
+    with pytest.raises(FileExistsError):
+        main()
+    monkeypatch.setattr('sys.argv', args + [str(output), '--reviews', str(labels)])
+    main()
+    assert json.loads(output.read_bytes())['audit']['status'] == 'incomplete'
+    for path in (labels, cases):
+        monkeypatch.setattr('sys.argv', args + [str(path), '--reviews', str(labels)])
+        with pytest.raises(SystemExit):
+            main()
+
+
+def test_review_covers_all_facts_by_document_and_identity():
+    a = sample()
+    b = dict(sample(), id='b', sha256='e' * 64)
+    b['targets'][0]['relation'] = 'produces'
+    template = []
+    report = benchmark([a, b], template=template)
+    assert report['total']['packet_hits'] == 1
+    assert len(template) == 2
+    assert 'рублей' not in json.dumps(template, ensure_ascii=False)
+    assert [r['fact_id'] for r in template] == ['fact-1', 'fact-1']
+    first, second = template
+    first['supported'] = True
+    for labels in ([first], template, []):
+        audit = benchmark([a, b], reviews=labels)['audit']
+        assert audit['status'] == 'incomplete'
+        assert audit['precision'] is None
+    second['supported'] = False
+    assert benchmark([a, b], reviews=[second, first])['audit'] == {
+        'status': 'complete', 'reviewed': 2, 'facts': 2, 'supported': 1,
+        'precision': 0.5, 'confirmed_targets': 1, 'confirmed_documents': 1,
+    }
+    for invalid in [first, dict(second, document_id='c'), dict(second, fact_id='fact-2'),
+                    dict(second, supported='false'), dict(second, digest='0' * 64)]:
+        with pytest.raises(ValueError):
+            benchmark([a, b], reviews=[first, invalid])
+    a['source']['blocks'][0]['text'] += ' Введение.'
+    with pytest.raises(ValueError):
+        benchmark([a, b], reviews=template)
+
+
+def test_no_facts_and_rejected_target_never_get_credit():
+    case = sample()
+    template = []
+    benchmark([case], template=template)
+    template[0]['supported'] = False
+    audit = benchmark([case], reviews=template)['audit']
+    assert audit['confirmed_targets'] == audit['confirmed_documents'] == 0
+    assert audit['precision'] == 0
+    case['source']['blocks'][0]['text'] = 'Вступление.'
+    audit = benchmark([case], reviews=[])['audit']
+    assert audit['status'] == 'empty'
+    assert audit['precision'] is None
+
+
 def test_reason_codes():
     from tools.document_benchmark import diagnose_sentence
 
