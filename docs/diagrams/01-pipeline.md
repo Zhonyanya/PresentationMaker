@@ -23,6 +23,8 @@ flowchart TD
     R --> U
     K --> S["Извлечение смысловых отношений"]
     U -->|Текст| S
+    U --> BQ["Граница и масштаб числа"]
+    BQ --> S
     S --> O["План и результат · производитель, продукт, период и абзац"]
     O --> G
     S --> G
@@ -53,4 +55,4 @@ flowchart TD
     class A8 future
 ```
 
-[Все схемы](README.md) · [Модель фактов](02-facts.md) · [Отбор фактов](09-fact-selection.md) · [Публичная статистика](11-public-statistics.md) · [План и результат](12-word-order.md)
+[Все схемы](README.md) · [Модель фактов](02-facts.md) · [Отбор фактов](09-fact-selection.md) · [Публичная статистика](11-public-statistics.md) · [План и результат](12-word-order.md) · [Границы чисел](13-qualified-facts.md)
