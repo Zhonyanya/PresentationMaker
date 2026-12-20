@@ -13,6 +13,7 @@ from app.presentations.source_blocks import (
 )
 
 from .extraction.conflicts import event_scope
+from .extraction.context import period_anchors
 from .knowledge_graph import (
     KnowledgeGraph,
     RelationEdge,
@@ -258,6 +259,7 @@ def prepare_evidence(
     by_id = {block.id: block for block in tables}
     graph = build_knowledge_graph(
         (ReportText(block.page, block.text, block.id) for block in texts),
+        periods=period_anchors(source.blocks),
         tables=(
             ReportTable(block.page, block.id, block.rows) for block in tables if block.comparable
         ),
@@ -342,6 +344,11 @@ def evidence_payload(source: SourceDocument, graph: KnowledgeGraph, evidence: tu
             fact['quote'] = edge.quote
         if edge.verb is not None:
             fact['verb'] = edge.verb
+        if anchor := edge.period_anchor:
+            fact['period_source'] = {
+                'block_id': anchor.block_id, 'page': anchor.page, 'start': anchor.start,
+                'stop': anchor.start + len(anchor.quote), 'quote': anchor.quote,
+            }
         if ref := edge.reference:
             anchor = ref.anchor
             fact['reference'] = {

@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from dataclasses import field as data_field
 from datetime import UTC, datetime
 from decimal import Decimal
 from time import monotonic
@@ -15,6 +16,7 @@ from typing import Literal
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .extraction.conflicts import _amount, _day, period_key
+from .extraction.context import period_anchors
 from .extraction.quantities import bound_kind, disjoint_bounds, product_count
 from .extraction.report_relations import _HEADING, _PENDING
 from .knowledge_graph import (
@@ -37,6 +39,8 @@ class Address:
     stop: int | None = None
     row: int | None = None
     column: int | None = None
+    role: Literal['fact', 'reference', 'period_source'] = 'fact'
+    quote: str | None = data_field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -113,7 +117,7 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
         month, day, year = _day(fields.pop('value'))
         fields['event_year'] = str(year or '')
         values['value'] = (month, day)
-    if edge.relation.startswith('metric_') and heading and not any(
+    if (edge.relation.startswith('metric_') or edge.is_output) and heading and not any(
         'period' in key for key in fields
     ):
         fields['period'] = heading
@@ -143,10 +147,13 @@ class _Index:
         self.by_relation = defaultdict(list)
         self.sentences = defaultdict(list)
         self.tables = defaultdict(list)
+        blocks = {}
+        periods = period_anchors(source.blocks) if any(e.period_anchor for e in graph.edges) else {}
         for block in source.blocks:
             if _expired(until):
                 return
             if isinstance(block, TextBlock):
+                blocks[block.id] = block
                 for start, text in _sentences(ReportText(block.page, block.text, block.id)):
                     self.sentences[' '.join(text.split())].append(
                         Address(block.id, block.page, start, start + len(text)))
@@ -174,10 +181,25 @@ class _Index:
             if not address:
                 continue
             addresses = [address]
+            if anchor := edge.period_anchor:
+                # Revalidate both source slices even if a caller supplied a cached graph.
+                block = blocks.get(edge.block_id)
+                if (periods.get(edge.block_id) != anchor or not block or block.page != edge.page
+                        or not edge.span or block.text[slice(*edge.span)] != edge.quote
+                        or dict(edge.qualifiers).get('period') != anchor.name):
+                    continue
+                addresses.append(Address(anchor.block_id, anchor.page, anchor.start,
+                                         anchor.start + len(anchor.quote),
+                                         role='period_source', quote=anchor.quote))
             if edge.reference:
                 anchor = edge.reference.anchor
+                block = blocks.get(anchor.block_id)
+                stop = anchor.start + len(anchor.quote)
+                if (not block or block.page != anchor.page
+                        or block.text[anchor.start:stop] != anchor.quote):
+                    continue
                 addresses.append(Address(anchor.block_id, anchor.page, anchor.start,
-                                         anchor.start + len(anchor.quote)))
+                                         stop, role='reference'))
             claim = _assertion(graph, edge)
             self.by_relation[claim.relation].append((claim, addresses))
 

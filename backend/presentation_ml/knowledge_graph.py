@@ -12,8 +12,9 @@ from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .extraction.clauses import Clause, split_clauses
 from .extraction.conflicts import Conflict, annotate, period_key, schedule
+from .extraction.context import period_anchors
 from .extraction.economic import annual_bullet, observations, rate_decision, statistical_levels
-from .extraction.identity import OrganizationIndex, Reference
+from .extraction.identity import Anchor, OrganizationIndex, Reference
 from .extraction.linguistic import analyze_source
 from .extraction.qualitative import Predicate as QualitativePredicate
 from .extraction.qualitative import extract_qualitative
@@ -144,6 +145,7 @@ class RelationEdge:
     product_lemma: str | None = None
     sentence_span: tuple[int, int] | None = None
     partial_sentence: bool = False
+    period_anchor: Anchor | None = None
 
     @property
     def is_output(self) -> bool:
@@ -157,8 +159,13 @@ class RelationEdge:
                     self.product_lemma, self.status, period_key(fields.get('period', '')),
                     product_count(fields, self.relation), bound_kind(fields),
                     fields.get('recipient'), fields.get('negated'))
-        return (self.subject, self.relation, self.target, self.status,
-                self.qualifiers, self.verb)
+        qualifiers = self.qualifiers
+        if (self.relation in {'metric_change', 'metric_observation'}
+                and 'period' in dict(qualifiers)):
+            qualifiers = tuple(sorted(
+                (k, period_key(v) if k == 'period' else v) for k, v in qualifiers
+            ))
+        return (self.subject, self.relation, self.target, self.status, qualifiers, self.verb)
 
 
 @dataclass(frozen=True)
@@ -536,11 +543,27 @@ def _clause_edges(source: ReportText, start: int, sentence: str, paragraph: int,
     return tuple(replace(e, sentence_span=full, partial_sentence=partial) for e in result)
 
 
+def _with_period(edge: RelationEdge, anchor: Anchor | None) -> RelationEdge:
+    if (not anchor or not edge.span or edge.status != 'reported'
+            or edge.relation not in {'metric_change', 'metric_observation', 'produces'}
+            or any('period' in key for key, _ in edge.qualifiers)):
+        return edge
+    fields = (*edge.qualifiers, ('period', anchor.name))
+    return replace(edge, qualifiers=fields, period_anchor=anchor)
+
+
 def build_knowledge_graph(
     pages: Iterable[ReportText | tuple[int | None, str]], *, tables: Iterable[ReportTable] = (),
+    periods: dict[str, Anchor] | None = None,
 ) -> KnowledgeGraph:
     """Extract literal relations from a narrow set of explicit Russian constructions."""
-    texts = (item if isinstance(item, ReportText) else ReportText(*item) for item in pages)
+    texts = [item if isinstance(item, ReportText) else ReportText(*item) for item in pages]
+    tables = tuple(tables)
+    if periods is None:
+        # The legacy pages API has no ordering for tables and no IDs for tuple inputs.
+        periods = {}
+        if not tables and all(t.block_id for t in texts):
+            periods = period_anchors(TextBlock(t.block_id, t.text, t.page) for t in texts)
     sources = [
         (source, paragraph, start, sentence, ' '.join(sentence.split()),
          recognize_entities(sentence))
@@ -660,6 +683,19 @@ def build_knowledge_graph(
                 edges.append(_numeric_edge(assertion, source, start, sentence, paragraph,
                                            len(entities), node, reference))
             continue
+        # Named production requires a dated parse. The generated prefix is parser
+        # input only. Keep the unmodified claim, heading and actor evidence apart.
+        anchor = periods.get(source.block_id)
+        if actor and anchor and not period and actor.name in organizations:
+            dated = extract_relations(f'За {anchor.name} {parsed_sentence}',
+                                      organizations=organizations)
+            if dated and all(a.product_lemma and a.status == 'reported'
+                             and dict(a.qualifiers).get('period') == anchor.name for a in dated):
+                for assertion in dated:
+                    edge = _numeric_edge(assertion, source, start, sentence, paragraph,
+                                         len(entities), node, reference)
+                    edges.append(replace(edge, period_anchor=anchor))
+                continue
         if _append_report_edges(edges, node, source, start, sentence, paragraph):
             continue
         if link := extract_qualitative(parsed_body, organizations):
@@ -685,7 +721,8 @@ def build_knowledge_graph(
                 ))
         if len(edges) == previous:
             edges.extend(_clause_edges(source, start, sentence, paragraph, node))
-    tables = tuple(tables)
+    if periods:
+        edges = [_with_period(edge, periods.get(edge.block_id)) for edge in edges]
     for table in tables:
         edges.extend(_table_relations(table, node))
     for table in tables:
