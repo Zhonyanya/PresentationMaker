@@ -1,0 +1,111 @@
+{
+  "baseline": "654f215",
+  "pilot_sha256": "ad759d153c2e23c466cf6c17124c658904a9a8833628001b8219894f0b5e809e",
+  "isolated_comparison": {
+    "methods": {
+      "before": "extract_relations(part.text)",
+      "after": "extract_roles(part)"
+    },
+    "synthetic": {
+      "complete_cases": 12,
+      "negative_cases": 18,
+      "expected_assertions": 13
+    },
+    "pilot": {
+      "sentences": 16,
+      "parts": 10,
+      "rejected": 7,
+      "targets_total": 20,
+      "allowed_targets": 17,
+      "matched_ids": [
+        "k2.production",
+        "u3.gross",
+        "w0.month"
+      ]
+    },
+    "results": {
+      "before": {
+        "exact_cases": 3,
+        "negative_cases_with_output": 0,
+        "outputs": 0,
+        "matched_targets": 0,
+        "unmatched_outputs": 0
+      },
+      "after": {
+        "exact_cases": 12,
+        "negative_cases_with_output": 0,
+        "outputs": 4,
+        "matched_targets": 3,
+        "unmatched_outputs": 1
+      }
+    }
+  },
+  "production": {
+    "identical_reports": [
+      "stage_2",
+      "before_3",
+      "stage_3"
+    ],
+    "pilot_totals": {
+      "documents": 10,
+      "blocks": 1571,
+      "characters": 153958,
+      "mentions": 781,
+      "entity_hints": 118,
+      "edges": 1,
+      "facts": 1,
+      "with_facts": 1,
+      "addressed": 1,
+      "with_hits": 1,
+      "targets": 20,
+      "controls_supported": 1,
+      "false_alarms": 4,
+      "changes_detected": 5,
+      "changes_supported": 0,
+      "pairs_resolved": 1,
+      "correct_diagnoses": 1,
+      "unverified_controls": 5,
+      "unverified_changes": 5,
+      "visible": 20,
+      "together": 18,
+      "allowed": 17,
+      "numeric_candidate": 11,
+      "dated_candidate": 6,
+      "isolated_hits": 1,
+      "graph_hits": 1,
+      "packet_hits": 1
+    },
+    "regression_qualified_prompt_facts": {
+      "development": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 0
+      },
+      "ru-v1": {
+        "tp": 30,
+        "fp": 0,
+        "fn": 0
+      },
+      "ru-v1-public-subset": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "relations-v1": {
+        "tp": 17,
+        "fp": 1,
+        "fn": 1
+      },
+      "qualitative-v1": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 1
+      }
+    },
+    "unlabelled_reports": {
+      "cases": 14,
+      "with_facts": 13,
+      "facts": 22
+    }
+  }
+}
