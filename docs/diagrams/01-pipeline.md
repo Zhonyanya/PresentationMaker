@@ -49,10 +49,13 @@ flowchart TD
     C --> Q
     Q --> W["Локальные результаты и обезличенные счётчики"]
     W -.-> A8["Сопоставление с независимой разметкой слайдов"]
+    C --> B13["Локальный замер по размеченным целям документов"]
+    G --> B13
+    F --> B13
     classDef local fill:#ddf4ef,stroke:#16765f,color:#10392f
     classDef future fill:#fff3dc,stroke:#b97316,color:#503108
     class L,D,K,U,S,Q,W local
     class A8 future
 ```
 
-[Все схемы](README.md) · [Модель фактов](02-facts.md) · [Отбор фактов](09-fact-selection.md) · [Публичная статистика](11-public-statistics.md) · [План и результат](12-word-order.md) · [Границы чисел](13-qualified-facts.md)
+[Все схемы](README.md) · [Модель фактов](02-facts.md) · [Отбор фактов](09-fact-selection.md) · [Публичная статистика](11-public-statistics.md) · [План и результат](12-word-order.md) · [Границы чисел](13-qualified-facts.md) · [Полные документы](14-real-documents.md)
