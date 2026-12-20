@@ -31,7 +31,10 @@ from .relations import (
 )
 
 _ATTRIBUTION = re.compile(r', по данным (?:отч[её]та|ведомства|Росстата),$', re.I)
-_UNCERTAIN = re.compile(r'\b(?:не|возможн\w*|прогноз\w*|ожидаем\w*|план\w*|оценочн\w*)\b', re.I)
+_UNCERTAIN = re.compile(
+    r'\b(?:не|(?:возможн|вероятн|гипотетическ|предполагаем|прогноз|ожидаем|план|оценочн)\w*)\b',
+    re.I,
+)
 _COMPARISON = re.compile(
     r' к (январю|февралю|марту|апрелю|маю|июню|июлю|августу|сентябрю|октябрю|ноябрю|декабрю)$',
 )
@@ -72,6 +75,14 @@ def _subject_span(sentence: Sentence, head: Token) -> tuple[int, int] | None:
     return group.start, end
 
 
+def _span_head(tokens: tuple[Token, ...], start: int, stop: int) -> Token | None:
+    """A closed dependency subtree has exactly one link to its external governor."""
+    span = [t for t in tokens if start <= t.start < stop and t.pos != 'PUNCT']
+    ids = {t.id for t in span}
+    heads = [t for t in span if t.head not in ids]
+    return heads[0] if len(heads) == 1 else None
+
+
 def _frame(sentence: Sentence) -> _Frame | None:
     text = sentence.text
     root = next(t for t in sentence.tokens if t.head is None)
@@ -91,12 +102,17 @@ def _frame(sentence: Sentence) -> _Frame | None:
     between = text[stop:root.start].strip()
     negative = between == 'не' or between.endswith(' не')
     if negative:
+        if not any(t.text == 'не' and t.head == root.id and t.stop == root.start - 1
+                   for t in sentence.tokens):
+            return None
         between = between[:-2].strip()
     between = _ATTRIBUTION.sub('', between).strip()
-    tail = text[root.stop:].strip().removesuffix('.')
-    trailing = _TRAILING.search(tail)
+    tail = text[root.stop:].strip()
+    trailing = _TRAILING.search(tail) or _TRAILING.search(tail.removesuffix('.'))
     if trailing:
         tail = tail[:trailing.start()]
+    else:
+        tail = tail.removesuffix('.')
     dates = [s for s in (prefix.removesuffix(','), between,
                          trailing[0].strip() if trailing else '') if s]
     period = None
@@ -106,8 +122,8 @@ def _frame(sentence: Sentence) -> _Frame | None:
             return None
         # The period must modify this action, not an embedded noun or another verb.
         pos = text.find(dates[0])
-        if not any(t.head == root.id and t.relation == 'obl'
-                   and pos <= t.start < pos + len(date[0]) for t in sentence.tokens):
+        modifier = _span_head(sentence.tokens, pos, pos + len(date[0]))
+        if not modifier or modifier.head != root.id or modifier.relation != 'obl':
             return None
         period = date[1]
     return _Frame(sentence, root, head, subject, tail, period, forecast, negative)
@@ -117,10 +133,9 @@ def _attached(frame: _Frame, raw: str, offset: int, prep: str = '') -> bool:
     """Check that the number and its scale reach one unit governed by the predicate."""
     tokens = frame.sentence.tokens
     span = [t for t in tokens if offset <= t.start < offset + len(raw)]
-    heads = [t for t in span if t.head == frame.root.id and t.relation in {'obj', 'obl'}]
-    if len(heads) != 1:
+    unit = _span_head(tokens, offset, offset + len(raw))
+    if not unit or unit.head != frame.root.id or unit.relation not in {'obj', 'obl'}:
         return False
-    unit, = heads
     if prep and not any(t.text == prep and t.relation == 'case' and t.head == unit.id
                         and t.stop == offset - 1 for t in tokens):
         return False
@@ -143,9 +158,7 @@ def _metrics(frame: _Frame) -> tuple[Assertion, ...]:
     if (_FUTURE if frame.forecast else _MEASURE).fullmatch(verb):
         bound, raw = split_bound(tail)
         amount = _amount(raw)
-        if not amount or (bound and frame.negative) or not _attached(
-            frame, raw, pos + len(tail) - len(raw)
-        ):
+        if not amount or (bound and frame.negative) or not _attached(frame, tail, pos):
             return ()
         fields = dict(value=amount[0], unit=amount[1], **common)
         if bound:
@@ -158,14 +171,15 @@ def _metrics(frame: _Frame) -> tuple[Assertion, ...]:
     up = bool(_UP.fullmatch(verb))
     if frame.forecast or frame.negative or not (up or _DOWN.fullmatch(verb)):
         return ()
-    delta, sep, level = tail.partition(', до ')
+    if tail.startswith('до '):
+        return _level(frame, tail[3:], pos + 3, common)
+    delta, sep, level = tail.partition(', до ' if ', до ' in tail else ' до ')
     if not delta.startswith('на '):
         return ()
     if comparison := _COMPARISON.search(delta):
-        if sep or not frame.period or not any(
-            t.head == frame.root.id and t.relation == 'obl'
-            and t.start == pos + comparison.start(1) for t in frame.sentence.tokens
-        ):
+        base = _span_head(frame.sentence.tokens, pos + comparison.start(), pos + len(delta))
+        if (sep or not frame.period or not base or base.head != frame.root.id
+                or base.relation != 'obl' or base.start != pos + comparison.start(1)):
             return ()
         common['comparison_period'] = comparison[1]
         delta = delta[:comparison.start()]
@@ -178,12 +192,17 @@ def _metrics(frame: _Frame) -> tuple[Assertion, ...]:
     if not sep:
         return (item,)
     # Both measurements must be independently attached. Do not retain a partial pair.
-    final = _amount(level)
-    if not final or not _attached(frame, level, pos + len(delta) + len(sep), 'до'):
+    observed = _level(frame, level, pos + len(delta) + len(sep), common)
+    return (item, *observed) if observed else ()
+
+
+def _level(frame: _Frame, raw: str, pos: int, common: dict[str, str]) -> tuple[Assertion, ...]:
+    final = _amount(raw)
+    if not final or not _attached(frame, raw, pos, 'до'):
         return ()
     fields = dict(value=final[0], unit=final[1], **common)
-    level = Assertion(subject, 'metric_observation', subject, 'reported', tuple(fields.items()))
-    return item, level
+    return (Assertion(frame.subject, 'metric_observation', frame.subject, 'reported',
+                      tuple(fields.items())),)
 
 
 def _product_sentence(frame: _Frame) -> Sentence:
@@ -216,6 +235,21 @@ def extract_roles(clause: Clause) -> tuple[Assertion, ...]:
     if any(p.fullmatch(verb) for p in (_PLAN, _MADE, _WILL_MAKE, _OUTPUT_PLAN, _SHIP)):
         if frame.head.lemma not in _PRODUCERS or ', ' in frame.tail:
             return ()
+        # A plural nominative can be a singular dative recipient («компании»).
+        if _SHIP.fullmatch(verb) and any(
+            p.tag.case == 'datv' for p in morphology().parse(frame.head.text)
+        ):
+            return ()
+        start = frame.root.stop + 1
+        product, sep, recipient = frame.tail.partition(' для ')
+        obj = _span_head(frame.sentence.tokens, start, start + len(product))
+        if not obj or obj.head != frame.root.id or obj.relation not in {'obj', 'xcomp'}:
+            return ()
+        if sep:
+            org_start = start + len(product) + len(sep)
+            org = _span_head(frame.sentence.tokens, org_start, org_start + len(recipient))
+            if not org or org.start != org_start or org.relation not in {'nmod', 'obl'}:
+                return ()
         return _production(_product_sentence(frame), frame.subject, verb, frame.tail, frame.period,
                            frame.forecast, frame.negative)
     return _metrics(frame)

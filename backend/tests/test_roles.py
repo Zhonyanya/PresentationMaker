@@ -126,6 +126,7 @@ def test_no_guessed_product(word):
 @pytest.mark.parametrize(('example', 'token'), [
     (0, '60'), (0, 'году'), (0, 'насосов'), (3, 'компании'), (6, '8,5'),
     (7, '12'), (7, 'млрд'), (7, 'рублей'), (8, 'маю'),
+    (0, '2024'), (3, 'АБВ'), (5, 'не'), (0, 'около'), (6, 'менее'),
 ])
 def test_wrong_attachment_rejects_the_whole_claim(monkeypatch, example, token):
     original = roles.analyze_source
@@ -151,3 +152,36 @@ def test_negation_stays_with_its_own_action():
     assert actual.status == 'reported' and dict(actual.qualifiers) == {
         'value': '50', 'negated': 'true',
     }
+
+
+@pytest.mark.parametrize(('text', 'relation', 'fields'), [
+    ('Доля снизилась до 8%.', 'metric_observation', dict(value='8', unit='%')),
+    ('Доля снизилась на 8%.', 'metric_change', dict(delta='8', unit='%', direction='decrease')),
+])
+def test_same_number_level_vs_change(text, relation, fields):
+    fact, = extract_roles(clause(text))
+    assert fact.relation == relation
+    assert dict(fact.qualifiers) == fields
+
+
+def test_paired_level_without_comma():
+    change, level = extract_roles(clause('Выручка выросла на 5% до 4 млн рублей.'))
+    assert dict(change.qualifiers) == dict(delta='5', direction='increase', unit='%')
+    assert dict(level.qualifiers) == dict(value='4', unit='млн рублей')
+
+
+@pytest.mark.parametrize('text', [
+    'Компании АБВ отгрузили 60 насосов.',
+    'Вероятный убыток составил 5 млн рублей.',
+    'Гипотетический убыток составил 5 млн рублей.',
+    'Предполагаемая прибыль составила 4 млн рублей.',
+])
+def test_ambiguous_recipient_or_modality(text):
+    assert not extract_roles(clause(text))
+
+
+def test_trailing_year_abbreviation():
+    item, = extract_roles(clause('Прибыль выросла на 5% в 2024 г.'))
+    assert dict(item.qualifiers) == dict(
+        period='2024 г.', delta='5', direction='increase', unit='%',
+    )
