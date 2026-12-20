@@ -246,6 +246,24 @@ def test_generation_and_revision_send_facts_and_entities(monkeypatch, ml, inputs
         ]
 
 
+def test_generation_and_revision_preserve_qualified_counts(monkeypatch, ml, inputs, document):
+    source = 'В 2023 году завод отгрузил около 4 тысяч комплектов для компании АБВ.'
+    inputs = {**inputs, 'text': source}
+    calls = provider(monkeypatch, ml, document)
+    ml.generate(**inputs)
+    revise(ml, inputs, document, [3])
+    assert len(calls) == 2
+    for request in calls:
+        item, = request['payload']['source_facts']
+        assert item['quote'] == source
+        assert item['qualifiers'] == dict(
+            period='2023 году', value='4', scale='тысяч', unit='комплектов',
+            bound='около', recipient='компании АБВ',
+        )
+        for field in ('bound', 'scale', 'recipient'):
+            assert field in request['system']
+
+
 def test_generation_and_revision_keep_disputed_versions(monkeypatch, ml, inputs, document):
     text = ('В протоколе А указано: открытие запланировано на 4 мая, '
             'предусмотрено 90 тыс. рублей. В протоколе Б указано: открытие '

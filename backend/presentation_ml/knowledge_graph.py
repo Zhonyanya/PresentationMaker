@@ -13,6 +13,7 @@ from .extraction.economic import annual_bullet, observations, rate_decision, sta
 from .extraction.identity import OrganizationIndex, Reference
 from .extraction.qualitative import Predicate as QualitativePredicate
 from .extraction.qualitative import extract_qualitative
+from .extraction.quantities import bound_kind, product_count
 from .extraction.relations import extract_relations
 from .extraction.report_relations import ReportContext, report_assertions
 from .grounding import recognize_entities
@@ -147,7 +148,8 @@ class RelationEdge:
             fields = dict(self.qualifiers)
             return (self.subject, 'produces' if self.is_output else self.relation,
                     self.product_lemma, self.status, period_key(fields['period']),
-                    fields['value'], fields.get('negated'))
+                    product_count(fields, self.relation), bound_kind(fields),
+                    fields.get('recipient'), fields.get('negated'))
         return (self.subject, self.relation, self.target, self.status,
                 self.qualifiers, self.verb)
 
@@ -592,12 +594,20 @@ def build_knowledge_graph(
         names = {n.id: n.name for n in nodes.values()}
         annotated = tuple(
             replace(e, relation='metric_observation', target=node('metric', 'выпуск'),
-                    qualifiers=(*e.qualifiers, ('unit', names[e.target])), output_group=key)
+                    qualifiers=_output_fields(e, names[e.target]), output_group=key)
             if e.relation == 'produces' and (e.output_group or e.status == 'reported')
             and (key := _output_key(e)) in declared_outputs
             else e for e in annotated
         )
     return KnowledgeGraph(tuple(nodes.values()), annotated, tuple(mentions))
+
+
+def _output_fields(edge, product):
+    fields = dict(edge.qualifiers)
+    if 'unit' in fields:
+        fields['scale'] = fields.pop('unit')
+    fields['unit'] = product
+    return tuple(fields.items())
 
 
 def _output_key(edge):

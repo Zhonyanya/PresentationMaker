@@ -11,7 +11,7 @@ from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .concepts import noun_groups
 from .linguistic import Sentence, analyze_source
-from .quantities import extract_quantities
+from .quantities import COUNT_SCALES, extract_quantities, split_bound
 
 type Predicate = Literal['metric_observation', 'metric_change', 'metric_comparison', 'produces']
 type Status = Literal['reported', 'forecast', 'planned']
@@ -50,8 +50,18 @@ _NON_PRODUCTS = {
     'метр', 'сантиметр', 'километр', 'грамм', 'килограмм', 'литр', 'гектар', 'процент',
 }
 _PRODUCT = re.compile(
-    r'(?:(выпустить|выпускать|изготовить|произвести) )?(\d+) ([а-яё-]+)'
-    r'(?:, но (\w+) (?:только )?(\d+))?', re.I,
+    r'(?:(выпустить|выпускать|изготовить|произвести) )?(.+?)'
+    r'(?:, но (\w+) (?:только )?(\d+))?',
+)
+_COUNTED = re.compile(
+    r'((?:\d{1,3}(?: \d{3}){1,6}|\d+)(?:[.,]\d+)?) '
+    r'(?:(' + '|'.join(map(re.escape, COUNT_SCALES)) + r') )?'
+    r'([а-яё-]+(?: [а-яё-]+){0,5})(?: ([A-Z][a-zA-Z0-9-]{1,39}))?'
+    r'(?: для ((?:компании|организации|предприятия) (?:[А-ЯЁA-Z]{2,16}|«[А-ЯЁA-Z][\w-]{1,39}»)))?',
+)
+_TAX_METRIC = re.compile(
+    r'(?:(?:чистая|валовая|операционная) )?прибыль (?:до|после) '
+    r'(?:налогообложения|уплаты налогов|уплаты налога на прибыль)', re.I,
 )
 _NUMBER = re.compile(r'[+−-]?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?')
 _FREIGHT = re.compile(
@@ -109,6 +119,58 @@ def _change(tail: str, increase: bool) -> dict[str, str] | None:
     return dict(before=before, after=after, unit=unit)
 
 
+def _count_attached(sentence, action, obj, value, scale):
+    """Every digit group must reach the product through numeric dependencies."""
+    parent = obj
+    if scale:
+        parent = next((t for t in sentence.tokens if t.head == obj.id
+                       and t.text == scale.rstrip('.') and t.relation.startswith('nummod')), None)
+        if not parent:
+            return False
+    elif not value.replace(' ', '').isdigit():
+        return False
+    numbers = [t for t in sentence.tokens if action.stop <= t.start < parent.start
+               and t.text[:1].isdigit()]
+    ids = {t.id for t in numbers}
+    return (' '.join(t.text for t in numbers) == value
+            and all(t.relation.startswith('nummod') and t.head in ids | {parent.id}
+                    for t in numbers))
+
+
+def _counted_product(sentence, action, named, match):
+    value, scale, product, brand, recipient = match.groups()
+    dependency = 'nmod' if named else 'obj'
+    obj = next((t for t in sentence.tokens if t.head == action.id and t.relation == dependency
+                and t.pos == 'NOUN'), None)
+    if not obj:
+        return None
+    group = next((g for g in noun_groups(sentence) if g.start <= obj.start < g.stop), None)
+    if not group or group.text != product:
+        return None
+    if (dict(obj.features).get('Animacy') == 'Anim' or obj.lemma in _NON_PRODUCTS
+            or obj.text.lower() in _NON_PRODUCTS or _amount(f'{value} {obj.text}')):
+        return None
+    if not _count_attached(sentence, action, obj, value, scale):
+        return None
+    lemmas = list(group.lemmas)
+    if brand:
+        if not any(t.text == brand and t.head == obj.id and t.relation in {'appos', 'nmod'}
+                   for t in sentence.tokens):
+            return None
+        lemmas.append(brand.casefold())
+    if recipient:
+        # "для" must introduce a named organization attached to the goods or verb.
+        heads = {t.id for t in sentence.tokens if group.start <= t.start < group.stop}
+        prep = next((t for t in sentence.tokens if t.text == 'для' and t.start >= group.stop
+                     and t.relation == 'case'), None)
+        if not prep or not prep.head:
+            return None
+        org = sentence.tokens[prep.head - 1]
+        if org.text != recipient.split()[0] or org.head not in heads | {action.id}:
+            return None
+    return ' '.join(lemmas)
+
+
 def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: str,
                 forecast: bool, negative: bool) -> tuple[Assertion, ...]:
     named = bool(_OUTPUT_PLAN.fullmatch(verb))
@@ -120,7 +182,14 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
     match = _PRODUCT.fullmatch(tail)
     if not match:
         return ()
-    infinitive, value, product, result_verb, result = match.groups()
+    infinitive, count, result_verb, result = match.groups()
+    bound, count = split_bound(count)
+    counted = _COUNTED.fullmatch(count)
+    if not counted or (bound and negative):
+        return ()
+    value, scale, product, brand, recipient = counted.groups()
+    if (recipient and not shipping) or (result and (bound or scale or brand)):
+        return ()
     plan = bool(_PLAN.fullmatch(verb))
     if plan != bool(infinitive) or (plan and forecast):
         return ()
@@ -138,17 +207,17 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
                        and t.text == infinitive), None)
         if not action:
             return ()
-    dependency = 'nmod' if named else 'obj'
-    obj = next((t for t in sentence.tokens if t.head == action.id and t.relation == dependency
-                and t.pos == 'NOUN' and t.text == product), None)
-    if not obj or not any(t.head == obj.id and t.relation.startswith('nummod') and t.text == value
-                          for t in sentence.tokens):
+    if not (lemma := _counted_product(sentence, action, named, counted)):
         return ()
-    # A count must denote a product, not a currency, time or physical quantity.
-    if (dict(obj.features).get('Animacy') == 'Anim' or obj.lemma in _NON_PRODUCTS
-            or product.lower() in _NON_PRODUCTS or _amount(f'{value} {product}')):
-        return ()
+    if brand:
+        product += ' ' + brand
     fields = dict(value=value, period=period)
+    if bound:
+        fields['bound'] = bound
+    if scale:
+        fields['scale' if shipping else 'unit'] = scale
+    if recipient:
+        fields['recipient'] = recipient
     if negative:
         fields['negated'] = 'true'
     if shipping:
@@ -156,10 +225,10 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
             return ()
         fields['unit'] = product
         return (Assertion(subject, 'metric_observation', 'отгрузка', 'reported',
-                          tuple(fields.items()), product_lemma=obj.lemma),)
+                          tuple(fields.items()), product_lemma=lemma),)
     first = Assertion(subject, 'produces', product,
                       'planned' if plan or named else 'forecast' if forecast else 'reported',
-                      tuple(fields.items()), named_output=named, product_lemma=obj.lemma)
+                      tuple(fields.items()), named_output=named, product_lemma=lemma)
     if result is None:
         return (first,)
     # Ellipsis is allowed only for a coordinated repetition of the same action.
@@ -169,7 +238,7 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
     ):
         return ()
     return first, Assertion(subject, 'produces', product, 'reported',
-                            (('value', result), ('period', period)), product_lemma=obj.lemma)
+                            (('value', result), ('period', period)), product_lemma=lemma)
 
 
 def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tuple[Assertion, ...]:
@@ -211,6 +280,10 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
     if forecast:
         prefix = _FORECAST.sub('', prefix + ' ').strip()
     between = text[group.start + len(subject):root.start].strip()
+    tax = _TAX_METRIC.match(text, group.start)
+    if tax and tax.end() <= root.start and text[tax.end()] == ' ':
+        subject = tax[0]
+        between = text[tax.end():root.start].strip()
     negative = between == 'не' or between.endswith(' не')
     if negative:
         between = between[:-2].strip()
@@ -258,9 +331,12 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
         comparison = Assertion(subject, 'metric_comparison', subject, 'reported',
                                tuple(fields.items()))
         return (comparison,)
-    if not (amount := _amount(tail)):
+    bound, tail = split_bound(tail)
+    if (bound and negative) or not (amount := _amount(tail)):
         return ()
     fields = dict(value=amount[0], unit=amount[1], period=period)
+    if bound:
+        fields['bound'] = bound
     if negative:
         fields['negated'] = 'true'
     return (Assertion(subject, 'metric_observation', subject,

@@ -15,6 +15,7 @@ from typing import Literal
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .extraction.conflicts import _amount, _day, period_key
+from .extraction.quantities import bound_kind, disjoint_bounds, product_count
 from .extraction.report_relations import _HEADING, _PENDING
 from .knowledge_graph import (
     KnowledgeGraph,
@@ -75,6 +76,7 @@ class _Assertion:
     values: tuple
     negative: bool
     disputed: bool
+    bound: str
 
 
 def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Assertion:
@@ -84,7 +86,13 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
 
     relation = (endpoint(edge.subject), edge.relation, endpoint(edge.target), edge.verb)
     fields = dict(edge.qualifiers)
+    bound = bound_kind(fields)
+    fields.pop('bound', None)
+    values = {}
     if edge.product_lemma:
+        values['value'] = product_count(fields, edge.relation)
+        fields.pop('value')
+        fields.pop('scale', None)
         # A standalone slide can describe the same series with a production verb.
         if edge.is_output:
             fields.pop('unit', None)
@@ -94,7 +102,6 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
             fields['unit'] = edge.product_lemma
     status = 'reported' if edge.status == 'denied' else edge.status
     negative = fields.pop('negated', '') == 'true' or edge.status == 'denied'
-    values = {}
     if edge.table_column is not None:
         fields.pop('table')
         fields.pop('row')
@@ -124,7 +131,7 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
                 values[name] = raw
     context = (status, tuple(sorted(fields.items())))
     return _Assertion(relation, context, tuple(sorted(values.items())), negative,
-                      bool(edge.conflict))
+                      bool(edge.conflict), bound)
 
 
 def _expired(until):
@@ -184,12 +191,17 @@ class _Index:
         for source, _ in matches:
             if source.disputed:
                 return 'INSUFFICIENT_EVIDENCE', 'source_conflict', evidence
-            if source.values == claim.values:
+            if source.values == claim.values and source.bound == claim.bound:
                 outcomes.add('polarity' if source.negative != claim.negative else 'match')
             elif not source.negative and not claim.negative:
+                if source.bound != 'exact' or claim.bound != 'exact':
+                    pair = [(item.bound, dict(item.values)['value']) for item in (source, claim)]
+                    if not disjoint_bounds(pair):
+                        continue
                 outcomes.add('value')
         if not outcomes:
-            return 'INSUFFICIENT_EVIDENCE', 'other_negative', evidence
+            bounded = claim.bound != 'exact' or any(s.bound != 'exact' for s, _ in matches)
+            return 'INSUFFICIENT_EVIDENCE', 'bound' if bounded else 'other_negative', evidence
         if len(outcomes) > 1:
             return 'INSUFFICIENT_EVIDENCE', 'source_conflict', evidence
         reason, = outcomes

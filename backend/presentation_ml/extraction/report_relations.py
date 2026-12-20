@@ -8,7 +8,8 @@ from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .concepts import noun_groups
 from .linguistic import analyze_source
-from .relations import _DOWN, _UP, Assertion, _amount, _change, _decimal
+from .quantities import split_bound
+from .relations import _DOWN, _TAX_METRIC, _UP, Assertion, _amount, _change, _decimal
 
 # Unlike the syntax-based extractor, these closed grammars must account for
 # every word. A metric is a nominal phrase with an explicit measurement head.
@@ -66,6 +67,8 @@ _CLAUSE = re.compile(
 
 
 def _metric(name: str) -> bool:
+    if _TAX_METRIC.fullmatch(name):
+        return True
     # Preserve the measured population and denominator as part of the name.
     core = re.sub(r' (?:в (?:будний|рабочий|выходной) день|по [а-яё-]+(?: [а-яё-]+)?)$',
                   '', name)
@@ -180,6 +183,9 @@ def _extract(text: str, heading: str | None) -> tuple[Assertion, ...]:
     if condition := re.fullmatch(r'(.+?) (при (?:постоянной )?нагрузке \d+(?:[.,]\d+)? [кМ]?Вт)',
                                  tail):
         tail, fields['condition'] = condition.groups()
+    bound, tail = split_bound(tail)
+    if bound:
+        fields['bound'] = bound
     if amount := _value(tail):
         return (_observation(name, amount, **fields),)
     return ()

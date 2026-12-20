@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
-from .quantities import extract_quantities
+from .quantities import bound_kind, disjoint_bounds, extract_quantities, product_count
 
 _MONTHS = ('января февраля марта апреля мая июня июля августа сентября октября ноября декабря'
            .split())
@@ -131,11 +131,14 @@ def annotate(edges):
             if not re.search(r'\b\d{4}\b', fields.get('period', '')) or 'value' not in fields:
                 continue
             if edge.relation == 'produces' or edge.product_lemma:
-                unit, value = 'count', Decimal(fields['value'])
+                unit, value = 'count', product_count(fields, edge.relation)
+                fields.pop('scale', None)
             elif 'unit' in fields and (amount := _amount(fields)):
                 unit, value = amount
             else:
                 continue
+            value = (bound_kind(fields), value)
+            fields.pop('bound', None)
             fields.pop('value')
             fields.pop('unit', None)
             kind = 'value'
@@ -149,14 +152,16 @@ def annotate(edges):
 
     result = list(edges)
     serial = 0
-    for members in groups.values():
+    for base, members in groups.items():
         positive = {v for _, _, v, neg in members if not neg}
         denied = {v for _, _, v, neg in members if neg}
         disagreement = positive & denied
-        if len(positive) <= 1 and not disagreement:
+        incompatible = (disjoint_bounds(positive) if base[1] in {'produces', 'metric_observation'}
+                        else len(positive) > 1)
+        if not incompatible and not disagreement:
             continue
         serial += 1
-        tag = Conflict(f'conflict-{serial}', members[0][1] if len(positive) > 1 else 'polarity')
+        tag = Conflict(f'conflict-{serial}', members[0][1] if incompatible else 'polarity')
         for i, _, value, neg in members:
             if not neg or value in disagreement:
                 result[i] = replace(edges[i], conflict=tag)

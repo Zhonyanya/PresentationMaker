@@ -61,6 +61,44 @@ _QUALIFIERS = {
     'approx': r'примерно|около|приблизительно|≈|~',
 }
 _PREFIX = '|'.join(f'(?P<{k}>{v})' for k, v in _QUALIFIERS.items())
+_BOUND = re.compile(rf'(?:{_PREFIX})(?= \d)', re.I)
+COUNT_SCALES = {
+    'тысяча': 3, 'тысячи': 3, 'тысяч': 3, 'тыс': 3, 'тыс.': 3,
+    'миллион': 6, 'миллиона': 6, 'миллионов': 6, 'млн': 6, 'млн.': 6,
+    'миллиард': 9, 'миллиарда': 9, 'миллиардов': 9, 'млрд': 9, 'млрд.': 9,
+}
+
+
+def split_bound(text: str) -> tuple[str, str]:
+    match = _BOUND.match(text)
+    if not match:
+        return '', text
+    return match[0], text[match.end() + 1:]
+
+
+def bound_kind(fields: dict[str, str]) -> str:
+    if 'bound' not in fields:
+        return 'exact'
+    return _BOUND.match(fields['bound'] + ' 0').lastgroup
+
+
+def product_count(fields: dict[str, str], relation: str) -> Decimal:
+    # In a projected metric the unit holds the product, so scale is separate.
+    scale = fields.get('unit' if relation == 'produces' else 'scale')
+    return _decimal(fields['value'], COUNT_SCALES[scale] if scale else 0)
+
+
+def disjoint_bounds(measures) -> bool:
+    """Intersect one-sided bounds and points. No invented tolerance for 'about'."""
+    low, high = (Decimal('-Infinity'), 0), (Decimal('Infinity'), 0)
+    for kind, number in measures:
+        if kind in {'gt', 'ge', 'exact'}:
+            low = max(low, (number, int(kind == 'gt')))
+        if kind in {'lt', 'le', 'exact'}:
+            high = min(high, (number, -int(kind == 'lt')))
+    return low > high
+
+
 _UNIT = '|'.join(f'(?P<{k}>{v})' for k, (v, _) in _UNITS.items())
 # Cap grouped digits to prevent quadratic retries on a column of OCR numbers.
 _SIGN = rf'(?:[+−-]{_SPACE}*|(?i:минус|плюс){_SPACE}+)?'
