@@ -1,0 +1,404 @@
+{
+  "before": "d655f30",
+  "candidate": "935d7ff",
+  "evaluator": "7b7dad5",
+  "slides": 6,
+  "profile": "v4",
+  "review": {
+    "shuffle": 180618,
+    "second_reviewer": false,
+    "human_review": false,
+    "blinded": true,
+    "model_calls": 0,
+    "assessor": "single_assistant",
+    "items": 16
+  },
+  "pilot": {
+    "sha256": "ad759d153c2e23c466cf6c17124c658904a9a8833628001b8219894f0b5e809e",
+    "documents": 10,
+    "text_blocks": 1554,
+    "headings": 0,
+    "eligible": 0,
+    "v1": {
+      "counts": {
+        "documents": 10,
+        "blocks": 1571,
+        "characters": 153958,
+        "mentions": 781,
+        "entity_hints": 118,
+        "edges": 1,
+        "facts": 1,
+        "with_facts": 1,
+        "addressed": 1,
+        "with_hits": 1,
+        "targets": 20,
+        "controls_supported": 1,
+        "false_alarms": 4,
+        "changes_detected": 5,
+        "changes_supported": 0,
+        "pairs_resolved": 1,
+        "correct_diagnoses": 1,
+        "unverified_controls": 5,
+        "unverified_changes": 5,
+        "visible": 20,
+        "together": 18,
+        "allowed": 17,
+        "numeric_candidate": 11,
+        "dated_candidate": 6,
+        "isolated_hits": 1,
+        "graph_hits": 1,
+        "packet_hits": 1
+      },
+      "audit": {
+        "status": "complete",
+        "reviewed": 1,
+        "facts": 1,
+        "supported": 1,
+        "precision": 1.0,
+        "confirmed_targets": 1,
+        "confirmed_documents": 1
+      },
+      "diagnostics": {
+        "no_trigger": 7,
+        "unmatched_arguments": 3,
+        "no_period": 4,
+        "invalid_tree": 2
+      },
+      "requests": {
+        "identical": {
+          "text/rules": 4,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 9
+        },
+        "changed": 1,
+        "added": 1,
+        "correct": 1,
+        "only_correct_documents": 1
+      },
+      "warm_ms": {
+        "total": 7303,
+        "median": 293,
+        "maximum": 3700
+      }
+    },
+    "v11": {
+      "counts": {
+        "documents": 10,
+        "blocks": 1571,
+        "characters": 153958,
+        "mentions": 781,
+        "entity_hints": 118,
+        "edges": 5,
+        "facts": 5,
+        "with_facts": 4,
+        "addressed": 5,
+        "with_hits": 4,
+        "targets": 20,
+        "controls_supported": 3,
+        "false_alarms": 4,
+        "changes_detected": 7,
+        "changes_supported": 0,
+        "pairs_resolved": 3,
+        "correct_diagnoses": 3,
+        "unverified_controls": 3,
+        "unverified_changes": 3,
+        "visible": 20,
+        "together": 18,
+        "allowed": 17,
+        "numeric_candidate": 11,
+        "dated_candidate": 6,
+        "isolated_hits": 4,
+        "graph_hits": 4,
+        "packet_hits": 4
+      },
+      "audit": {
+        "status": "complete",
+        "reviewed": 5,
+        "facts": 5,
+        "supported": 5,
+        "precision": 1.0,
+        "confirmed_targets": 4,
+        "confirmed_documents": 4
+      },
+      "diagnostics": {
+        "no_trigger": 7,
+        "unmatched_arguments": 3,
+        "no_period": 4,
+        "invalid_tree": 2
+      },
+      "requests": {
+        "identical": {
+          "text/rules": 4,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 6
+        },
+        "changed": 4,
+        "added": 5,
+        "correct": 5,
+        "only_correct_documents": 4
+      },
+      "warm_ms": {
+        "total": 7795,
+        "median": 420,
+        "maximum": 2686
+      }
+    }
+  },
+  "fresh": {
+    "sha256": "8f4f29844434df721dad73f1f90f64bfa857b2433264ed248f6b33d816ec1365",
+    "documents": 12,
+    "text_blocks": 1201,
+    "headings": 0,
+    "eligible": 0,
+    "manifest": [
+      {
+        "id": "i1",
+        "url": "https://www.interfax.ru/business/1051080",
+        "sha256": "482aaff0dc4c109dcbdad84ab7902c23417313e908fa0cb0fc2eb535d7f3db96",
+        "format": "html",
+        "publisher": "Interfax"
+      },
+      {
+        "id": "i2",
+        "url": "https://www.interfax.ru/business/1011368",
+        "sha256": "502515a116b28f2d5ec5604157873ce10e8d4d92d0e964a23ff3f24f2484bff3",
+        "format": "html",
+        "publisher": "Interfax"
+      },
+      {
+        "id": "i3",
+        "url": "https://www.interfax.ru/business/947172",
+        "sha256": "9aef053d7b1afb5771be72bf4e691adcb68efd39872e2b8accfb799a0f652966",
+        "format": "html",
+        "publisher": "Interfax"
+      },
+      {
+        "id": "t1",
+        "url": "https://www.interfax.ru/business/1003184",
+        "sha256": "974a351be1efcc7affcfc8ef70155ea98a6c3830302f82f3a7cf982d3bf57646",
+        "format": "html",
+        "publisher": "Interfax"
+      },
+      {
+        "id": "t2",
+        "url": "https://www.interfax.ru/business/1002033",
+        "sha256": "9074a4bf4d3eb3072f4f6010682ca3d7188a9d42b77eeafe30e3072b47dca779",
+        "format": "html",
+        "publisher": "Interfax"
+      },
+      {
+        "id": "t3",
+        "url": "https://www.interfax.ru/business/1002811",
+        "sha256": "e9dc92d9c2b50f72d926d4b0dfceb91e1ba6717f5bf954fbe127707b445f4a5f",
+        "format": "html",
+        "publisher": "Interfax"
+      },
+      {
+        "id": "h1",
+        "url": "https://www.who.int/ru/news/item/04-12-2025-new-tools-saved-a-million-lives-from-malaria-last-year-but-progress-under-threat-as-drug-resistance-rises",
+        "sha256": "2447974424048a20664feeecd6ba0a1accc78bce2a9307790999b2182910829d",
+        "format": "html",
+        "publisher": "WHO"
+      },
+      {
+        "id": "h2",
+        "url": "https://www.who.int/ru/news/item/15-07-2025-global-childhood-vaccination-coverage-holds-steady-yet-over-14-million-infants-remain-unvaccinated-who-unicef",
+        "sha256": "92629465377a407f99c6870478f2ed399552eba4b07c2edc950a75e7c0ff6b66",
+        "format": "html",
+        "publisher": "WHO"
+      },
+      {
+        "id": "h3",
+        "url": "https://www.who.int/ru/news/item/12-09-2025-cholera-kills-more-people-for-second-consecutive-year-while-prevention-and-treatment-available",
+        "sha256": "0c84c464dfe7c0ec21820ca5d2f5c09e83ea3a5a8e590002a2b7d53b3e095898",
+        "format": "html",
+        "publisher": "WHO"
+      },
+      {
+        "id": "f1",
+        "url": "https://www.cbr.ru/press/event/?id=23578",
+        "sha256": "99cfb5172274068cf3fa9dfebbb75edb632c305d53e38b538792fa5aac4486c6",
+        "format": "html",
+        "publisher": "CBR"
+      },
+      {
+        "id": "f2",
+        "url": "https://www.cbr.ru/Collection/Collection/File/55214/review_insure_24Q4.pdf",
+        "sha256": "2e921f42997e443cdf408f96b45fdc8953633bfbb9160a6dc97411b042ea7dd4",
+        "format": "pdf",
+        "publisher": "CBR"
+      },
+      {
+        "id": "f3",
+        "url": "https://www.cbr.ru/Collection/Collection/File/55839/review_npf_24Q4.pdf",
+        "sha256": "5923de4d2e29bb1e2055cb3b3998a34a3e11728965d0578e0a3137bd5ee6bf4e",
+        "format": "pdf",
+        "publisher": "CBR"
+      }
+    ],
+    "v1": {
+      "counts": {
+        "documents": 12,
+        "blocks": 1220,
+        "characters": 111533,
+        "mentions": 468,
+        "entity_hints": 105,
+        "edges": 0,
+        "facts": 0,
+        "with_facts": 0,
+        "addressed": 0,
+        "with_hits": 0,
+        "targets": 36,
+        "controls_supported": 0,
+        "false_alarms": 1,
+        "changes_detected": 1,
+        "changes_supported": 0,
+        "pairs_resolved": 0,
+        "correct_diagnoses": 0,
+        "unverified_controls": 11,
+        "unverified_changes": 11,
+        "visible": 36,
+        "together": 36,
+        "allowed": 31,
+        "numeric_candidate": 20,
+        "dated_candidate": 14,
+        "isolated_hits": 0,
+        "graph_hits": 0,
+        "packet_hits": 0
+      },
+      "audit": {
+        "status": "empty",
+        "reviewed": 0,
+        "facts": 0,
+        "supported": 0,
+        "precision": null,
+        "confirmed_targets": 0,
+        "confirmed_documents": 0
+      },
+      "diagnostics": {
+        "invalid_tree": 6,
+        "unmatched_arguments": 2,
+        "no_period": 6,
+        "no_trigger": 9
+      },
+      "requests": {
+        "identical": {
+          "text/rules": 10,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 12
+        },
+        "changed": 0,
+        "added": 0,
+        "correct": 0,
+        "only_correct_documents": 0
+      },
+      "warm_ms": {
+        "total": 5381,
+        "median": 175,
+        "maximum": 2326
+      }
+    },
+    "v11": {
+      "counts": {
+        "documents": 12,
+        "blocks": 1220,
+        "characters": 111533,
+        "mentions": 468,
+        "entity_hints": 105,
+        "edges": 2,
+        "facts": 2,
+        "with_facts": 1,
+        "addressed": 2,
+        "with_hits": 0,
+        "targets": 36,
+        "controls_supported": 0,
+        "false_alarms": 1,
+        "changes_detected": 1,
+        "changes_supported": 0,
+        "pairs_resolved": 0,
+        "correct_diagnoses": 0,
+        "unverified_controls": 11,
+        "unverified_changes": 11,
+        "visible": 36,
+        "together": 36,
+        "allowed": 31,
+        "numeric_candidate": 20,
+        "dated_candidate": 14,
+        "isolated_hits": 0,
+        "graph_hits": 0,
+        "packet_hits": 0
+      },
+      "audit": {
+        "status": "complete",
+        "reviewed": 2,
+        "facts": 2,
+        "supported": 2,
+        "precision": 1.0,
+        "confirmed_targets": 0,
+        "confirmed_documents": 0
+      },
+      "diagnostics": {
+        "invalid_tree": 6,
+        "unmatched_arguments": 2,
+        "no_period": 6,
+        "no_trigger": 9
+      },
+      "requests": {
+        "identical": {
+          "text/rules": 10,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 11
+        },
+        "changed": 1,
+        "added": 2,
+        "correct": 2,
+        "only_correct_documents": 1
+      },
+      "warm_ms": {
+        "total": 12250,
+        "median": 469,
+        "maximum": 5647
+      }
+    },
+    "sectors": {
+      "i": "industry",
+      "t": "transport",
+      "h": "health",
+      "f": "finance"
+    },
+    "pdf": 2,
+    "pdf_pages": 32,
+    "max_shingle_containment": 0.016313
+  },
+  "reserve_sha256": "7fa75bd98f39902addb9ed62be269b52dc442be21fa0d2015b695698dc47ceb6",
+  "decision": {
+    "release": false,
+    "reason_codes": [
+      "pilot_thresholds",
+      "no_new_target_gain"
+    ],
+    "frozen_as_regression": true
+  },
+  "checks": {
+    "targeted": 40,
+    "focused": 917,
+    "focused_skipped": 2,
+    "passed": 1236,
+    "skipped": 131,
+    "failed": 16,
+    "errors": 4,
+    "new_failure_ids": 0
+  }
+}
