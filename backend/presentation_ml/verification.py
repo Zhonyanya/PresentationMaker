@@ -16,7 +16,7 @@ from typing import Literal
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .extraction.conflicts import _amount, _day, period_key
-from .extraction.context import period_anchors
+from .extraction.context import allows_period, period_anchors
 from .extraction.quantities import bound_kind, disjoint_bounds, product_count
 from .extraction.report_relations import _HEADING, _PENDING
 from .knowledge_graph import (
@@ -26,7 +26,7 @@ from .knowledge_graph import (
     _sentences,
     build_knowledge_graph,
 )
-from .source_document import prepare_evidence
+from .source_document import prepare_evidence, source_digest
 
 type Verdict = Literal['SUPPORTED', 'CONTRADICTED', 'INSUFFICIENT_EVIDENCE', 'UNVERIFIED']
 
@@ -83,7 +83,7 @@ class _Assertion:
     bound: str
 
 
-def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Assertion:
+def _assertion(graph: KnowledgeGraph, edge: RelationEdge) -> _Assertion:
     def endpoint(index):
         node = graph.nodes[index]
         return node.kind, _key(node.name)
@@ -117,10 +117,6 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
         month, day, year = _day(fields.pop('value'))
         fields['event_year'] = str(year or '')
         values['value'] = (month, day)
-    if (edge.relation.startswith('metric_') or edge.is_output) and heading and not any(
-        'period' in key for key in fields
-    ):
-        fields['period'] = heading
     if isinstance(fields.get('period'), str):
         fields['period'] = period_key(fields['period'])
     unit = fields.get('unit')
@@ -273,7 +269,7 @@ def _fields(slide) -> Iterator[tuple[str, str]]:
 def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeGraph | None = None,
                     slide_ids=None, until: float | None = None) -> tuple[Check, ...]:
     """Offsets are Python character indices within the indicated final field and source block."""
-    if graph is None and not _expired(until):
+    if not _expired(until) and (graph is None or graph.source_digest != source_digest(source)):
         graph, _ = prepare_evidence(source, limit=None)
     index = _Index(source, graph, until) if not _expired(until) else None
     checks = []
@@ -290,15 +286,19 @@ def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeG
             title = slide.get('title', '')
             if field.startswith(('left[', 'right[')):
                 title = slide.get(field.split('[')[0] + 'Title') or title
-            heading = _HEADING.fullmatch(title.strip()) if field != 'title' else None
-            period = heading[1] if heading else None
+            heading = None
+            if field != 'title' and _HEADING.fullmatch(title.strip()):
+                heading = title.strip()
             uncertain = field != 'title' and (pending or bool(_PENDING.match(title.strip())))
             if field == 'body' and not uncertain and (table := index.table(title, text)):
                 checks.append(Check(sid, field, 0, len(text), 0, *table))
                 continue
             for line in re.finditer(r'[^\r\n]+', text):
-                if label := _HEADING.fullmatch(line[0].strip()):
-                    period = label[1]
+                content = line[0].strip()
+                if _HEADING.fullmatch(content):
+                    heading = content
+                elif heading and (not allows_period(content) or not re.search(r'\d', content)):
+                    heading = None
                 if _PENDING.match(line[0].strip()) and not re.search(r'[.!?]$', line[0].strip()):
                     uncertain = True
                 for offset, sentence in _sentences(ReportText(None, line[0])):
@@ -310,12 +310,15 @@ def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeG
                     if _expired(until):
                         checks.append(Check(*where, 0, 'UNVERIFIED', 'budget'))
                         continue
-                    key = (sentence, period)
+                    key = (sentence, heading)
                     if key not in cache:
                         claims = ()
                         if len(sentence) <= 800:
-                            parsed = build_knowledge_graph([ReportText(None, sentence, 'claim')])
-                            claims = tuple(index.resolve(_assertion(parsed, e, period))
+                            parts = [ReportText(None, sentence, 'claim')]
+                            if heading and heading != sentence:
+                                parts.insert(0, ReportText(None, heading, 'heading'))
+                            parsed = build_knowledge_graph(parts)
+                            claims = tuple(index.resolve(_assertion(parsed, e))
                                            for e in parsed.edges)
                             if any(e.partial_sentence for e in parsed.edges):
                                 # A matching fragment cannot confirm the rest of the slide sentence.

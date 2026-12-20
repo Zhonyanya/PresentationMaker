@@ -120,6 +120,8 @@ def test_ambiguous_or_quoted_heading(heading):
     '«Пример». ', '“Пример”. ', '"Пример". ', 'Новый раздел\n', 'В 2023 году был другой итог. ',
     'В прошлом году результаты улучшились. ', 'Результаты за 2023. ',
     'В июне прибыль выросла. ', 'За первый квартал прибыль выросла. ',
+    'Итоги за I квартал. ', 'Данные прошлого года. ', 'Июль. ', 'Отчёт за май. ',
+    'Отчётность на 31.12.2023. ', 'Показатели за 9 месяцев. ',
 ])
 def test_boundary_inside_next_block(lead):
     src = text_blocks(HEAD + '\n\n' + lead + FACT)
@@ -217,3 +219,39 @@ def test_correct_year_does_not_hide_changed_value():
     result = check(source, DATED.replace('8', '9'))
     assert result.verdict == 'CONTRADICTED'
     assert [a.block_id for a in result.evidence] == ['text-2', 'text-1']
+
+
+def test_soft_wrap_inside_a_fact_preserves_both_original_slices():
+    body = 'Выручка составила 8\nмлн рублей.'
+    doc = text_blocks(HEAD + '\n\n' + body)
+    item, = build_source_payload(doc)['source_facts']
+    assert item['period_source']['quote'] == HEAD
+    assert item['quote'] == body
+    assert check(doc).verdict == 'SUPPORTED'
+
+
+@pytest.mark.parametrize('extra', [
+    ' Выручка составила 9 млн рублей.',
+    '\n\nВ 2024 году выручка составила 9 млн рублей.',
+])
+def test_cached_graph_must_see_new_conflicts(extra):
+    text = HEAD + '\n\n' + FACT
+    graph, _ = prepare_evidence(text_blocks(text), limit=12)
+    result = check(text_blocks(text + extra), graph=graph)
+    assert (result.verdict, result.reason) == ('INSUFFICIENT_EVIDENCE', 'source_conflict')
+
+
+@pytest.mark.parametrize('heading', [
+    'Доходы за 2023 год', 'Итоги за I квартал', 'Новый раздел', 'Май', '«Цитата».',
+])
+def test_slide_title_cannot_cross_another_heading_or_quotation(heading):
+    src = text_blocks(HEAD + '\n\n' + CASES[3][1])
+    slide = {'id': 's', 'title': HEAD, 'body': heading + '\n' + CASES[3][1]}
+    assert verify_document(src, {'slides': [slide]})[-1].verdict != 'SUPPORTED'
+
+
+def test_named_producer_under_slide_heading():
+    body = CASES[-1][1]
+    source = text_blocks(HEAD + '\n\n' + body)
+    slide = {'id': 's', 'title': HEAD, 'body': body}
+    assert verify_document(source, {'slides': [slide]})[-1].verdict == 'SUPPORTED'

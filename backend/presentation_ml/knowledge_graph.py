@@ -180,6 +180,7 @@ class KnowledgeGraph:
     nodes: tuple[EntityNode, ...]
     edges: tuple[RelationEdge, ...]
     mentions: tuple[EntityMention, ...] = ()
+    source_digest: bytes | None = None
 
     @property
     def conflicts(self) -> tuple[Conflict, ...]:
@@ -667,6 +668,8 @@ def build_knowledge_graph(
                 paragraph=paragraph,
             ))
         if edge := _metric_relation(body, None, period, page, quote, node):
+            if source.block_id in periods:
+                edge = replace(edge, quote=sentence, span=(start, start + len(sentence)))
             edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities),
                                  paragraph=paragraph))
             continue

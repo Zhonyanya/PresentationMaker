@@ -1,8 +1,9 @@
 """Format-independent source blocks for offline preparation of slide evidence."""
 
+import hashlib
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import islice, zip_longest
 
 from app.presentations.source_blocks import (
@@ -246,6 +247,11 @@ def review_sections(source: SourceDocument) -> dict[str, list[str]]:
     return excerpts
 
 
+def source_digest(source: SourceDocument) -> bytes:
+    """Include block order, IDs, table cells and pages when reusing an evidence graph."""
+    return hashlib.sha256(SOURCE_ADAPTER.dump_json(source)).digest()
+
+
 def prepare_evidence(
     source: SourceDocument, *, limit: int | None, relations: frozenset[str] | None = None,
     topic: str | None = None,
@@ -264,6 +270,7 @@ def prepare_evidence(
             ReportTable(block.page, block.id, block.rows) for block in tables if block.comparable
         ),
     )
+    graph = replace(graph, source_digest=source_digest(source))
     candidates = []
     names = {node.id: node.name for node in graph.nodes}
     for edge in graph.select_edges(limit=max(1, len(graph.edges)), relations=relations):
