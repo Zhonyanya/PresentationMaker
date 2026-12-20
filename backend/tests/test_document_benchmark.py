@@ -80,6 +80,25 @@ def test_no_facts_and_rejected_target_never_get_credit():
     assert audit['precision'] is None
 
 
+@pytest.mark.parametrize('space', [' ', '\u00a0', '\u202f'])
+def test_review_does_not_count_part_of_a_grouped_number(space):
+    from tools.document_benchmark import _audit, _review_index
+
+    case = sample()
+    target, = case['targets']
+    case['targets'].append(dict(target, key='whole', terms=['выручк', '8 000', 'млн']))
+    fact = dict(id='fact-1', subject='Выручка', target='Выручка', status='reported',
+                relation='metric_observation',
+                qualifiers=dict(value=f'8{space}000', unit='млн рублей'))
+    assert not matches(target, fact)
+    assert not matches(dict(target, terms=['000']), fact)
+    index = {}
+    _review_index(case, [fact], index)
+    digest, _ = index['demo', 'fact-1']
+    label = dict(document_id='demo', fact_id='fact-1', supported=True, digest=digest)
+    assert _audit(index, [label])['confirmed_targets'] == 1
+
+
 def test_reason_codes():
     from tools.document_benchmark import diagnose_sentence
 

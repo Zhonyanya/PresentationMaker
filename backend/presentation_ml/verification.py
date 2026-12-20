@@ -119,6 +119,10 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge) -> _Assertion:
         values['value'] = (month, day)
     if isinstance(fields.get('period'), str):
         fields['period'] = period_key(fields['period'])
+    # Opposite deltas are competing values, even when no year was available
+    # to form a dated conflict group in the document graph.
+    if edge.relation == 'metric_change' and 'delta' in fields and 'direction' in fields:
+        values['direction'] = fields.pop('direction')
     unit = fields.get('unit')
     for name in ('value', 'before', 'after', 'first_value', 'second_value', 'delta'):
         if name in fields:

@@ -28,6 +28,9 @@ def allows_period(text: str) -> bool:
     if len({s.casefold() for s in owners}) > 1:
         return False
     rest = _TITLE.sub('', _OWNER.sub('', text))
+    if re.search(r'^\s*(?:(?:19|20)\d{2}\s*[:.]?\s*$|(?:раздел|глава|часть)\s+\d+'
+                 r'|\d+(?:\.\d+)*[.)]\s+)', rest, re.I | re.M):
+        return False
     if (re.search(r"""[«»"“”„‘’‹›']|(?:^|\s)>""", rest)
             or _LOCAL_TIME.search(' '.join(rest.split()))):
         return False

@@ -38,6 +38,26 @@ def test_acceptance_requires_uncontested_evidence(source):
     assert result.verdict == 'INSUFFICIENT_EVIDENCE'
 
 
+@pytest.mark.parametrize('separator', ['2023', '2. Производство', 'Раздел 2'])
+def test_undated_claim_cannot_cross_slide_section(separator):
+    head = 'Итоги за 2024 год'
+    body = 'Завод выпустил 10 станков.'
+    source = text_blocks(head + '\n\n' + body)
+    slide = {'id': 's', 'title': head, 'body': separator + '\n' + body}
+    assert verify_document(source, {'slides': [slide]})[-1].verdict != 'SUPPORTED'
+
+
+def test_opposite_undated_deltas_are_ambiguous():
+    up = 'Выручка выросла на 5%.'
+    down = 'Выручка снизилась на 5%.'
+    for claim in (up, down):
+        result, = check(up + '\n\n' + down, claim)
+        assert (result.verdict, result.reason) == ('INSUFFICIENT_EVIDENCE', 'source_conflict')
+        assert len(result.evidence) == 2
+    result, = check(up + '\n\nВ 2024 году выручка снизилась на 5%.', up)
+    assert result.verdict == 'SUPPORTED'
+
+
 def test_frozen_pairs():
     path = Path(__file__).parent / 'fixtures' / 'holdout' / 'verification-v1.json'
     assert hashlib.sha256(path.read_text(encoding='utf8').encode()).hexdigest() == (

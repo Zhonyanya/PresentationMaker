@@ -60,7 +60,11 @@ def _contains(text, term):
     term = _norm(term)
     if term[0].isdigit():
         # A marker of 8 must not match 18 or 8.5. Allow sentence-final punctuation.
-        return bool(re.search(r'(?<!\d)(?<!\d[.,])' + re.escape(term) + r'(?!\d|[.,]\d)', text))
+        # A normalised space can also be the thousands separator in 8 000.
+        left = r'(?<!\d )' if re.match(r'\d{3}(?!\d)', term) else ''
+        right = r'(?! \d{3}(?!\d))' if term[-1].isdigit() else ''
+        pattern = left + r'(?<!\d)(?<!\d[.,])' + re.escape(term) + r'(?!\d|[.,]\d)' + right
+        return bool(re.search(pattern, text))
     return term in text
 
 
@@ -73,9 +77,11 @@ def matches(target, fact):
     fields = fact['qualifiers']
     if (fields.get('negated') == 'true') != target.get('negated', False):
         return False
-    content = _norm(' '.join([fact['subject'], fact['target'], fact.get('verb') or '',
-                             *(v for k, v in fields.items() if k not in ('row', 'table'))]))
-    return all(_contains(content, term) for term in target['terms'])
+    parts = [_norm(v) for k, v in fields.items() if k not in ('row', 'table')]
+    content = _norm(' '.join([fact['subject'], fact['target'], fact.get('verb') or '', *parts]))
+    return all(any(_contains(part, term) for part in parts)
+               if re.fullmatch(r'\d[\d\s.,]*', term) else _contains(content, term)
+               for term in target['terms'])
 
 
 def verdict(states):
