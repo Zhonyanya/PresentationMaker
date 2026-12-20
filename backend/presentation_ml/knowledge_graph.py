@@ -8,14 +8,19 @@ from itertools import pairwise
 from typing import Literal
 from uuid import uuid4
 
+from app.presentations.source_blocks import SourceDocument, TextBlock
+
+from .extraction.clauses import Clause, split_clauses
 from .extraction.conflicts import Conflict, annotate, period_key, schedule
 from .extraction.economic import annual_bullet, observations, rate_decision, statistical_levels
 from .extraction.identity import OrganizationIndex, Reference
+from .extraction.linguistic import analyze_source
 from .extraction.qualitative import Predicate as QualitativePredicate
 from .extraction.qualitative import extract_qualitative
 from .extraction.quantities import bound_kind, product_count
-from .extraction.relations import extract_relations
+from .extraction.relations import _CANDIDATE, Assertion, extract_relations
 from .extraction.report_relations import ReportContext, report_assertions
+from .extraction.roles import extract_roles
 from .grounding import recognize_entities
 
 _SENTENCES = re.compile(
@@ -137,6 +142,8 @@ class RelationEdge:
     table_column: int | None = None
     output_group: tuple | None = None
     product_lemma: str | None = None
+    sentence_span: tuple[int, int] | None = None
+    partial_sentence: bool = False
 
     @property
     def is_output(self) -> bool:
@@ -147,7 +154,7 @@ class RelationEdge:
         if self.product_lemma:
             fields = dict(self.qualifiers)
             return (self.subject, 'produces' if self.is_output else self.relation,
-                    self.product_lemma, self.status, period_key(fields['period']),
+                    self.product_lemma, self.status, period_key(fields.get('period', '')),
                     product_count(fields, self.relation), bound_kind(fields),
                     fields.get('recipient'), fields.get('negated'))
         return (self.subject, self.relation, self.target, self.status,
@@ -419,6 +426,105 @@ def table_comparison_slide(graph: KnowledgeGraph, edge: RelationEdge) -> dict[st
     }
 
 
+def _numeric_edge(assertion: Assertion, source: ReportText, start: int, quote: str,
+                  paragraph: int, entity_count: int, node: Callable[[str, str], int],
+                  reference: Reference | None = None) -> RelationEdge:
+    edge = RelationEdge(
+        node('organization' if assertion.product_lemma else 'metric', assertion.subject),
+        assertion.relation,
+        node('product' if assertion.relation == 'produces' else 'metric', assertion.target),
+        assertion.status, source.page, quote, assertion.qualifiers,
+        block_id=source.block_id, entity_count=entity_count, span=(start, start + len(quote)),
+        reference=reference, paragraph=paragraph, product_lemma=assertion.product_lemma,
+    )
+    return replace(edge, output_group=_output_key(edge)) if assertion.named_output else edge
+
+
+def _shared_action(sentence: str, left: Clause, right: Clause,
+                   first: Assertion) -> tuple[Assertion, ...]:
+    """Resolve a missing subject only for two directly coordinated predicates."""
+    if right.connector not in {'и', 'но', 'а'} or first.status == 'forecast':
+        return ()
+    parsed = tuple(analyze_source(SourceDocument((TextBlock('sentence', sentence),))))
+    if len(parsed) != 1 or parsed[0].issue:
+        return ()
+    tokens = parsed[0].tokens
+    root = next(t for t in tokens if t.head is None)
+    subjects = [t for t in tokens if t.relation.startswith('nsubj')]
+    verbs = [t for t in tokens if t.pos == 'VERB' and t.relation == 'conj']
+    if (len(subjects) != 1 or subjects[0].head != root.id or len(verbs) != 1
+            or verbs[0].head != root.id or verbs[0].start < right.start - left.start
+            or not any(t.head == verbs[0].id and t.relation == 'cc'
+                       and t.text.lower() == right.connector for t in tokens)):
+        return ()
+    # The right verb must start its own part, apart from its own negation.
+    before = sentence[right.start-left.start:verbs[0].start].strip()
+    if before not in {'', 'не'}:
+        return ()
+    prefix = ' '.join(sentence[:root.start].split()).removesuffix(' не')
+    if not prefix.endswith(first.subject):
+        return ()
+    # This string is only a parser input. Evidence always points at the original sentence.
+    text = f'{prefix} {right.text}'
+    return extract_roles(Clause(text, 0, len(text), None))
+
+
+def _clause_edges(source: ReportText, start: int, sentence: str, paragraph: int,
+                  node: Callable[[str, str], int]) -> tuple[RelationEdge, ...]:
+    """Fallback after whole-sentence rules. Keep independent evidence and a shared budget."""
+    numeric = _CANDIDATE.search(sentence) and re.search(r'\d', sentence)
+    program = re.search(r'\b(?:участву|направлен|нацелен)', sentence, re.I)
+    if not (numeric or program) or re.search(r'\b(?:или|либо|якобы|возможно)\b', sentence, re.I):
+        return ()
+    parts = split_clauses(sentence, start=start)
+    if not parts or (len(parts) == 1 and not numeric):
+        return ()
+    result = []
+    first = ()
+    partial = False
+    full = start, start + len(sentence)
+    for i, part in enumerate(parts):
+        text = ' '.join(part.text.split())
+        entities = recognize_entities(part.text)
+        names = tuple(' '.join(s.split()) for k, s in entities if k == 'organization')
+        assertions = extract_roles(part) if _CANDIDATE.search(text) else ()
+        if not assertions and names and len(parts) > 1:
+            # The existing dated rule also validates quoted organization names.
+            assertions = extract_relations(text, organizations=names)
+        if not i:
+            first = assertions
+        evidence = part
+        if not assertions and i == 1 and len(parts) == 2 and len(first) == 1:
+            assertions = _shared_action(sentence, parts[0], part, first[0])
+            if assertions:
+                evidence = Clause(sentence, start, full[1], None)
+        if assertions:
+            for assertion in assertions:
+                if (assertion.relation == 'metric_observation' and not assertion.product_lemma
+                        and 'negated' in dict(assertion.qualifiers)
+                        and 'period' not in dict(assertion.qualifiers)):
+                    return ()
+                result.append(_numeric_edge(assertion, source, evidence.start, evidence.text,
+                                            paragraph, len(entities), node))
+            continue
+        if len(parts) > 1 and program:
+            period, body = _strip_period(text)
+            link = extract_qualitative(body, names, participation=True)
+            if link and link.relation in {'participates_in', 'aims_at'}:
+                fields = link.qualifiers + ((('period', period),) if period else ())
+                result.append(RelationEdge(
+                    node(*link.source), link.relation, node(*link.target), link.status, source.page,
+                    part.text, fields, block_id=source.block_id, entity_count=len(entities),
+                    span=(part.start, part.stop), verb=link.verb, paragraph=paragraph,
+                ))
+                continue
+        # A contrast may reverse or qualify the first action. Never keep half of it.
+        if any(c.connector == 'но' for c in parts):
+            return ()
+        partial = True
+    return tuple(replace(e, sentence_span=full, partial_sentence=partial) for e in result)
+
+
 def build_knowledge_graph(
     pages: Iterable[ReportText | tuple[int | None, str]], *, tables: Iterable[ReportTable] = (),
 ) -> KnowledgeGraph:
@@ -447,8 +553,8 @@ def build_knowledge_graph(
         return nodes[key].id
 
     context = ReportContext()
-    declared_outputs = set()
     for source, paragraph, start, sentence, quote, entities in sources:
+        previous = len(edges)
         allowed = context.allows(sentence)
         page = source.page
         period, body = _strip_period(quote)
@@ -460,7 +566,9 @@ def build_knowledge_graph(
             mentions.append(EntityMention(kind, name, page, source.block_id))
         for program in _PROGRAM.finditer(quote):
             node('program', program[1])
-        if allowed and '\n' in sentence:
+        if not allowed:
+            continue
+        if '\n' in sentence:
             for name, fields, end in annual_bullet(sentence):
                 metric = node('metric', name)
                 edges.append(RelationEdge(
@@ -469,19 +577,18 @@ def build_knowledge_graph(
                     span=(start, start + end), entity_count=len(entities),
                 ))
         if len(quote) > 800:
-            if allowed and '\n' in sentence:
+            if '\n' in sentence:
                 _append_report_edges(edges, node, source, start, sentence, paragraph)
             continue
         if quote.endswith('?'):
             continue
-        if allowed and (program_edge := _fronted_program(body, entities, period, page,
-                                                        sentence, node)):
+        if program_edge := _fronted_program(body, entities, period, page, sentence, node):
             edges.append(replace(
                 program_edge, block_id=source.block_id, entity_count=len(entities),
                 span=(start, start + len(sentence)), paragraph=paragraph,
             ))
             continue
-        fronted = _REFERENCE_FIRST.fullmatch(quote) if allowed else None
+        fronted = _REFERENCE_FIRST.fullmatch(quote)
         if fronted and re.search(r'\b(?:не|если|либо|или|но|возможно|якобы)\b',
                                   fronted['topic'], re.I):
             continue
@@ -500,32 +607,31 @@ def build_knowledge_graph(
                     entity_count=len(entities), paragraph=paragraph,
                 ))
             continue
-        if allowed:
-            if levels := tuple(statistical_levels(quote)):
-                for name, fields in levels:
-                    metric = node('metric', name)
-                    edges.append(RelationEdge(
-                        metric, 'metric_observation', metric, 'reported', page, sentence,
-                        tuple(fields.items()), block_id=source.block_id, paragraph=paragraph,
-                        span=(start, start + len(sentence)), entity_count=len(entities),
-                    ))
-                continue
-            if decision := rate_decision(quote):
-                authority, rate, fields = decision
+        if levels := tuple(statistical_levels(quote)):
+            for name, fields in levels:
+                metric = node('metric', name)
                 edges.append(RelationEdge(
-                    node('organization', authority), 'rate_decision', node('metric', rate),
-                    'reported', page, sentence, tuple(fields.items()), block_id=source.block_id,
+                    metric, 'metric_observation', metric, 'reported', page, sentence,
+                    tuple(fields.items()), block_id=source.block_id, paragraph=paragraph,
                     span=(start, start + len(sentence)), entity_count=len(entities),
-                    paragraph=paragraph,
                 ))
-                continue
-            for event, relation, label, values in schedule(quote):
-                edges.append(RelationEdge(
-                    node('event', event), relation, node('property', label), 'planned',
-                    page, sentence, tuple(values.items()), block_id=source.block_id,
-                    span=(start, start + len(sentence)), entity_count=len(entities),
-                    paragraph=paragraph,
-                ))
+            continue
+        if decision := rate_decision(quote):
+            authority, rate, fields = decision
+            edges.append(RelationEdge(
+                node('organization', authority), 'rate_decision', node('metric', rate),
+                'reported', page, sentence, tuple(fields.items()), block_id=source.block_id,
+                span=(start, start + len(sentence)), entity_count=len(entities),
+                paragraph=paragraph,
+            ))
+            continue
+        for event, relation, label, values in schedule(quote):
+            edges.append(RelationEdge(
+                node('event', event), relation, node('property', label), 'planned',
+                page, sentence, tuple(values.items()), block_id=source.block_id,
+                span=(start, start + len(sentence)), entity_count=len(entities),
+                paragraph=paragraph,
+            ))
         if edge := _metric_relation(body, None, period, page, quote, node):
             edges.append(replace(edge, block_id=source.block_id, entity_count=len(entities),
                                  paragraph=paragraph))
@@ -538,29 +644,14 @@ def build_knowledge_graph(
             parsed_sentence = parsed_sentence.replace('тонно- километр', 'тонно-километр')
         if actor and parsed_body != body:
             organizations = (actor.name,)
-        if allowed and (assertions := extract_relations(
-            parsed_sentence, organizations=organizations,
-        )):
+        if assertions := extract_relations(parsed_sentence, organizations=organizations):
             for assertion in assertions:
-                production = assertion.relation == 'produces'
-                subject_kind = 'organization' if assertion.product_lemma else 'metric'
-                edge = RelationEdge(
-                    node(subject_kind, assertion.subject),
-                    assertion.relation,
-                    node('product' if production else 'metric', assertion.target),
-                    assertion.status, page, sentence, assertion.qualifiers,
-                    block_id=source.block_id, entity_count=len(entities),
-                    span=(start, start + len(sentence)), reference=reference,
-                    paragraph=paragraph, product_lemma=assertion.product_lemma,
-                )
-                if assertion.named_output:
-                    edge = replace(edge, output_group=_output_key(edge))
-                    declared_outputs.add(edge.output_group)
-                edges.append(edge)
+                edges.append(_numeric_edge(assertion, source, start, sentence, paragraph,
+                                           len(entities), node, reference))
             continue
-        if allowed and _append_report_edges(edges, node, source, start, sentence, paragraph):
+        if _append_report_edges(edges, node, source, start, sentence, paragraph):
             continue
-        if allowed and (link := extract_qualitative(parsed_body, organizations)):
+        if link := extract_qualitative(parsed_body, organizations):
             fields = link.qualifiers + ((('period', period),) if period else ())
             edges.append(RelationEdge(
                 node(*link.source), link.relation, node(*link.target), link.status, page,
@@ -569,19 +660,20 @@ def build_knowledge_graph(
                 paragraph=paragraph,
             ))
             continue
-        if not actor:
-            continue
-        subject = node('organization', actor.name)
-        tail = actor.tail
-        edge = (_extract_relation(subject, tail, period, page, quote, node)
-                or _metric_relation(tail, subject, period, page, quote, node))
-        if edge is not None:
-            edges.append(replace(
-                edge, block_id=source.block_id, entity_count=len(entities), reference=reference,
-                quote=sentence if reference else quote,
-                span=(start, start + len(sentence)) if reference else None,
-                paragraph=paragraph,
-            ))
+        if actor:
+            subject = node('organization', actor.name)
+            tail = actor.tail
+            edge = (_extract_relation(subject, tail, period, page, quote, node)
+                    or _metric_relation(tail, subject, period, page, quote, node))
+            if edge is not None:
+                edges.append(replace(
+                    edge, block_id=source.block_id, entity_count=len(entities), reference=reference,
+                    quote=sentence if reference else quote,
+                    span=(start, start + len(sentence)) if reference else None,
+                    paragraph=paragraph,
+                ))
+        if len(edges) == previous:
+            edges.extend(_clause_edges(source, start, sentence, paragraph, node))
     tables = tuple(tables)
     for table in tables:
         edges.extend(_table_relations(table, node))
@@ -590,6 +682,7 @@ def build_knowledge_graph(
     # Detect conflicts in the original product representation before aligning
     # any explicit output series. Each result still has exactly one edge.
     annotated = annotate(edges)
+    declared_outputs = {e.output_group for e in annotated if e.output_group is not None}
     if declared_outputs:
         names = {n.id: n.name for n in nodes.values()}
         annotated = tuple(
@@ -612,7 +705,7 @@ def _output_fields(edge, product):
 
 def _output_key(edge):
     return (edge.block_id, edge.page, edge.paragraph, edge.subject, edge.product_lemma,
-            period_key(dict(edge.qualifiers)['period']))
+            period_key(dict(edge.qualifiers).get('period', '')))
 
 
 def _append_report_edges(edges, node, source, start, sentence, paragraph) -> bool:

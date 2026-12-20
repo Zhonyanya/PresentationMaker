@@ -107,20 +107,20 @@ def _join_quotes(graph, groups):
     for edge in graph.edges:
         if edge.assertion_key not in owner:
             continue
+        locations = []
         if edge.output_group is not None:
-            location = edge.output_group
-        elif edge.table_column is not None:
+            locations.append(edge.output_group)
+        if edge.table_column is not None:
             fields = dict(edge.qualifiers)
-            location = (fields['table'], fields['row'])
-        elif edge.span is not None:
-            location = (edge.block_id, edge.span)
-        else:
-            continue
+            locations.append((fields['table'], fields['row']))
+        elif edge.span is not None and (edge.sentence_span or not edge.output_group):
+            locations.append((edge.block_id, edge.sentence_span or edge.span))
         i = owner[edge.assertion_key]
-        j = first.setdefault(location, i)
-        if i != j:
-            links[i].add(j)
-            links[j].add(i)
+        for location in locations:
+            j = first.setdefault(location, i)
+            if i != j:
+                links[i].add(j)
+                links[j].add(i)
 
     visited = set()
     for i in range(len(groups)):

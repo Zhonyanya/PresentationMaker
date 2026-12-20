@@ -11,6 +11,7 @@ from .linguistic import Sentence, Token, analyze_source
 
 type Predicate = Literal[
     'implements', 'used_for', 'aims_at', 'caused_by', 'decision_by', 'proposes', 'serves_as',
+    'participates_in',
 ]
 type Endpoint = tuple[str, str]
 
@@ -20,7 +21,7 @@ class Link:
     source: Endpoint
     relation: Predicate
     target: Endpoint
-    status: Literal['reported', 'planned', 'proposed'] = 'reported'
+    status: Literal['reported', 'planned', 'proposed', 'denied'] = 'reported'
     qualifiers: tuple[tuple[str, str], ...] = ()
     verb: str | None = None
 
@@ -36,6 +37,7 @@ _UNCERTAIN = re.compile(
 _TITLE = r'«([А-ЯЁа-яёA-Za-z][А-ЯЁа-яёA-Za-z0-9 -]{0,78})»'
 _NAMED = re.compile(rf'(проект|программа|курс) {_TITLE}', re.I)
 _PROJECT = re.compile(rf'(проект|программу) {_TITLE}', re.I)
+_PROGRAM = re.compile(rf'в программе {_TITLE}')
 _ACTORS = {
     'фонд', 'школа', 'колледж', 'университет', 'институт', 'музей', 'библиотека',
     'компания', 'организация', 'администрация', 'предприятие', 'центр', 'министерство',
@@ -152,9 +154,10 @@ def _proposal(sentence, root, actor, tail, fields):
     return None
 
 
-def extract_qualitative(text: str, organizations: tuple[str, ...] = ()) -> Link | None:
+def extract_qualitative(text: str, organizations: tuple[str, ...] = (), *,
+                        participation: bool = False) -> Link | None:
     """Input is one whitespace-normalized clause with any leading year removed."""
-    if len(text) > 400 or not _TRIGGER.search(text):
+    if len(text) > 400 or not (_TRIGGER.search(text) or participation and 'участ' in text):
         return None
     body = text.removesuffix('.')
     if (not re.fullmatch(r'[а-яёА-ЯЁA-Za-z0-9 «»-]+', body)
@@ -182,6 +185,17 @@ def extract_qualitative(text: str, organizations: tuple[str, ...] = ()) -> Link 
     tail = body[root.stop:].strip()
     if not tail:
         return None
+    if participation and actor[0] == 'organization':
+        planned = verb in {'планирует', 'планируют'} and not negative
+        action = _child(sentence, root, 'xcomp') if planned else root
+        if planned and action and action.text == 'участвовать':
+            tail = tail.removeprefix('участвовать ')
+        if action and action.text in {'участвует', 'участвуют', 'участвовать'}:
+            program = _PROGRAM.fullmatch(tail)
+            obj = _child(sentence, action, 'obl')
+            if program and obj and obj.text == 'программе':
+                status = 'planned' if planned else 'denied' if negative else 'reported'
+                return Link(actor, 'participates_in', ('program', program[1]), status)
     if re.fullmatch(r'реализу(?:ет|ют)|реализовал[аио]?|планиру(?:ет|ют)', verb):
         return _implementation(sentence, root, actor, tail, fields)
     if re.search(r'\b(?:не|но|и|а)\b', tail, re.I):

@@ -295,6 +295,13 @@ def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeG
                             parsed = build_knowledge_graph([ReportText(None, sentence, 'claim')])
                             claims = tuple(index.resolve(_assertion(parsed, e, period))
                                            for e in parsed.edges)
+                            if any(e.partial_sentence for e in parsed.edges):
+                                # A matching fragment cannot confirm the rest of the slide sentence.
+                                claims = tuple(
+                                    ('UNVERIFIED', 'partial_sentence', addresses)
+                                    if verdict == 'SUPPORTED' else (verdict, reason, addresses)
+                                    for verdict, reason, addresses in claims
+                                )
                         if not claims:
                             literal = index.sentences.get(' '.join(sentence.split()), ())
                             claims = (('UNVERIFIED', 'literal' if literal else 'unsupported',

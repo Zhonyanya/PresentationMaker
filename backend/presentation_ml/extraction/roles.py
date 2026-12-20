@@ -209,7 +209,10 @@ def _product_sentence(frame: _Frame) -> Sentence:
     """Natasha sometimes tags a final counted noun without a full stop as ADJ."""
     sentence = frame.sentence
     last = sentence.tokens[-1]
-    if (last.pos == 'ADJ' and last.relation == 'obj' and last.head == frame.root.id
+    parent = sentence.tokens[last.head - 1] if last.head else None
+    if (last.pos == 'ADJ' and last.relation == 'obj' and parent
+            and (parent == frame.root or (parent.head == frame.root.id
+                 and parent.relation == 'xcomp' and _PLAN.fullmatch(frame.root.text.lower())))
             and dict(last.features).get('Case') == 'Gen'
             and any(t.head == last.id and t.relation.startswith('nummod')
                     for t in sentence.tokens)):
