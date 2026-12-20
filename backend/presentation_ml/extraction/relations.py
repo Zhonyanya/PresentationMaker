@@ -24,14 +24,19 @@ class Assertion:
     target: str
     status: Status
     qualifiers: tuple[tuple[str, str], ...]
+    named_output: bool = False
+    product_lemma: str | None = None
 
 
 _MONTH = (r'(?:январ[ье]|феврал[ье]|март[ае]?|апрел[ье]|ма[йе]|июн[ье]|июл[ье]|'
           r'август[ае]?|сентябр[ье]|октябр[ье]|ноябр[ье]|декабр[ье])')
 _PERIOD = rf'(?:в|за|по итогам) ((?:{_MONTH} )?(?:19|20)\d\d (?:год[уа]?|г\.))'
 _TIME = re.compile(_PERIOD, re.I)
+_PLAN_TIME = re.compile(rf'на ((?:{_MONTH} )?(?:19|20)\d\d (?:год[а]?|г\.))', re.I)
 _FORECAST = re.compile(r'^по прогнозу,? ', re.I)
-_MEASURE = re.compile(r'составил[аои]?|достиг(?:л[аои])?')
+_MEASURE = re.compile(r'составил[аои]?|достиг(?:л[аои])?|равнял(?:ся|ась|ось|ись)')
+_SHIP = re.compile(r'отгрузил[аои]?')
+_OUTPUT_PLAN = re.compile(r'запланировал[аои]?')
 _FUTURE = re.compile(r'состав(?:ит|ят)|достигн(?:ет|ут)')
 _UP = re.compile(r'вырос(?:л[аои])?|увеличил(?:ся|ась|ось|ись)')
 _DOWN = re.compile(r'снизил(?:ся|ась|ось|ись)|сократил(?:ся|ась|ось|ись)|упал[аои]?')
@@ -55,7 +60,8 @@ _FREIGHT = re.compile(
 )
 _SECOND = re.compile(r'(.+?), (?:а )?в ((?:19|20)\d\d) году [—–-] (.+)', re.I)
 _CANDIDATE = re.compile(
-    r'\b(?:состав|достиг|вырос|увеличил|снизил|сократил|упал|выпус|изготов|произв)', re.I,
+    r'\b(?:состав|достиг|равнял|вырос|увеличил|снизил|сократил|упал|выпус|изготов|'
+    r'произв|отгрузил|запланировал)', re.I,
 )
 
 
@@ -105,6 +111,12 @@ def _change(tail: str, increase: bool) -> dict[str, str] | None:
 
 def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: str,
                 forecast: bool, negative: bool) -> tuple[Assertion, ...]:
+    named = bool(_OUTPUT_PLAN.fullmatch(verb))
+    shipping = bool(_SHIP.fullmatch(verb))
+    if named:
+        if not tail.startswith('выпуск ') or negative or forecast:
+            return ()
+        tail = tail.removeprefix('выпуск ')
     match = _PRODUCT.fullmatch(tail)
     if not match:
         return ()
@@ -112,16 +124,22 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
     plan = bool(_PLAN.fullmatch(verb))
     if plan != bool(infinitive) or (plan and forecast):
         return ()
-    if not plan and not (_WILL_MAKE if forecast else _MADE).fullmatch(verb):
+    if not (plan or named or shipping) and not (_WILL_MAKE if forecast else _MADE).fullmatch(verb):
         return ()
     root = next(t for t in sentence.tokens if t.head is None)
     action = root
+    if named:
+        action = next((t for t in sentence.tokens if t.head == root.id and t.relation == 'obj'
+                       and t.text == 'выпуск'), None)
+        if not action:
+            return ()
     if plan:
         action = next((t for t in sentence.tokens if t.head == root.id and t.relation == 'xcomp'
                        and t.text == infinitive), None)
         if not action:
             return ()
-    obj = next((t for t in sentence.tokens if t.head == action.id and t.relation == 'obj'
+    dependency = 'nmod' if named else 'obj'
+    obj = next((t for t in sentence.tokens if t.head == action.id and t.relation == dependency
                 and t.pos == 'NOUN' and t.text == product), None)
     if not obj or not any(t.head == obj.id and t.relation.startswith('nummod') and t.text == value
                           for t in sentence.tokens):
@@ -133,9 +151,15 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
     fields = dict(value=value, period=period)
     if negative:
         fields['negated'] = 'true'
+    if shipping:
+        if forecast or result:
+            return ()
+        fields['unit'] = product
+        return (Assertion(subject, 'metric_observation', 'отгрузка', 'reported',
+                          tuple(fields.items()), product_lemma=obj.lemma),)
     first = Assertion(subject, 'produces', product,
-                      'planned' if plan else 'forecast' if forecast else 'reported',
-                      tuple(fields.items()))
+                      'planned' if plan or named else 'forecast' if forecast else 'reported',
+                      tuple(fields.items()), named_output=named, product_lemma=obj.lemma)
     if result is None:
         return (first,)
     # Ellipsis is allowed only for a coordinated repetition of the same action.
@@ -145,7 +169,7 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
     ):
         return ()
     return first, Assertion(subject, 'produces', product, 'reported',
-                            (('value', result), ('period', period)))
+                            (('value', result), ('period', period)), product_lemma=obj.lemma)
 
 
 def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tuple[Assertion, ...]:
@@ -154,7 +178,7 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
         return ()
     # Offsets used here are local to the parse. The graph retains the untouched quote.
     text = ' '.join(text.split())
-    if not _TIME.search(text):
+    if not _TIME.search(text) and not _PLAN_TIME.match(text):
         return ()
     parsed = tuple(analyze_source(SourceDocument((TextBlock('sentence', text),))))
     if len(parsed) != 1 or parsed[0].issue:
@@ -166,7 +190,7 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
         return ()
     head = subjects[0]
     group = next((g for g in noun_groups(sentence) if g.start <= head.start < g.stop), None)
-    if not group or group.stop >= root.start:
+    if not group:
         return ()
     subject = group.text
     # Natasha separates a quoted apposition from its head. Restore only a name
@@ -177,6 +201,10 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
     if len(named) == 1:
         subject = named[0]
     if re.search(r'\b(?:не|возможн\w*|прогноз\w*|ожидаем\w*|план\w*|оценочн\w*)\b', subject, re.I):
+        return ()
+    if group.start > root.stop:
+        return _fronted_change(text, root, group)
+    if group.stop >= root.start:
         return ()
     prefix = text[:group.start].strip()
     forecast = bool(_FORECAST.match(prefix + ' '))
@@ -192,11 +220,12 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
         tail = tail[:trailing.start()]
     times = [s for s in (prefix.removesuffix(','), between,
                          trailing[0].strip() if trailing else '') if s]
-    if len(times) != 1 or not (time := _TIME.fullmatch(times[0])):
+    verb = root.text.lower()
+    pattern = _PLAN_TIME if _OUTPUT_PLAN.fullmatch(verb) else _TIME
+    if len(times) != 1 or not (time := pattern.fullmatch(times[0])):
         return ()
     period = time[1]
-    verb = root.text.lower()
-    if _PLAN.fullmatch(verb) or _MADE.fullmatch(verb) or _WILL_MAKE.fullmatch(verb):
+    if any(p.fullmatch(verb) for p in (_PLAN, _MADE, _WILL_MAKE, _OUTPUT_PLAN, _SHIP)):
         producer = head.lemma in _PRODUCERS or subject in named
         if not producer or (', но ' in tail and not prefix):
             return ()
@@ -236,3 +265,22 @@ def extract_relations(text: str, *, organizations: tuple[str, ...] = ()) -> tupl
         fields['negated'] = 'true'
     return (Assertion(subject, 'metric_observation', subject,
                       'forecast' if forecast else 'reported', tuple(fields.items())),)
+
+
+def _fronted_change(text, root, group) -> tuple[Assertion, ...]:
+    """The entire initial amount pair must belong to this verb and subject."""
+    verb = root.text.lower()
+    up = bool(_UP.fullmatch(verb))
+    if not (up or _DOWN.fullmatch(verb)) or text[root.stop:group.start].strip():
+        return ()
+    suffix = text[group.stop:].strip()
+    period = _TIME.fullmatch(suffix) or _TIME.fullmatch(suffix.removesuffix('.'))
+    prefix = text[:root.start].strip()
+    if not period or not prefix.lower().startswith('с '):
+        return ()
+    values = _change('с ' + prefix[2:], up)
+    if not values:
+        return ()
+    values['period'] = period[1]
+    return (Assertion(group.text, 'metric_change', group.text, 'reported',
+                      tuple(values.items())),)

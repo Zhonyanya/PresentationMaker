@@ -8,7 +8,7 @@ from itertools import pairwise
 from typing import Literal
 from uuid import uuid4
 
-from .extraction.conflicts import Conflict, annotate, schedule
+from .extraction.conflicts import Conflict, annotate, period_key, schedule
 from .extraction.economic import annual_bullet, observations, rate_decision, statistical_levels
 from .extraction.identity import OrganizationIndex, Reference
 from .extraction.qualitative import Predicate as QualitativePredicate
@@ -29,6 +29,14 @@ _PARTICIPATION = re.compile(
 _RESPONSIBILITY = re.compile(
     r'^\s+(?:отвечает|назначен[аоы]? ответственн(?:ым|ой|ыми)) за реализацию'
     r' программы «(?P<target>[^»\n]{1,100})»[.!?]?$', re.I,
+)
+_PROGRAM_FIRST = re.compile(
+    r'в программе «(?P<program>[^«»]{1,100})» '
+    r'(?:(?P<actor>.+?) (?P<verb>(?:не )?участвует)|'
+    r'(?P<leading>(?:не )?участвует) (?P<last>.+?))\.?', re.I,
+)
+_OWNER_LAST = re.compile(
+    r'за реализацию программы «(?P<program>[^«»]{1,100})» отвечает (?P<actor>.+?)\.?', re.I,
 )
 _PERIOD = (
     r'(?:(?:[IVX]{1,5}|[1-4](?:-й|-го|-м)?) квартал[ае]? )?'
@@ -68,6 +76,10 @@ _REFERENCE = r'(?:на (?:диаграмме|рисунке|графике)|в �
 _PRESENTED_IN = re.compile(
     rf'^(?P<topic>[А-ЯЁ][^.!?;:]{{8,159}}?)\s+представлен(?:а|о|ы)?\s+'
     rf'(?P<references>{_REFERENCE}(?:(?:,\s*| и ){_REFERENCE})*)[.!?]?$', re.I,
+)
+_REFERENCE_FIRST = re.compile(
+    rf'(?P<references>{_REFERENCE}) (?:показан|представлен)(?:а|о|ы)? '
+    r'(?P<topic>[а-яё][а-яё -]{7,158}[а-яё])\.?', re.I,
 )
 _REFERENCE_ITEM = re.compile(r'(диаграмме|рисунке|графике|таблице)\s+(?:№\s*)?(\d+)', re.I)
 _REFERENCE_LABELS = {
@@ -122,9 +134,20 @@ class RelationEdge:
     conflict: Conflict | None = None
     paragraph: int = 0  # Internal coverage unit within a pasted block.
     table_column: int | None = None
+    output_group: tuple | None = None
+    product_lemma: str | None = None
+
+    @property
+    def is_output(self) -> bool:
+        return self.relation == 'produces' or self.output_group is not None
 
     @property
     def assertion_key(self) -> tuple:
+        if self.product_lemma:
+            fields = dict(self.qualifiers)
+            return (self.subject, 'produces' if self.is_output else self.relation,
+                    self.product_lemma, self.status, period_key(fields['period']),
+                    fields['value'], fields.get('negated'))
         return (self.subject, self.relation, self.target, self.status,
                 self.qualifiers, self.verb)
 
@@ -218,6 +241,24 @@ def _extract_relation(
             period_fields,
         )
     return None
+
+
+def _fronted_program(body, entities, period, page, quote, node):
+    participation = _PROGRAM_FIRST.fullmatch(body)
+    match = participation or _OWNER_LAST.fullmatch(body)
+    if not match:
+        return None
+    actor = match['actor'] or match['last']
+    if not any(k == 'organization' and ' '.join(v.split()) == actor for k, v in entities):
+        return None
+    # Reuse the direct-order status and period rules only after consuming the
+    # complete object and resolving the remaining phrase as one organization.
+    program = match['program']
+    if participation:
+        tail = f' {match["verb"] or match["leading"]} в программе «{program}»'
+    else:
+        tail = f' отвечает за реализацию программы «{program}»'
+    return _extract_relation(node('organization', actor), tail, period, page, quote, node)
 
 
 def _metric_name(match: re.Match[str]) -> str:
@@ -404,6 +445,7 @@ def build_knowledge_graph(
         return nodes[key].id
 
     context = ReportContext()
+    declared_outputs = set()
     for source, paragraph, start, sentence, quote, entities in sources:
         allowed = context.allows(sentence)
         page = source.page
@@ -430,7 +472,18 @@ def build_knowledge_graph(
             continue
         if quote.endswith('?'):
             continue
-        if presented := _PRESENTED_IN.fullmatch(quote):
+        if allowed and (program_edge := _fronted_program(body, entities, period, page,
+                                                        sentence, node)):
+            edges.append(replace(
+                program_edge, block_id=source.block_id, entity_count=len(entities),
+                span=(start, start + len(sentence)), paragraph=paragraph,
+            ))
+            continue
+        fronted = _REFERENCE_FIRST.fullmatch(quote) if allowed else None
+        if fronted and re.search(r'\b(?:не|если|либо|или|но|возможно|якобы)\b',
+                                  fronted['topic'], re.I):
+            continue
+        if presented := fronted or _PRESENTED_IN.fullmatch(quote):
             subject = node('topic', presented['topic'])
             for item in _REFERENCE_ITEM.finditer(presented['references']):
                 kind = item[1].casefold()
@@ -439,7 +492,9 @@ def build_knowledge_graph(
                 target = node('table_reference' if is_table else 'figure_reference', label)
                 edges.append(RelationEdge(
                     subject, 'tabulated_in' if is_table else 'illustrated_by',
-                    target, 'reported', page, quote, block_id=source.block_id,
+                    target, 'reported', page, sentence if fronted else quote,
+                    block_id=source.block_id,
+                    span=(start, start + len(sentence)) if fronted else None,
                     entity_count=len(entities), paragraph=paragraph,
                 ))
             continue
@@ -481,18 +536,25 @@ def build_knowledge_graph(
             parsed_sentence = parsed_sentence.replace('тонно- километр', 'тонно-километр')
         if actor and parsed_body != body:
             organizations = (actor.name,)
-        if assertions := extract_relations(parsed_sentence, organizations=organizations):
+        if allowed and (assertions := extract_relations(
+            parsed_sentence, organizations=organizations,
+        )):
             for assertion in assertions:
                 production = assertion.relation == 'produces'
-                edges.append(RelationEdge(
-                    node('organization' if production else 'metric', assertion.subject),
+                subject_kind = 'organization' if assertion.product_lemma else 'metric'
+                edge = RelationEdge(
+                    node(subject_kind, assertion.subject),
                     assertion.relation,
                     node('product' if production else 'metric', assertion.target),
                     assertion.status, page, sentence, assertion.qualifiers,
                     block_id=source.block_id, entity_count=len(entities),
                     span=(start, start + len(sentence)), reference=reference,
-                    paragraph=paragraph,
-                ))
+                    paragraph=paragraph, product_lemma=assertion.product_lemma,
+                )
+                if assertion.named_output:
+                    edge = replace(edge, output_group=_output_key(edge))
+                    declared_outputs.add(edge.output_group)
+                edges.append(edge)
             continue
         if allowed and _append_report_edges(edges, node, source, start, sentence, paragraph):
             continue
@@ -523,7 +585,24 @@ def build_knowledge_graph(
         edges.extend(_table_relations(table, node))
     for table in tables:
         edges.extend(_table_observations(table, node))
-    return KnowledgeGraph(tuple(nodes.values()), annotate(edges), tuple(mentions))
+    # Detect conflicts in the original product representation before aligning
+    # any explicit output series. Each result still has exactly one edge.
+    annotated = annotate(edges)
+    if declared_outputs:
+        names = {n.id: n.name for n in nodes.values()}
+        annotated = tuple(
+            replace(e, relation='metric_observation', target=node('metric', 'выпуск'),
+                    qualifiers=(*e.qualifiers, ('unit', names[e.target])), output_group=key)
+            if e.relation == 'produces' and (e.output_group or e.status == 'reported')
+            and (key := _output_key(e)) in declared_outputs
+            else e for e in annotated
+        )
+    return KnowledgeGraph(tuple(nodes.values()), annotated, tuple(mentions))
+
+
+def _output_key(edge):
+    return (edge.block_id, edge.page, edge.paragraph, edge.subject, edge.product_lemma,
+            period_key(dict(edge.qualifiers)['period']))
 
 
 def _append_report_edges(edges, node, source, start, sentence, paragraph) -> bool:

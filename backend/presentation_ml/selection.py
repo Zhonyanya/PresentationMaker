@@ -107,7 +107,9 @@ def _join_quotes(graph, groups):
     for edge in graph.edges:
         if edge.assertion_key not in owner:
             continue
-        if edge.table_column is not None:
+        if edge.output_group is not None:
+            location = edge.output_group
+        elif edge.table_column is not None:
             fields = dict(edge.qualifiers)
             location = (fields['table'], fields['row'])
         elif edge.span is not None:

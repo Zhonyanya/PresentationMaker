@@ -76,9 +76,20 @@ def event_scope(edge):
     return edge.subject, year, bool(fields.get('version'))
 
 
+_MONTH_NUMBER = {
+    name: i for forms in (
+        'январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь',
+        'январе феврале марте апреле мае июне июле августе сентябре октябре ноябре декабре',
+    ) for i, name in enumerate(forms.split(), 1)
+}
+
+
 def period_key(period: str) -> str:
     if re.fullmatch(r'\d{4} (?:год[уа]?|г\.)', period):
         return period[:4]
+    month = re.fullmatch(r'([а-я]+) (\d{4}) (?:год[уа]?|г\.)', period.casefold())
+    if month and month[1] in _MONTH_NUMBER:
+        return f'{month[2]}-{_MONTH_NUMBER[month[1]]:02d}'
     return period
 
 
@@ -97,7 +108,7 @@ def annotate(edges):
             fields['period'] = period_key(fields['period'])
         negative = fields.pop('negated', '') == 'true' or edge.status == 'denied'
         status = 'reported' if edge.status == 'denied' else edge.status
-        base = edge.subject, edge.relation, edge.target, status
+        base = edge.subject, edge.relation, edge.product_lemma or edge.target, status
         kind = 'polarity'
         value = None
         if edge.relation in {'scheduled_for', 'event_budget'}:
@@ -119,7 +130,7 @@ def annotate(edges):
         elif edge.relation in {'metric_observation', 'produces'}:
             if not re.search(r'\b\d{4}\b', fields.get('period', '')) or 'value' not in fields:
                 continue
-            if edge.relation == 'produces':
+            if edge.relation == 'produces' or edge.product_lemma:
                 unit, value = 'count', Decimal(fields['value'])
             elif 'unit' in fields and (amount := _amount(fields)):
                 unit, value = amount

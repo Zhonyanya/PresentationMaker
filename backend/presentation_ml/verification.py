@@ -84,6 +84,14 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge, heading=None) -> _Asse
 
     relation = (endpoint(edge.subject), edge.relation, endpoint(edge.target), edge.verb)
     fields = dict(edge.qualifiers)
+    if edge.product_lemma:
+        # A standalone slide can describe the same series with a production verb.
+        if edge.is_output:
+            fields.pop('unit', None)
+            relation = (endpoint(edge.subject), 'produces', ('product', edge.product_lemma),
+                        edge.verb)
+        else:
+            fields['unit'] = edge.product_lemma
     status = 'reported' if edge.status == 'denied' else edge.status
     negative = fields.pop('negated', '') == 'true' or edge.status == 'denied'
     values = {}
