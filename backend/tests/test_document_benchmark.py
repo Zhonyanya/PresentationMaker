@@ -7,6 +7,42 @@ import pytest
 from tools.document_benchmark import benchmark, load_cases, matches, verdict
 
 
+def test_reason_codes():
+    from tools.document_benchmark import diagnose_sentence
+
+    assert diagnose_sentence('Новый корпус открылся.') == 'no_trigger'
+    assert diagnose_sentence('Выручка составила 4 млн рублей.') == 'no_period'
+    assert diagnose_sentence('В 2024 году выручка составила 4 млн рублей.') == 'parsed'
+    assert diagnose_sentence('В 2024 году завод выпустил 4 кг.') == 'unmatched_arguments'
+    assert diagnose_sentence('В 2024 году выпустили 5 машин.') == 'ambiguous_subject'
+    assert diagnose_sentence('В 2024 году завод выпустил 4 станка?') == 'skipped'
+    assert diagnose_sentence('В 2024 году завод выпустил ' + 'ю' * 801) == 'skipped'
+    assert diagnose_sentence('В 2024 году завод выпустил ' + 'ю' * 129) == 'skipped'
+
+
+def test_syntax_error_and_other_parser_failure(monkeypatch):
+    from presentation_ml.extraction.linguistic import Sentence
+    from tools import document_benchmark as tool
+
+    text = sample()['control']
+    for issue, reason in [('invalid_tree', 'invalid_tree'), ('misalignment', 'skipped')]:
+        parsed = Sentence('t', None, 0, len(text), text, (), issue)
+        monkeypatch.setattr(tool, 'analyze_source', lambda _, s=parsed: (s,))
+        assert tool.diagnose_sentence(text) == reason
+
+
+def test_reasons_count_occurrences_once_without_supplying_missing_evidence():
+    case = sample()
+    case['targets'].append(dict(case['targets'][0], key='other', relation='produces'))
+    case['source']['blocks'].append(dict(case['source']['blocks'][0], id='b'))
+    report = benchmark([case])
+    assert report['reasons'] == {'parsed': 2}
+    assert report['cases']['demo']['reasons'] == {'parsed': 2}
+    assert report['total']['packet_hits'] == 1
+    assert report['total']['targets'] == 2
+    assert 'рублей' not in json.dumps(report, ensure_ascii=False)
+
+
 def sample():
     text = 'В 2024 году выручка составила 8 млн рублей.'
     return {
@@ -84,6 +120,8 @@ def test_distinguish_scattered_markers_from_a_complete_assertion():
 def test_isolated_measurement_does_not_promote_example_to_evidence():
     case = sample()
     case['source']['blocks'].insert(0, dict(id='h', kind='text', text='Примеры'))
-    row = benchmark([case])['total']
+    report = benchmark([case])
+    row = report['total']
+    assert report['reasons'] == {}
     assert row['together'] == row['isolated_hits'] == 1
     assert row['allowed'] == row['packet_hits'] == 0

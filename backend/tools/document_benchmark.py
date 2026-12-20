@@ -13,13 +13,36 @@ from app.presentations.source_blocks import (
     TextBlock,
     source_text,
 )
-from presentation_ml.extraction.relations import _CANDIDATE, _PLAN_TIME, _TIME
+from presentation_ml.extraction.linguistic import analyze_source
+from presentation_ml.extraction.relations import _CANDIDATE, _PLAN_TIME, _TIME, extract_relations
 from presentation_ml.extraction.report_relations import ReportContext
 from presentation_ml.knowledge_graph import ReportText, _sentences, build_knowledge_graph
 from presentation_ml.source_document import evidence_payload, prepare_evidence
 from presentation_ml.verification import verify_document
 
 ALERTS = {'CONTRADICTED', 'INSUFFICIENT_EVIDENCE'}
+
+
+def diagnose_sentence(text: str) -> str:
+    """Probe only the dated route on an isolated sentence, without graph context."""
+    if not text.strip() or len(text) > 800 or '?' in text:
+        return 'skipped'
+    if not _CANDIDATE.search(text):
+        return 'no_trigger'
+    text = ' '.join(text.split())
+    if not (_TIME.search(text) or _PLAN_TIME.match(text)):
+        return 'no_period'
+    parsed = tuple(analyze_source(SourceDocument((TextBlock('sentence', text),))))
+    if len(parsed) != 1:
+        return 'skipped'
+    sentence, = parsed
+    if sentence.issue:
+        return 'invalid_tree' if sentence.issue == 'invalid_tree' else 'skipped'
+    root = next(t for t in sentence.tokens if t.head is None)
+    subjects = [t for t in sentence.tokens if t.head == root.id and t.relation == 'nsubj']
+    if len(subjects) != 1:
+        return 'ambiguous_subject'
+    return 'parsed' if extract_relations(text) else 'unmatched_arguments'
 
 
 def load_cases(path: Path, digest: str):
@@ -104,12 +127,26 @@ def measure(case):
     packet = [dict(f, page=f['source'].get('page')) for f in facts]
     results = {}
     sentences = list(_sentences_with_context(doc))
+    # One occurrence may contain several targets. Equal text at two addresses
+    # still represents two occurrences.
+    probes = {}
+    by_target = {}
     for target in case['targets']:
         view = SourceDocument(tuple(b for b in doc.blocks if b.page == target.get('page')))
         text = _norm(source_text(view))
-        together = [(page, raw, allowed) for page, raw, norm, allowed in sentences
-                    if page == target.get('page')
-                    and all(_contains(norm, marker) for marker in target['markers'])]
+        together = []
+        reasons = Counter()
+        for i, (page, raw, norm, allowed) in enumerate(sentences):
+            if page != target.get('page') or not all(
+                _contains(norm, marker) for marker in target['markers']
+            ):
+                continue
+            together.append((page, raw, allowed))
+            if allowed:
+                if i not in probes:
+                    probes[i] = diagnose_sentence(' '.join(raw.split()))
+                reasons[probes[i]] += 1
+        by_target[target['key']] = dict(reasons)
         # Probe just the dated numeric route. Other extraction paths bypass both gates.
         numeric = [' '.join(raw.split()) for _, raw, allowed in together
                    if allowed and len(' '.join(raw.split())) <= 800 and '?' not in raw
@@ -151,6 +188,7 @@ def measure(case):
     for field in next(iter(results.values())):
         counts[field] = sum(t[field] for t in results.values())
     return dict(counts=counts, targets=results, control=control, change=change,
+                reasons=dict(Counter(probes.values())), reasons_by_target=by_target,
                 relations=dict(Counter(f['relation'] for f in facts)))
 
 
@@ -167,9 +205,11 @@ def benchmark(cases):
             raise ValueError('Invalid targets or paired claims')
     rows = {case['id']: measure(case) for case in cases}
     counts = Counter()
+    reasons = Counter()
     for row in rows.values():
         counts.update(row['counts'])
-    return {'total': dict(counts), 'cases': rows}
+        reasons.update(row['reasons'])
+    return {'total': dict(counts), 'cases': rows, 'reasons': dict(reasons)}
 
 
 def main():
