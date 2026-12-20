@@ -199,3 +199,49 @@ def test_partial_slide_claim_still_reports_a_contradiction():
     claim = 'Завод выпустил 80 насосов, а склад принял 7 комплектов.'
     result = verify_document(source, {'slides': [{'id': 's', 'body': claim}]})
     assert any(c.verdict == 'CONTRADICTED' for c in result)
+
+
+@pytest.mark.parametrize('lead', [
+    'Допустим,', 'Например,', 'Вероятно,', 'По предварительной оценке', 'Предположим,',
+])
+def test_introductory_scope_cannot_be_bypassed_by_second_clause(lead):
+    source = f'{lead} завод выпустил 50 насосов, а цех выпустил 20 насосов.'
+    assert not facts(source)
+
+
+@pytest.mark.parametrize('verb', ['отгрузила', 'отгрузили'])
+def test_incompatible_verb_cannot_borrow_subject(verb):
+    text = f'Завод выпустил 50 насосов и {verb} 20 насосов.'
+    assert all(f['target'] != 'отгрузка' for f in facts(text))
+    result = verify_document(text_blocks(text), {
+        'slides': [{'id': 's', 'body': 'Завод отгрузил 20 насосов.'}],
+    })
+    assert result and all(c.verdict != 'SUPPORTED' for c in result)
+
+
+def test_opposing_changes_for_same_period_are_disputed():
+    left = 'В 2024 году выручка выросла на 10%'
+    text = left + ', а в 2024 году выручка снизилась на 10%.'
+    a, b = facts(text)
+    assert a['conflict_id'] == b['conflict_id']
+    result = verify_document(text_blocks(text), {'slides': [{'id': 's', 'body': left + '.'}]})
+    assert result and all(c.verdict != 'SUPPORTED' for c in result)
+
+
+@pytest.mark.parametrize('right', [
+    'В 2025 году выручка снизилась на 10%.',
+    'В 2024 году прибыль снизилась на 10%.',
+    'В 2024 году выручка снизилась на 10 млн рублей.',
+    'В 2024 году выручка выросла на 10,0%.',
+])
+def test_different_scopes_or_equivalent_values_are_not_disputed(right):
+    source = text_blocks('В 2024 году выручка выросла на 10%. ' + right)
+    graph, _ = prepare_evidence(source, limit=2)
+    assert len(graph.edges) == 2 and not graph.conflicts
+
+
+def test_distinct_comparison_months_do_not_conflict():
+    s = ('Цены в июне 2025 года выросли на 2% к маю. '
+         'Цены в июне 2025 года снизились на 2% к марту.')
+    graph, _ = prepare_evidence(text_blocks(s), limit=2)
+    assert len(graph.edges) == 2 and not graph.conflicts

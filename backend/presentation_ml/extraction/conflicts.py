@@ -127,6 +127,16 @@ def annotate(edges):
             kind = 'value'
             value = (fields['decision'], int(fields['change']),
                      Decimal(fields['after'].replace(',', '.')))
+        elif edge.relation == 'metric_change':
+            # Compare dated deltas only within the same unit and comparison context.
+            if ('delta' not in fields or 'unit' not in fields or 'direction' not in fields
+                    or not re.search(r'\b\d{4}\b', fields.get('period', ''))):
+                continue
+            amount = _amount(dict(value=fields.pop('delta'), unit=fields.pop('unit')))
+            if not amount:
+                continue
+            kind, value = 'value', (fields.pop('direction'), amount[1])
+            base += (amount[0], tuple(sorted(fields.items())))
         elif edge.relation in {'metric_observation', 'produces'}:
             if not re.search(r'\b\d{4}\b', fields.get('period', '')) or 'value' not in fields:
                 continue

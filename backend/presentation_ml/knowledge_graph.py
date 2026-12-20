@@ -457,6 +457,11 @@ def _shared_action(sentence: str, left: Clause, right: Clause,
             or not any(t.head == verbs[0].id and t.relation == 'cc'
                        and t.text.lower() == right.connector for t in tokens)):
         return ()
+    agreement = [dict(t.features) for t in (subjects[0], root, verbs[0])]
+    for feature in ('Number', 'Gender'):
+        values = {f[feature] for f in agreement if feature in f}
+        if len(values) > 1:
+            return ()
     # The right verb must start its own part, apart from its own negation.
     before = sentence[right.start-left.start:verbs[0].start].strip()
     if before not in {'', 'не'}:
@@ -478,6 +483,12 @@ def _clause_edges(source: ReportText, start: int, sentence: str, paragraph: int,
         return ()
     parts = split_clauses(sentence, start=start)
     if not parts or (len(parts) == 1 and not numeric):
+        return ()
+    if len(parts) > 1 and re.search(
+        r'\b(?:допустим|предположим|например|вероятно|возможно|видимо|предположительно|'
+        r'гипотетически|по\s+(?:предварительной\s+)?(?:оценке|прогнозу)|может|могут)\b',
+        sentence, re.I,
+    ):
         return ()
     result = []
     first = ()
