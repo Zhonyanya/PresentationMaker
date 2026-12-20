@@ -400,5 +400,20 @@
     "failed": 16,
     "errors": 4,
     "new_failure_ids": 0
+  },
+  "post_review_regression": {
+    "commit": "d865509",
+    "unchanged_cases_per_version": 22,
+    "unchanged_candidate_request_hashes": 88,
+    "checks": {
+      "targeted": 47,
+      "focused": 924,
+      "focused_skipped": 2,
+      "passed": 1243,
+      "skipped": 131,
+      "failed": 16,
+      "errors": 4,
+      "new_failure_ids": 0
+    }
   }
 }
