@@ -171,7 +171,7 @@ def _counted_product(sentence, action, named, match):
     return ' '.join(lemmas)
 
 
-def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: str,
+def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: str | None,
                 forecast: bool, negative: bool) -> tuple[Assertion, ...]:
     named = bool(_OUTPUT_PLAN.fullmatch(verb))
     shipping = bool(_SHIP.fullmatch(verb))
@@ -211,7 +211,9 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
         return ()
     if brand:
         product += ' ' + brand
-    fields = dict(value=value, period=period)
+    fields = dict(value=value)
+    if period is not None:
+        fields['period'] = period
     if bound:
         fields['bound'] = bound
     if scale:
@@ -232,7 +234,7 @@ def _production(sentence: Sentence, subject: str, verb: str, tail: str, period: 
     if result is None:
         return (first,)
     # Ellipsis is allowed only for a coordinated repetition of the same action.
-    if not plan or negative or not _MADE.fullmatch(result_verb) or not any(
+    if not period or not plan or negative or not _MADE.fullmatch(result_verb) or not any(
         t.head == root.id and t.relation == 'conj' and t.lemma == action.lemma
         and t.text == result_verb for t in sentence.tokens
     ):
