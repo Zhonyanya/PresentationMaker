@@ -59,6 +59,81 @@ def test_repeated_run_never_repeats_paid_attempt(monkeypatch, tmp_path, document
     assert len(calls) == 1
 
 
+def test_concurrent_live_runs_reserve_one_attempt(monkeypatch, tmp_path, document):
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    from threading import Barrier
+    from unittest.mock import Mock
+
+    import presentation_ml
+    from tools import ml_acceptance
+
+    cases = tmp_path / "cases.json"
+    cases.write_text(json.dumps([{"id": "test", "text": "Test " * 25, "slideCount": 6}]))
+    monkeypatch.setattr(ml_acceptance, "CASES", cases)
+    output = tmp_path / "results"
+    monkeypatch.setattr("sys.argv", [
+        "acceptance", "--live", "--case", "test", "--output", str(output),
+    ])
+    target = output / "test.json"
+    exists = Path.exists
+    barrier = Barrier(2, timeout=10)
+
+    def simultaneous_check(path):
+        found = exists(path)
+        if path == target and not found:
+            barrier.wait()
+        return found
+
+    provider = Mock(return_value=document)
+    monkeypatch.setattr(presentation_ml, "generate", provider)
+    monkeypatch.setattr(Path, "exists", simultaneous_check)
+
+    def run():
+        try:
+            return ml_acceptance.main()
+        except FileExistsError:
+            return "reserved"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = [pool.submit(run) for _ in range(2)]
+        results = [job.result() for job in jobs]
+    assert provider.call_count == 1
+    assert set(results) == {0, "reserved"}
+    assert json.loads(target.read_bytes())["status"] == "ok"
+    assert ml_acceptance.main() == 0
+    assert provider.call_count == 1
+
+
+def test_interrupted_attempt_blocks_new_calls(monkeypatch, tmp_path):
+    import json
+    from unittest.mock import Mock
+
+    import presentation_ml
+    from tools import ml_acceptance
+
+    cases = tmp_path / "cases.json"
+    cases.write_text(json.dumps([{"id": "test", "text": "Test " * 25, "slideCount": 6}]))
+    monkeypatch.setattr(ml_acceptance, "CASES", cases)
+    output = tmp_path / "results"
+    monkeypatch.setattr("sys.argv", [
+        "acceptance", "--live", "--case", "test", "--output", str(output),
+    ])
+    provider = Mock(side_effect=KeyboardInterrupt)
+    monkeypatch.setattr(presentation_ml, "generate", provider)
+    with pytest.raises(KeyboardInterrupt):
+        ml_acceptance.main()
+    receipt = output / "test.json"
+    assert json.loads(receipt.read_bytes())["status"] == "started"
+    with pytest.raises(RuntimeError, match="interrupted"):
+        ml_acceptance.main()
+    receipt.write_text("{", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Incomplete attempt record"):
+        ml_acceptance.main()
+    assert provider.call_count == 1
+
+
 def test_live_run_requires_explicit_case_selection(monkeypatch, tmp_path):
     from tools.ml_acceptance import main
 

@@ -7,7 +7,6 @@ import {
   serverGenerateRequestSchema, sourceDocumentSchema, SOURCE_TEXT_MAX,
   type ServerGenerateRequest, type PdfSourceImport, type PhotoSourceImport, type SourceAttachment, type SourceDocument,
 } from '@/domain/source-document'
-import type { ThemeId } from '@/theme/presentation-theme'
 import { demoExamples, type DemoExample } from '@/data/demo-examples'
 import { useFlowStore } from '@/store/flow-store'
 import { useEditorStore } from '@/store/editor-store'
@@ -76,10 +75,9 @@ function SectionLabel({ number, title, aside }: { number: string; title: string;
 
 export function CreatePage({
   onGenerate, onOpenCurrent, onDiscardCurrent, serverMode = false, headerSlot, notice,
-  startAtWorkspace = false, sourceAttachment, setSourceAttachment, readPdfSource, readPhotoSource, defaultThemeId,
+  startAtWorkspace = false, sourceAttachment, setSourceAttachment, readPdfSource, readPhotoSource,
 }: {
   onGenerate?: (request: ServerGenerateRequest) => void
-  defaultThemeId?: ThemeId
   sourceAttachment?: SourceAttachment | null
   setSourceAttachment?: (attachment: SourceAttachment | null) => void
   readPhotoSource?: (file: File, signal: AbortSignal) => Promise<PhotoSourceImport>
@@ -97,7 +95,6 @@ export function CreatePage({
 } = {}) {
   const titleId = useId()
   const themeIdInput = useId()
-  const [themeId, setThemeId] = useState(defaultThemeId)
   const textId = useId()
   const workspaceRef = useRef<HTMLDivElement>(null)
   const examplesRef = useRef<HTMLDivElement>(null)
@@ -220,7 +217,7 @@ export function CreatePage({
       ? { blocks: [{ id: 'text-1', kind: 'text' as const, text }] }
       : undefined)
     const result = source ? serverGenerateRequestSchema.safeParse({
-      ...settings, source, themeId, mode: sourceAttachment?.compare ? 'comparisons' : undefined,
+      ...settings, source, themeId: draft.themeId, mode: sourceAttachment?.compare ? 'comparisons' : undefined,
     }) : generateRequestSchema.safeParse({ ...settings, text })
     if (!result.success) {
       const next: FieldErrors = {}
@@ -419,8 +416,8 @@ export function CreatePage({
               {serverMode && (
                 <div className="flex flex-col gap-2">
                   <Label htmlFor={themeIdInput} className="eyebrow">Оформление слайдов</Label>
-                  <select id={themeIdInput} value={themeId ?? ''} className="w-full rounded border border-input bg-card px-3 py-2 text-sm"
-                    onChange={(event) => setThemeId(event.currentTarget.value === 'urfu' ? 'urfu' : undefined)}>
+                  <select id={themeIdInput} value={draft.themeId ?? ''} className="w-full rounded border border-input bg-card px-3 py-2 text-sm"
+                    onChange={(event) => setDraft({ themeId: event.currentTarget.value === 'urfu' ? 'urfu' : undefined })}>
                     <option value="">Нейтральное</option>
                     <option value="urfu">УрФУ</option>
                   </select>

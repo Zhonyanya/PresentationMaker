@@ -1,0 +1,97 @@
+{
+  "baseline": "a31d7c63a4e325cdcd2fc4b1b75640d994b23b4a",
+  "live_model_calls": 0,
+  "browser": {
+    "environment": "Edge, HTTP build, mocked API, accelerated browser clock",
+    "switch_A_B": {
+      "before": {
+        "text_from_A": true,
+        "title_from_A": true
+      },
+      "after": {
+        "text_from_A": false,
+        "title_from_A": false,
+        "empty_submit_posts": 0,
+        "restored_A": true,
+        "restored_B": true,
+        "valid_B_submit_contains_only_B": true
+      }
+    },
+    "polling": {
+      "before": {
+        "observation": "seven 31s clock advances after submission, 150ms for responses per step",
+        "document_503": {
+          "statuses": 8,
+          "reads": 8,
+          "paused": false
+        },
+        "status_503": {
+          "statuses": 9,
+          "reads": 0,
+          "paused_ui": true,
+          "requests_stopped": false
+        }
+      },
+      "after": {
+        "quiet_window_ms": 65000,
+        "delay_schedule_ms": [
+          5000,
+          10000,
+          20000,
+          30000,
+          30000
+        ],
+        "cases": [
+          {
+            "scenario": "document_503",
+            "statuses": 6,
+            "reads": 6,
+            "paused": true,
+            "posts_including_resume": 1,
+            "opened_after_resume": true
+          },
+          {
+            "scenario": "status_503",
+            "statuses": 6,
+            "reads": 0,
+            "paused": true,
+            "posts_including_resume": 1,
+            "opened_after_resume": true
+          },
+          {
+            "scenario": "document_429",
+            "statuses": 6,
+            "reads": 6,
+            "paused": true,
+            "posts_including_resume": 1,
+            "opened_after_resume": true
+          },
+          {
+            "scenario": "terminal_stale_document",
+            "statuses": 6,
+            "reads": 6,
+            "paused": true,
+            "posts_including_resume": 1,
+            "opened_after_resume": true
+          }
+        ]
+      }
+    }
+  },
+  "acceptance": {
+    "same_directory_same_case": {
+      "concurrent_runs": 2,
+      "before_mock_calls": 2,
+      "after_mock_calls": 1
+    },
+    "after_interrupt_additional_calls": 0,
+    "malformed_receipt_additional_calls": 0
+  },
+  "local_checks": {
+    "vitest_before": 139,
+    "vitest_after": 143,
+    "backend_ml_subset_before": 214,
+    "backend_ml_subset_after": 216,
+    "ruff_ci_path_findings": 0
+  }
+}

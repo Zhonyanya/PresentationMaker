@@ -9,11 +9,21 @@ from collections import Counter
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from app.presentations.schemas import normalize_document
 
 CASES = Path(__file__).resolve().parents[1] / 'tests/fixtures/ml_quality_cases.json'
+
+
+def _publish_json(target: Path, data) -> None:
+    """Keep the original reservation intact until the complete result is ready."""
+    with NamedTemporaryFile(dir=target.parent, delete_on_close=False, mode="w",
+                            encoding="utf-8") as temp:
+        json.dump(data, temp, ensure_ascii=False, indent=2)
+        temp.close()
+        Path(temp.name).replace(target)
 
 
 @contextmanager
@@ -127,9 +137,14 @@ def main():
         fingerprint = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
         target = args.output / (case['id'] + '.json')
         if target.exists():
-            saved = json.loads(target.read_text(encoding='utf-8'))
+            try:
+                saved = json.loads(target.read_text(encoding='utf-8'))
+            except json.JSONDecodeError:
+                raise RuntimeError('Incomplete attempt record; no request sent') from None
             if saved.get('source_hash') != fingerprint:
                 raise RuntimeError('Cached input changed; choose a new result directory')
+            if saved.get('status') == 'started':
+                raise RuntimeError('Attempt in progress or interrupted; no request sent')
             if saved.get('status') != 'ok':
                 raise RuntimeError('Prior attempt failed; choose a new directory to retry')
             if args.live and saved['report'].get('generation_profile') != profile:
@@ -143,9 +158,9 @@ def main():
         else:
             from presentation_ml import generate
 
-            # Write intent first: interruption must not silently cause a paid repeat.
-            target.write_text(json.dumps({'status': 'started', 'source_hash': fingerprint}),
-                              encoding='utf-8')
+            # Only the process that exclusively creates the receipt may contact the provider.
+            with target.open('x', encoding='utf-8') as receipt:
+                json.dump({'status': 'started', 'source_hash': fingerprint}, receipt)
             start = time.monotonic()
             try:
                 from contextlib import nullcontext
@@ -169,7 +184,7 @@ def main():
                           'generation_profile': profile,
                           'candidate_saved': target.with_suffix('.candidate.json').is_file()}
                 saved = {'status': 'error', 'source_hash': fingerprint, 'report': report}
-            target.write_text(json.dumps(saved, ensure_ascii=False, indent=2), encoding='utf-8')
+            _publish_json(target, saved)
         results.append({'id': case['id'], **report})
         print(json.dumps({
             'id': case['id'], 'status': report['status'], 'cached': report['cached'],
@@ -178,8 +193,7 @@ def main():
             'repeated_fragment_count': len(report.get('repeated_content', [])),
             'forbidden_fragment_count': len(report.get('forbidden_fragments', [])),
         }), flush=True)
-    (args.output / 'summary.json').write_text(
-        json.dumps(results, ensure_ascii=False, indent=2), encoding='utf-8')
+    _publish_json(args.output / 'summary.json', results)
     return int(any(r['status'] == 'error' for r in results))
 
 

@@ -44,10 +44,11 @@ function useElapsed(startedAt: number | null) {
 /* Аккаунт в шапке                                                     */
 /* ------------------------------------------------------------------ */
 
-export function AccountControls({ login, busy, canStartNew, onNew, onLogout }: {
+export function AccountControls({ login, busy, canStartNew, hasUnsent, onNew, onLogout }: {
   login: string
   busy: boolean
   canStartNew: boolean
+  hasUnsent?: boolean
   onNew?: () => void
   onLogout: () => void
 }) {
@@ -62,7 +63,7 @@ export function AccountControls({ login, busy, canStartNew, onNew, onLogout }: {
       {onNew && (
         <Button variant="ghost" size="sm" disabled={!canStartNew} onClick={onNew}>
           <Plus aria-hidden />
-          <span className="max-xl:sr-only">Новая презентация</span>
+            <span className="max-xl:sr-only">{hasUnsent ? 'Вернуться к черновику' : 'Новая презентация'}</span>
         </Button>
       )}
       <Button variant="ghost" size="sm" disabled={busy} onClick={onLogout}>
