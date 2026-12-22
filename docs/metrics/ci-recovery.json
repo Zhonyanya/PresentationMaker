@@ -58,5 +58,22 @@
       "fix_versions": []
     }
   },
+  "github_after_fixture_fix": {
+    "revision": "b2b3c533539268cd2d84a048ed54a3fce9b6ea46",
+    "run": 51139193414,
+    "backend": {"passed": 1462, "failed": 0, "skipped": 0, "seconds": 77.61},
+    "frontend_passed": 139,
+    "pptx_slides": 8,
+    "browser": {"generation": "passed", "timeout_submissions": 1, "quota_submissions": 1},
+    "blocking_step": "pip-audit"
+  },
+  "temporary_audit_exception": {
+    "id": "GHSA-rr9w-vmjp-9cg9",
+    "only_package": "pillow",
+    "only_version": "13.0.0",
+    "required_fix_versions": [],
+    "expires_exclusive_utc": "2027-01-15T00:00:00Z",
+    "additional_tests_passed_locally": 15
+  },
   "model_calls": 0
 }

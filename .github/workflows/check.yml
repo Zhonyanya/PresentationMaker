@@ -71,7 +71,10 @@ jobs:
           done
       - run: uv run --locked pytest -q
       # Аудит Python-зависимостей по lock-файлу, как npm audit у фронтенда
-      - run: uv export --locked --no-dev --no-hashes --format requirements-txt -o /tmp/requirements.txt && uvx pip-audit==2.9.0 --no-deps --disable-pip -r /tmp/requirements.txt
+      - name: Audit production dependencies
+        run: |
+          uv export --locked --no-dev --no-hashes --format requirements-txt -o /tmp/requirements.txt
+          uv run --locked python -m tools.dependency_audit /tmp/requirements.txt
 
   deployment:
     runs-on: ubuntu-latest
