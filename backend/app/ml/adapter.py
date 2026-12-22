@@ -52,7 +52,22 @@ class FixtureAdapter:
         if settings.fixture_failure:
             raise AppError(502, "GENERATION_FAILED", "Тестовая ошибка ML.")
         if kind == "generate":
-            return json.loads((Path(__file__).parent / "fixtures" / "all-layouts.json").read_text())
+            path = Path(__file__).parent / "fixtures" / "all-layouts.json"
+            document = json.loads(path.read_text(encoding="utf-8"))
+            count = inputs["slideCount"]
+            cover, section, *content, closing = document["slides"]
+            # Short decks need space for content. Only include the section when
+            # all six layouts fit, keeping the original IDs for targeted edits.
+            middle = content[:count - 2] if count < 6 else [section, *content]
+            for number in range(6, count):
+                middle.append({
+                    "layout": "text",
+                    "id": f"fixture-extra-{number}",
+                    "title": f"Пример {number}",
+                    "body": "Дополнительный слайд тестовой презентации.",
+                })
+            document["slides"] = [cover, *middle, closing]
+            return document
         # Deterministic fixture only: preserves identities and modifies an explicit target's notes.
         document = copy.deepcopy(inputs["document"])
         targets = inputs.get("target_slide_ids") or [document["slides"][0]["id"]]

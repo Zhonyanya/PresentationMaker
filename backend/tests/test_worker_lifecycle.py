@@ -158,7 +158,7 @@ def test_execution_errors_clear_snapshot_and_do_not_publish(
 
 
 @pytest.mark.parametrize("timeout", [False, True])
-def test_job_progress_without_services(monkeypatch, caplog, timeout):
+def test_job_progress_without_services(monkeypatch, caplog, timeout, document):
     from contextlib import nullcontext
     from datetime import timedelta
     from types import SimpleNamespace
@@ -167,17 +167,17 @@ def test_job_progress_without_services(monkeypatch, caplog, timeout):
     now = worker.utcnow()
     job = SimpleNamespace(
         status="queued", deadline_at=now + timedelta(minutes=1), created_at=now,
-        input_snapshot={}, kind="generate",
+        input_snapshot={"slideCount": 6}, kind="generate",
     )
     db = Mock()
     db.begin.side_effect = nullcontext
     db.scalar.return_value = job
     monkeypatch.setattr(worker, "sync_sessions", lambda: lambda: nullcontext(db))
     monkeypatch.setattr(worker, "advance_phase", Mock(return_value=True))
-    monkeypatch.setattr(worker, "normalize_document", Mock(return_value={}))
     publish = Mock(return_value=True)
     monkeypatch.setattr(worker, "publish_result", publish)
     call = Mock(
+        return_value=document,
         side_effect=AppError(502, "ML_PROVIDER_TIMEOUT", "Safe message") if timeout else None
     )
     monkeypatch.setattr(worker, "call_ml", call)

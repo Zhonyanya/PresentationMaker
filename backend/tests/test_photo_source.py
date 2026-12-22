@@ -1,11 +1,11 @@
-from io import BytesIO
 import shutil
 import subprocess
+from io import BytesIO
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
-import pytest
 
 from app.auth.service import user_required
 from app.core.errors import AppError
@@ -28,7 +28,9 @@ def test_photo_orientation(fmt):
     assert prepared.size == (300, 450)
 
 
-@pytest.mark.parametrize("data", [b"not an image", b"%PDF-1.7", encoded(Image.new("L", (90, 90)), "PNG")])
+@pytest.mark.parametrize(
+    "data", [b"not an image", b"%PDF-1.7", encoded(Image.new("L", (90, 90)), "PNG")]
+)
 def test_bad_photo(data):
     with pytest.raises((ValueError, OSError)):
         prepare_photo(data)
@@ -37,7 +39,9 @@ def test_bad_photo(data):
 def test_photo_endpoint_with_real_ocr():
     if not shutil.which("tesseract"):
         pytest.skip("Tesseract not installed")
-    langs = subprocess.check_output(["tesseract", "--list-langs"], text=True, errors="replace").split()
+    langs = subprocess.check_output(
+        ["tesseract", "--list-langs"], text=True, errors="replace"
+    ).split()
     if not {"rus", "eng", "osd"}.issubset(langs):
         pytest.skip("Missing OCR languages")
     try:
@@ -47,7 +51,9 @@ def test_photo_endpoint_with_real_ocr():
     image = Image.new("RGB", (1200, 900), "white")
     draw = ImageDraw.Draw(image)
     for index in range(5):
-        draw.text((100, 100+120*index), f"Sales report for April 202{index}", font=font, fill="black")
+        draw.text(
+            (100, 100 + 120 * index), f"Sales report for April 202{index}", font=font, fill="black"
+        )
     app = FastAPI()
     app.include_router(routes.router)
     for dependency in (user_required, routes.authenticated_csrf_guard, routes.write_limits):
@@ -67,7 +73,7 @@ def test_photo_endpoint_with_real_ocr():
 
 def test_review_does_not_guess_duplicate_coordinates():
     from app.presentations.photo_review import review_items
-    from app.presentations.source_blocks import SourceDocument, TextBlock, TableBlock
+    from app.presentations.source_blocks import SourceDocument, TableBlock, TextBlock
 
     source = SourceDocument((TextBlock("a", "Итог 20% 20%"),
                              TableBlock("b", (("Омск", "123"),))))

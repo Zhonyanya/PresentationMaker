@@ -1,5 +1,7 @@
 # Технический аудит PresentationMaker
 
+Исторический срез до исправлений. Продолжение — [восстановление CI и интеграционных тестов](CI_RECOVERY.md).
+
 **Срез [d4be5c9](https://github.com/Zhonyanya/PresentationMaker/commit/d4be5c9f971ae1f5ff5d7dc642f7fd7971d7af12) · ветка `experiment/fact-extraction-api` · 22 декабря 2026 г.**
 
 [Три схемы](diagrams/22-technical-audit.md) · [Числа и сценарии](metrics/technical-audit-d4be5c9.json) · [Проверки GitHub](https://github.com/Zhonyanya/PresentationMaker/actions/runs/51062678331) · [Приёмка 1.1.0](ENGINE_11_ACCEPTANCE.md)

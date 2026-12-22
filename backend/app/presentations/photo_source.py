@@ -65,7 +65,11 @@ def deskew(gray):
 
 def prepare_photo(data: bytes):
     with Image.open(BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as image:
-        if image.width * image.height > 25_000_000 or min(image.size) < 100 or getattr(image, "is_animated", False):
+        if (
+            image.width * image.height > 25_000_000
+            or min(image.size) < 100
+            or getattr(image, "is_animated", False)
+        ):
             raise ValueError("Unsupported dimensions or animation")
         image.draft("RGB", (1800, 1800))
         image.thumbnail((2400, 2400))

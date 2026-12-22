@@ -1,9 +1,9 @@
 """Optional review evidence for photo imports, never sent to the generator."""
+import re
+import subprocess
 from base64 import b64encode
 from collections import Counter
 from io import BytesIO
-import re
-import subprocess
 
 from PIL import Image
 

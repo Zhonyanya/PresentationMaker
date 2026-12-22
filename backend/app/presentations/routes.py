@@ -107,8 +107,9 @@ async def pdf_source(request: Request, user: CurrentUser):
 
 @router.post("/presentations/photo-source", dependencies=WRITE)
 async def photo_source(request: Request, user: CurrentUser):
-    from PIL import Image
     from cv2 import error as CVError
+    from PIL import Image
+
     from app.presentations.photo_source import read_photo
 
     try:

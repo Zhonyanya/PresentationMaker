@@ -265,7 +265,10 @@ def main():
                 "button", name="Скачать PPTX", exact=True
             ).click()
         with zipfile.ZipFile(BytesIO(open(downloaded.value.path(), "rb").read())) as archive:
-            assert "ppt/slides/slide6.xml" in archive.namelist()
+            slide_files = [
+                n for n in archive.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)
+            ]
+            assert sorted(slide_files) == [f"ppt/slides/slide{i}.xml" for i in range(1, 9)]
             assert (
                 "Тестовая правка фикстуры"
                 in archive.read("ppt/notesSlides/notesSlide3.xml").decode()

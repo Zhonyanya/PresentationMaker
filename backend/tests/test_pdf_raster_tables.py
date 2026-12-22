@@ -60,7 +60,7 @@ def test_thick_rules_are_single_boundaries():
     assert len(grid[0]) == 3
     # Intersections extend the outer rules by half the stroke width.
     assert len(grid[1]) == 4
-    assert all(abs(y - center) <= 2 for y, center in zip(grid[1], (50, 150, 250, 350)))
+    assert all(abs(y - center) <= 2 for y, center in zip(grid[1], (50, 150, 250, 350), strict=True))
 
 
 def test_blank_cell_requires_blank_pixels():
@@ -82,7 +82,7 @@ def test_borderless_table_needs_alignment_and_numbers():
     rows = (("City", "Count"), ("A", "15"), ("B", "0"), ("C", "12"))
     tsv = "level\tleft\ttop\twidth\theight\ttext\n" + "\n".join(
         f"5\t{x}\t{y*25}\t30\t12\t{value}"
-        for y, row in enumerate(rows) for x, value in zip((10, 160), row)
+        for y, row in enumerate(rows) for x, value in zip((10, 160), row, strict=True)
     )
     assert borderless_table(tsv) == rows
     assert not borderless_table(tsv.replace("160\t25", "80\t25"))

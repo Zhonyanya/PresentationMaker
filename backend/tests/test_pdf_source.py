@@ -526,7 +526,9 @@ def test_table_survives_empty_page_ocr_without_region(monkeypatch):
     table = SourceTable((0, 0, 100, 100), (("Город", "Объём"), ("Казань", "420")))
     monkeypatch.setattr(adapter, "read_pdf", lambda stream: (page,))
     monkeypatch.setattr(adapter, "recognize_pdf_pages", lambda stream, numbers: {})
-    monkeypatch.setattr(adapter, "recognize_pdf_tables", lambda stream, numbers, recovered: ({1: (table,)}, {}))
+    monkeypatch.setattr(
+        adapter, "recognize_pdf_tables", lambda stream, numbers, recovered: ({1: (table,)}, {})
+    )
     doc, missing = adapter.read_pdf_import(BytesIO())
     assert not missing
     assert doc.blocks[0].rows == table.rows

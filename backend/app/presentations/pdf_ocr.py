@@ -30,7 +30,9 @@ def _render_page(source: BinaryIO, number: int) -> tuple[bytes, float]:
 
 def recognize_pdf_pages(source: BinaryIO, numbers: Iterable[int]) -> dict[int, str]:
     """Return recognized page text without changing page identities or source order."""
-    return _recognize(numbers, lambda number: _render_page(source, number)[0], 55, OCR_PAGE_LIMIT, "1")
+    return _recognize(
+        numbers, lambda number: _render_page(source, number)[0], 55, OCR_PAGE_LIMIT, "1"
+    )
 
 
 def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dict[PdfRegion, str]:
@@ -125,8 +127,8 @@ def _page_reading_order(text: str) -> str:
     if (len(pairs) >= 3 and all(len(pair) == 2 for pair in pairs)
             and all(len(part.split()) >= 3 for pair in pairs for part in pair)
             and all(sum(part.endswith((".", "!", "?")) for part in column) >= 2
-                    for column in zip(*pairs))):
-        return "\n\n".join("\n".join(column) for column in zip(*pairs))
+                    for column in zip(*pairs, strict=True))):
+        return "\n\n".join("\n".join(column) for column in zip(*pairs, strict=True))
     return re.sub(r" {2,}", " ", text)
 
 

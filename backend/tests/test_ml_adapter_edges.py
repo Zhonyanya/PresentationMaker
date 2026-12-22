@@ -7,6 +7,19 @@ import pytest
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.ml.adapter import FixtureAdapter, ModuleAdapter, get_adapter
+from app.presentations.schemas import normalize_document
+
+
+@pytest.mark.parametrize("count", range(3, 21))
+def test_fixture_matches_requested_count(count, document, monkeypatch):
+    monkeypatch.setattr(get_settings(), "fixture_delay", 0)
+    raw = FixtureAdapter().invoke("generate", {"slideCount": count})
+    slides = normalize_document(raw, generation=True, max_bytes=8_000_000)["slides"]
+    assert len(slides) == len({s["id"] for s in slides}) == count
+    assert slides[0]["layout"] == "title" and slides[-1]["layout"] == "closing"
+    assert any(s["layout"] == "text" for s in slides)
+    if count == 6:
+        assert raw == document
 
 
 def test_missing_ml_module_is_unavailable(monkeypatch):

@@ -1,0 +1,62 @@
+{
+  "base": "1fcd555d18ac507005b49c8e087feb9195aca303",
+  "baseline_run": 51136889878,
+  "fixture_raw_counts": {
+    "requested_range": [
+      3,
+      20
+    ],
+    "before": 1,
+    "after": 18,
+    "unchanged_at": 6
+  },
+  "linux_regression": {
+    "baseline_revision": "d4be5c9",
+    "before": {
+      "passed": 1409,
+      "failed": 34,
+      "skipped": 0
+    },
+    "targeted": {
+      "old_failed_cases": 34,
+      "new_preservation_case": 1,
+      "passed": 34,
+      "failed": 1
+    },
+    "after_logout_fix": {
+      "rerun": 1,
+      "passed": 1
+    },
+    "known_failures_reproduced_after_fixes": 0
+  },
+  "local": {
+    "backend_focused_passed": 273,
+    "frontend_passed": 139,
+    "frontend_files": 11,
+    "schema_diff": false,
+    "ruff_ci_paths": {
+      "before": 21,
+      "after": 0
+    },
+    "npm_audit": {
+      "before": {
+        "moderate": 1,
+        "critical": 1
+      },
+      "after": {
+        "moderate": 0,
+        "critical": 0,
+        "total": 0
+      }
+    },
+    "pip_audit": {
+      "dependencies": 73,
+      "findings": 1,
+      "package": "pillow",
+      "version": "13.0.0",
+      "id": "GHSA-rr9w-vmjp-9cg9",
+      "fix_versions": []
+    }
+  },
+  "model_calls": 0
+}

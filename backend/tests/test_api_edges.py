@@ -128,11 +128,10 @@ def test_global_active_limit_includes_other_users(client, database, monkeypatch)
         assert db.scalar(select(func.count()).select_from(Presentation)) == 1
 
 
-def test_logout_does_not_cancel_accepted_job(client, database, monkeypatch, document):
+def test_logout_does_not_cancel_accepted_job(client, database):
     _, token = register(client)
     accepted = generate(client, token).json()
     assert client.post("/api/v1/auth/logout", headers=headers(token)).status_code == 204
-    monkeypatch.setattr(worker, "call_ml", lambda *args: document)
     worker.execute_job.run(accepted["job_id"])
     assert client.get(accepted["status_url"]).status_code == 401
     with database() as db:

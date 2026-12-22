@@ -16,7 +16,6 @@ from celery import Celery
 from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy import delete, select, text, update
 
-from app.presentations.slide_count import exact_slide_count
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.process import exchange
@@ -25,6 +24,7 @@ from app.db.models import Job, Presentation, Session, utcnow
 from app.jobs.service import ACTIVE
 from app.ml.errors import PROVIDER_FAILURE_REASONS, PROVIDER_PHASES, PUBLIC_ERRORS
 from app.presentations.schemas import normalize_document, validate_revision
+from app.presentations.slide_count import exact_slide_count
 
 logger = logging.getLogger(__name__)
 settings = get_settings()

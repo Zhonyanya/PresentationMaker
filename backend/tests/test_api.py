@@ -86,7 +86,8 @@ def test_generation_and_idempotency(client, database):
     assert generate(client, token, slideCount=9).status_code == 409
     assert execute(client, accepted)["status"] == "succeeded"
     current = read(client, accepted)
-    assert current["slide_count"] == 6 and current["requested_slide_count"] == 8
+    assert current["slide_count"] == current["requested_slide_count"] == 8
+    assert len(current["document"]["slides"]) == 8
     # Повторная доставка не должна повторно вызывать ML или применять результат.
     execute_job.run(accepted["job_id"])
     assert read(client, accepted) == current

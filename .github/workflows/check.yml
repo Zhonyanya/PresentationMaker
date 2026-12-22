@@ -62,6 +62,13 @@ jobs:
           python-version: '3.13'
       - run: uv sync --locked
       - run: uv run --locked ruff check app tests alembic
+      - name: Install OCR languages for photo integration test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-rus tesseract-ocr-eng tesseract-ocr-osd
+          for lang in rus eng osd; do
+            tesseract --list-langs | grep -Fx "$lang"
+          done
       - run: uv run --locked pytest -q
       # Аудит Python-зависимостей по lock-файлу, как npm audit у фронтенда
       - run: uv export --locked --no-dev --no-hashes --format requirements-txt -o /tmp/requirements.txt && uvx pip-audit==2.9.0 --no-deps --disable-pip -r /tmp/requirements.txt

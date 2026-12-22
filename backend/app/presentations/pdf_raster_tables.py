@@ -68,8 +68,9 @@ def raster_grids(image: Image.Image, headers: dict[Grid, int] | None = None) -> 
 
     for (left, right), lines in rules.items():
         ys = []
+        previous = None
         for y in lines:
-            if not ys or y - previous > 3:
+            if previous is None or y - previous > 3:
                 first = y
                 ys.append(y)
             previous = y
@@ -144,7 +145,7 @@ def borderless_table(tsv):
     if len(words) < 8 or len(words) % 2:
         return ()
     rows = []
-    for left, right in zip(words[::2], words[1::2]):
+    for left, right in zip(words[::2], words[1::2], strict=True):
         a, b = sorted((left, right), key=lambda item: item[2])
         h = max(int(w[0]["height"]) for w in (a, b))
         x, y = int(a[0]["left"]), int(b[0]["left"])

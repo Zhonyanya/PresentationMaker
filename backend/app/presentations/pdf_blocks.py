@@ -15,7 +15,12 @@ from app.presentations.source_blocks import (
     TextBlock,
 )
 
-from .pdf_ocr import OCR_PAGE_LIMIT, recognize_pdf_pages, recognize_pdf_regions, recognize_pdf_tables
+from .pdf_ocr import (
+    OCR_PAGE_LIMIT,
+    recognize_pdf_pages,
+    recognize_pdf_regions,
+    recognize_pdf_tables,
+)
 from .pdf_source import (
     SourcePage,
     SourceParagraph,
@@ -59,7 +64,8 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
     recovered = recognize_pdf_pages(source, unreadable) if unreadable else {}
     scanned = tuple(page for page in pages if page.number in unreadable[:OCR_PAGE_LIMIT])
     raster_tables, cleaned = (
-        recognize_pdf_tables(source, (page.number for page in scanned), recovered) if scanned else ({}, {})
+        recognize_pdf_tables(source, (page.number for page in scanned), recovered)
+        if scanned else ({}, {})
     )
     regions = tuple(
         (page.number, bounds)
