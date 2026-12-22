@@ -12,14 +12,15 @@ def _provider_error(code):
     return AppError(502, code, PUBLIC_ERRORS[code])
 
 
-def _request_document(*, system, payload, schema, timeout):
+def _request_document(*, system, payload, schema, timeout, model=None,
+                      max_tokens=None, usage=None):
     # Import inside invocation: readiness must not initialize the model or SDK.
     import httpx
     from gigachat import GigaChat
     from gigachat.exceptions import LengthFinishReasonError, ResponseError
 
     credentials = os.getenv("GIGACHAT_CREDENTIALS", "").strip()
-    model = os.getenv("GIGACHAT_MODEL", "").strip()
+    model = model or os.getenv("GIGACHAT_MODEL", "").strip()
     if not credentials or not model:
         raise RuntimeError("GigaChat credentials and model must be configured")
     options = dict(model=model,
@@ -48,6 +49,7 @@ def _request_document(*, system, payload, schema, timeout):
                     {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
                 ],
                 "temperature": 0.2, "stream": False,
+                **({"max_tokens": max_tokens} if max_tokens is not None else {}),
                 "response_format": {"type": "json_schema", "schema": schema, "strict": True},
             })
     except httpx.TransportError as exc:
@@ -68,6 +70,11 @@ def _request_document(*, system, payload, schema, timeout):
         else:
             code, reason = "ML_PROVIDER_REJECTED", "upstream_4xx"
         raise ProviderFailure(code, f"{phase}_{reason}") from None
+    if usage is not None:
+        for field in ('prompt_tokens', 'completion_tokens'):
+            count = getattr(getattr(response, 'usage', None), field, None)
+            if type(count) is int and count >= 0:
+                usage[field] = count
     choice = response.choices[0] if response.choices else None
     if choice and choice.finish_reason == "blacklist":
         raise ProviderFailure("ML_PROVIDER_REJECTED", "blacklist")
