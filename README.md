@@ -23,6 +23,7 @@
 - [Достоверность фактов и спорные значения](docs/FACTUALITY.md) · [Схема 26](docs/diagrams/26-factuality.md)
 - [Охват и независимая оценка](docs/COVERAGE_TRIAL.md) · [Протокол](docs/COVERAGE_PROTOCOL.md) · [Схема 27](docs/diagrams/27-coverage-trial.md)
 - [Семантическое извлечение и два вызова GigaChat](docs/SEMANTIC_EXTRACTION.md) · [Схема 28](docs/diagrams/28-semantic-extraction.md)
+- [Сверка 40 фактов и оценка валидатора](docs/SEMANTIC_REVIEW.md) · [Схема 29](docs/diagrams/29-semantic-review.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 
 - **[Контракт подключения ML](ML_CONTRACT.md)** — обязательный интерфейс, формат данных и ограничения совместимости.

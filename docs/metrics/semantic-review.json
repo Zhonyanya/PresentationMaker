@@ -1,0 +1,534 @@
+{
+  "commit": "2070715c6e13a281cb47e929064cdd6d4fee1429",
+  "contract": "semantic-v2",
+  "code": "85d36a437fa376f9eb8bb5983d050fcc9ef5c5d863004aa32caa81f9b162047e",
+  "source_sha256": "2e24e8a50918a6c0844643e9670e458e9778955be2c236bcf0f9aa48d0e621dd",
+  "independent": false,
+  "reviewers": 1,
+  "additional_model_calls": 0,
+  "grades": {
+    "D": "supported_locally",
+    "C": "supported_with_document_context",
+    "P": "partial_or_wrong_qualifier",
+    "W": "unsupported_relation"
+  },
+  "summary": {
+    "grades": {
+      "D": 14,
+      "C": 15,
+      "P": 9,
+      "W": 2
+    },
+    "decisions": {
+      "rejected": {
+        "D": 10,
+        "C": 15,
+        "P": 8,
+        "W": 1
+      },
+      "review": {
+        "D": 4,
+        "C": 0,
+        "P": 1,
+        "W": 1
+      },
+      "corroborated": {
+        "D": 0,
+        "C": 0,
+        "P": 0,
+        "W": 0
+      }
+    },
+    "first_reason": {
+      "period": {
+        "D": 2,
+        "C": 10,
+        "P": 2,
+        "W": 0
+      },
+      "subject": {
+        "D": 2,
+        "C": 4,
+        "P": 0,
+        "W": 0
+      },
+      "unconfirmed": {
+        "D": 4,
+        "C": 0,
+        "P": 1,
+        "W": 1
+      },
+      "schema": {
+        "D": 4,
+        "C": 0,
+        "P": 5,
+        "W": 1
+      },
+      "measurement": {
+        "D": 2,
+        "C": 0,
+        "P": 1,
+        "W": 0
+      },
+      "comparison_period": {
+        "D": 0,
+        "C": 1,
+        "P": 0,
+        "W": 0
+      }
+    },
+    "goals": {
+      "total": 15,
+      "supported": 7,
+      "partial": 6,
+      "missing": 2,
+      "matched_by_prior_scorer": 5
+    },
+    "supported_before": 29,
+    "supported_after_schema": 25,
+    "supported_after_literal": 4,
+    "supported_auto": 0
+  },
+  "rows": [
+    {
+      "document": "r2",
+      "index": 1,
+      "sentence": 3,
+      "candidate_sha256": "59f6debfc943b7a0fad225af7fa2e74d1895bb0b84b98930a83d07b50542549c",
+      "grade": "P",
+      "related_goal": 1,
+      "comment": "Рост EBITDA на 0,9% за II квартал верен, утрачен МСФО 17.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r2",
+      "index": 2,
+      "sentence": 5,
+      "candidate_sha256": "36b35a8d8dea7077b8ee0f44c9b0ff6dbe444e97bb0b5332f228e05e4d893a03",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Снижение чистой прибыли на 15,5% верно, квартал задан в №3.",
+      "verdict": "rejected",
+      "reason": "subject"
+    },
+    {
+      "document": "r2",
+      "index": 3,
+      "sentence": 3,
+      "candidate_sha256": "daa82309cc8b9261c5b0c39ced5d352ea141e8b08dc68aa232cb5e47af1483e3",
+      "grade": "P",
+      "related_goal": 2,
+      "comment": "Уровень EBITDA 72,8 млрд руб. верен, утрачен МСФО 17.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r2",
+      "index": 4,
+      "sentence": 5,
+      "candidate_sha256": "0a6558a94838c279e0b56162ed33f8ed4d9ffd212cef264c9c8c98f5ab1787f5",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Чистая прибыль 29,8 млрд руб. верна, квартал задан в №3.",
+      "verdict": "rejected",
+      "reason": "subject"
+    },
+    {
+      "document": "r2",
+      "index": 5,
+      "sentence": 7,
+      "candidate_sha256": "315d3cfed0e9a3177aaa56242670896ab5a783a19c5c6d6cf99870f38ae5692c",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Рост скорректированной EBITDA на 7,2% указан для отчётного периода.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r2",
+      "index": 6,
+      "sentence": 9,
+      "candidate_sha256": "521c4f5e6a7179101dc6ebfc75d326cafed8220b3e207c7768c15f58b50582de",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Рост валовой прибыли на 17,6% верен, квартал задан в №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r2",
+      "index": 7,
+      "sentence": 11,
+      "candidate_sha256": "0cc7fde399a81428d12018ba144d97ee915de0e3010c970d5755279547176200",
+      "grade": "P",
+      "related_goal": null,
+      "comment": "Рост выручки на 21,6% верен, годовое сравнение записано вместо отчётного периода.",
+      "verdict": "review",
+      "reason": "unconfirmed"
+    },
+    {
+      "document": "r2",
+      "index": 8,
+      "sentence": 17,
+      "candidate_sha256": "6ec9f17547d85b42f6accc578f779b76bdd61e10de4d0d97da8b0da83aad676d",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Рост выручки на 24,2% за 2024 год подтверждён.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r5",
+      "index": 1,
+      "sentence": 3,
+      "candidate_sha256": "4d54b3a510fa848f235d48ea286ccbc9156a9d17a0cad91fc5c580ff125e1334",
+      "grade": "P",
+      "related_goal": 1,
+      "comment": "Прибыль 16,765 млн руб. за 2024 год верна, опущен РСБУ.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r5",
+      "index": 2,
+      "sentence": 3,
+      "candidate_sha256": "0103ed4f38be233ce2226fffc1109ac31e30bd99c92cd36afc35a400a0240ed8",
+      "grade": "P",
+      "related_goal": 2,
+      "comment": "Убыток 10,742 млрд руб. годом ранее верен, опущен РСБУ.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r5",
+      "index": 3,
+      "sentence": 4,
+      "candidate_sha256": "cd1e545a89851824673efc44ef8c175e9cdd30fc72228bbdd18dae2e49f81045",
+      "grade": "C",
+      "related_goal": 3,
+      "comment": "Рост выручки на 7,6% подтверждён, 2024 год задан в №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r5",
+      "index": 4,
+      "sentence": 5,
+      "candidate_sha256": "c7953d90953cc663af9d7af7fd58b97d97233f5ff4374dd06ceb3d164c603153",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Рост выручки через ОРЭМ на 8% подтверждён, год из №3.",
+      "verdict": "rejected",
+      "reason": "subject"
+    },
+    {
+      "document": "r5",
+      "index": 5,
+      "sentence": 6,
+      "candidate_sha256": "8e0ed696241ef14f7230f6fc3bde6d71621c609b3db33941ce1ca22eea4d4e53",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Рост выручки от теплоэнергии на 7% подтверждён, год из №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r5",
+      "index": 6,
+      "sentence": 7,
+      "candidate_sha256": "a62078dc727d956e15d539c342911555f73bbb842048fa45fbb24ac82088fe8c",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Прочие доходы снизились на 10%, год из №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r5",
+      "index": 7,
+      "sentence": 8,
+      "candidate_sha256": "4f61a2405a9489525a744b2eb90168e38c7b4decb6c5510fe747d85ec6b520e9",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Прочие расходы сократились в пять раз, год из №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r5",
+      "index": 8,
+      "sentence": 18,
+      "candidate_sha256": "b7d88e0a94ae51205943164a96865aadf0e525f3d27a5b9fc52fcb9c5e3e8545",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Доля 83,4% и лето 2023 года подтверждены, название показателя вынесено в target.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r7",
+      "index": 1,
+      "sentence": 3,
+      "candidate_sha256": "b2c63d6dc0c641c4fced11b53a77fd2701d218ce34e446c08abcb949ded345da",
+      "grade": "D",
+      "related_goal": 1,
+      "comment": "Чистый долг 522,6 млрд руб. за 2024 год верен, название компании сокращено.",
+      "verdict": "rejected",
+      "reason": "subject"
+    },
+    {
+      "document": "r7",
+      "index": 2,
+      "sentence": 3,
+      "candidate_sha256": "f09381c23fc241804a8eb241e3806e09fe3a3bb06b3fa0e105cd5ae2fa649838",
+      "grade": "D",
+      "related_goal": 2,
+      "comment": "Рост чистого долга на 31% к 2023 году подтверждён.",
+      "verdict": "rejected",
+      "reason": "subject"
+    },
+    {
+      "document": "r7",
+      "index": 3,
+      "sentence": 5,
+      "candidate_sha256": "54261b1cf7a7141fd78878283b0d99b7ee587aa587a1092cd9328957b9f05463",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Отношение долга к OIBDA равно 2,62, множитель передан отдельно.",
+      "verdict": "rejected",
+      "reason": "measurement"
+    },
+    {
+      "document": "r7",
+      "index": 4,
+      "sentence": 5,
+      "candidate_sha256": "3061cd21c5bfe3bf09d0c33f68ac245784f9d3418184211ad566e74625383451",
+      "grade": "P",
+      "related_goal": null,
+      "comment": "Разница 0,42 вычислена из 2,62 и 2,2, второе число попало в поле периода.",
+      "verdict": "rejected",
+      "reason": "measurement"
+    },
+    {
+      "document": "r7",
+      "index": 5,
+      "sentence": 6,
+      "candidate_sha256": "2a59227f57f5a24064fe595603b13cadfcc8dea9bc3f34052bb43bd6e0e4b5b4",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Кредиты и займы 371,7 млрд руб. за 2024 год подтверждены.",
+      "verdict": "review",
+      "reason": "unconfirmed"
+    },
+    {
+      "document": "r7",
+      "index": 6,
+      "sentence": 10,
+      "candidate_sha256": "404e474601015e0c29363876d224f28f2616929407618d113932b7d223cd8175",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Рост свободного денежного потока на 11,6% и оба года есть в одном сегменте.",
+      "verdict": "review",
+      "reason": "unconfirmed"
+    },
+    {
+      "document": "r7",
+      "index": 7,
+      "sentence": 13,
+      "candidate_sha256": "6df364da71a0f4f778e638cf215ecabc046a05c354c6432bf936f1af80c004e1",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "78 млн пользователей на конец 2024 года подтверждены.",
+      "verdict": "rejected",
+      "reason": "measurement"
+    },
+    {
+      "document": "r7",
+      "index": 8,
+      "sentence": 14,
+      "candidate_sha256": "a290350e6ff4ce382794fbacb5907bc24495de4c8cb6acb87b99e78881156b6d",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Рост выручки на 9,43% к 2023 году верен, отчётный год указан в №13.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r8",
+      "index": 1,
+      "sentence": 3,
+      "candidate_sha256": "34bbe0cb4a753a19b1332dad5da6c889056212434212324f5e78504ef342a057",
+      "grade": "D",
+      "related_goal": 1,
+      "comment": "Прогноз роста выручки на 14% в 2025 году подтверждён, показатель в target.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r8",
+      "index": 2,
+      "sentence": 3,
+      "candidate_sha256": "c9847f65f778b24e1e3cfff489fcfff99138ef118c4dbb58228cbe8599cf6707",
+      "grade": "P",
+      "related_goal": 2,
+      "comment": "Прогноз роста OIBDA на 6% потерял признак приблизительности.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r8",
+      "index": 3,
+      "sentence": 4,
+      "candidate_sha256": "567619a5db4a30399ec72732306d9fae2a01caa30f30cab17f0d6c8445878ee9",
+      "grade": "P",
+      "related_goal": 3,
+      "comment": "Возможность достигнуть 1 трлн руб. в 2027 году передана как план вместо прогноза.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r8",
+      "index": 4,
+      "sentence": 5,
+      "candidate_sha256": "9cb5de247b239f77ece4ec562276bd8afba2227411419c353c80f9ba0699c546",
+      "grade": "P",
+      "related_goal": null,
+      "comment": "Прогноз роста на 15% верен, отдельный порог дохода 700 млрд руб. стал границей процента.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r8",
+      "index": 5,
+      "sentence": 6,
+      "candidate_sha256": "00400131e33288554fa2e2913c9d37b42817b372eaa61eaf8b637c1e2d7af9a4",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Рост выручки группы на 13,5% в 2023 году верен, показатель в target.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r8",
+      "index": 6,
+      "sentence": 7,
+      "candidate_sha256": "b2affebfe709dc523d4080ddab9a048ec3b514e42e974deb20c0b5f5e7bcc765",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Рост OIBDA на 6,4% верен, 2023 год задан в №6.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r8",
+      "index": 7,
+      "sentence": 9,
+      "candidate_sha256": "f280668b12a00159a42961b8bf76e000d0da5a4f34eaa92b5b445b7d3ce4024a",
+      "grade": "W",
+      "related_goal": null,
+      "comment": "Перечень направлений бизнеса не подтверждает выпуск продукции.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r8",
+      "index": 8,
+      "sentence": 10,
+      "candidate_sha256": "7b51c89bc343d508b75194c462c131d73ef56d141801b924b31fba3033ad0989",
+      "grade": "W",
+      "related_goal": null,
+      "comment": "Сообщение о преобразовании компании не задаёт извлечённую пару решения и автора.",
+      "verdict": "review",
+      "reason": "unconfirmed"
+    },
+    {
+      "document": "r12",
+      "index": 1,
+      "sentence": 3,
+      "candidate_sha256": "3e6a9f9a5fea1adb71cfd77c390b5c9f298db9330945ac40d68c73f3d0b244a7",
+      "grade": "D",
+      "related_goal": 1,
+      "comment": "Выручка по МСФО 259,281 млрд руб. и база сравнения подтверждены, контракт запрещает базу у уровня.",
+      "verdict": "rejected",
+      "reason": "schema"
+    },
+    {
+      "document": "r12",
+      "index": 2,
+      "sentence": 1,
+      "candidate_sha256": "011f5cdc6b0cb5869e0e806bf49f94a7ed93385ed308b843bf5de16666a9ce04",
+      "grade": "C",
+      "related_goal": 2,
+      "comment": "Рост на 13,7% в заголовке подтверждён, база 2023 года указана в №3.",
+      "verdict": "rejected",
+      "reason": "comparison_period"
+    },
+    {
+      "document": "r12",
+      "index": 3,
+      "sentence": 4,
+      "candidate_sha256": "a38e3a4ca7f48ae48c25b7c889354a0e3f23f423d00e8b7c7947e665084d1fbc",
+      "grade": "C",
+      "related_goal": 3,
+      "comment": "Снижение скорректированной EBITDA на 4,7% подтверждено, год из №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r12",
+      "index": 4,
+      "sentence": 4,
+      "candidate_sha256": "ba460acd8ef97ac7c81cb626c6fc33e3829c93df81019893b26caf3d8df13d54",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Снижение скорректированной чистой прибыли на 25,6% подтверждено, год из №3.",
+      "verdict": "rejected",
+      "reason": "subject"
+    },
+    {
+      "document": "r12",
+      "index": 5,
+      "sentence": 5,
+      "candidate_sha256": "27d5fe99903315188fef23336a224b2e20a5ad3c382b2e04ea4b76408b5d20f7",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Снижение чистой прибыли на 39,8% подтверждено, год из №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r12",
+      "index": 6,
+      "sentence": 6,
+      "candidate_sha256": "cb536cae1d76907347096d9dbe3c356581415cbb1ab6a58ce812db6315b2dc75",
+      "grade": "C",
+      "related_goal": null,
+      "comment": "Рост экспортной выручки на 34% подтверждён, год из №3.",
+      "verdict": "rejected",
+      "reason": "period"
+    },
+    {
+      "document": "r12",
+      "index": 7,
+      "sentence": 7,
+      "candidate_sha256": "99889c695e61083069f0790e14311d18cba7388605fdc92b8d9cafcccd100f67",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Продажи выросли на 9% к предыдущему году, оба условия указаны.",
+      "verdict": "review",
+      "reason": "unconfirmed"
+    },
+    {
+      "document": "r12",
+      "index": 8,
+      "sentence": 7,
+      "candidate_sha256": "531436f69e381edaaf14792dd8ee13f8427309aa0266bfebec84c68b2c8dc766",
+      "grade": "D",
+      "related_goal": null,
+      "comment": "Среднее повышение цен на 5,4% за 2024 год подтверждено.",
+      "verdict": "review",
+      "reason": "unconfirmed"
+    }
+  ]
+}
