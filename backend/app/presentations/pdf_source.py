@@ -129,6 +129,7 @@ class SourcePage:
     column_breaks: tuple[float, ...] = ()
     equations: tuple[tuple[str, tuple[float, float, float, float]], ...] = ()
     raster_regions: tuple[tuple[float, float, float, float], ...] = ()
+    scan_body_top: float | None = None
 
 
 def _contains(outer, inner):
@@ -432,6 +433,27 @@ def reading_regions[T](
     yield from (columns[key] for key in sorted(columns))
 
 
+def _staggered_gaps(lines):
+    """Vote once per pair of nearby, disjoint lines of prose, never per word."""
+    pairs = []
+    previous = None
+    for line in lines:
+        if (len(line['text'].split()) < 2 or not any(c.isalpha() for c in line['text'])
+                or not all(char['upright'] for char in line['chars'])):
+            previous = None
+            continue
+        if previous is not None:
+            left, right = sorted((previous, line), key=lambda item: item['x0'])
+            height = min(item['bottom'] - item['top'] for item in (left, right))
+            if (abs(left['top'] - right['top']) <= height
+                    and right['x0'] - left['x1'] >= max(_MIN_COLUMN_GAP, 2.5 * height)):
+                pairs.append([(0, left['x1'], right['x0'])])
+                previous = None
+                continue
+        previous = line
+    return pairs
+
+
 def _positioned_lines(prose):
     lines = prose.extract_text_lines()
     # Text maps can attribute several letters of a ligature to one glyph.
@@ -440,6 +462,10 @@ def _positioned_lines(prose):
         line['chars'] = list({id(char): char for char in line['chars']}.values())
     gaps_by_line = [_line_gaps(line) for line in lines]
     breaks = _column_breaks(gaps_by_line)
+    if not breaks:
+        pairs = _staggered_gaps(lines)
+        if len(pairs) >= 3:
+            breaks = _column_breaks(pairs)
     if not breaks:
         return (lines,), breaks
 
@@ -484,6 +510,21 @@ def _positioned_lines(prose):
     items = [(top, left, right, line.get('starts_band', False), line)
              for top, left, right, line in positioned]
     return tuple(reading_regions(items, breaks)), breaks
+
+
+def _scan_body_top(page) -> float | None:
+    """A running header/footer over a page-sized raster is not a body text layer."""
+    if not any(image['width'] >= 0.6 * page.width and image['height'] >= 0.6 * page.height
+               for image in page.images):
+        return None
+    margin = 0.08 * page.height
+    top = page.bbox[1] + margin
+    if any(
+        char['text'].strip() and top <= (char['top'] + char['bottom']) / 2 <= page.bbox[3] - margin
+        for char in page.chars
+    ):
+        return None
+    return top
 
 
 def read_pdf(source: BinaryIO, *, max_pages: int = 250) -> tuple[SourcePage, ...]:
@@ -535,6 +576,7 @@ def read_pdf(source: BinaryIO, *, max_pages: int = 250) -> tuple[SourcePage, ...
                 tables, images, figures,
                 tuple(paragraph for region in regions for paragraph in _prose_paragraphs(region)),
                 breaks, tuple(numbered_equations(prose)), raster_regions,
+                scan_body_top=_scan_body_top(page) if any(regions) and not tables else None,
             ))
             page.close()
     return tuple(result)

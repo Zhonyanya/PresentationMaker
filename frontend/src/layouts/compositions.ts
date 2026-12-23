@@ -1,4 +1,5 @@
 import type { TextSlide } from '@/domain/presentation'
+import { readableColor } from '@/theme/presentation-theme'
 import { contentBox, contentChrome, fittedText, lines } from './chrome'
 import { firstSentence, paragraphsOf } from './content-utils'
 import type { Box, SceneChart, SceneElement, SlideScene } from './scene'
@@ -225,10 +226,10 @@ function metricElements(
   const width = box.w / 2
   return [...composition.values.flatMap((item, index): SceneElement[] => {
     const x = box.x + index * width
-    const foreground = index === 0 ? colors.primary : colors.textOnPrimary
+    const fill = index === 0 ? colors.surface : colors.primary
+    const foreground = readableColor(index === 0 ? colors.primary : colors.textOnPrimary, fill)
     return [
-      { type: 'rect', box: { x, y: box.y, w: width, h: box.h * 0.65 },
-        fill: index === 0 ? colors.surface : colors.primary },
+      { type: 'rect', box: { x, y: box.y, w: width, h: box.h * 0.65 }, fill },
       compositionText(ctx, 'metricLabel', item.label,
         { x: x + 0.36, y: box.y + 0.3, w: width - 0.72, h: 0.48 },
         { max: typography.columnHeading, min: 13 }, foreground, true),

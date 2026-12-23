@@ -1,7 +1,7 @@
 import type { Slide } from '@/domain/presentation'
-import type { PresentationTheme } from '@/theme/presentation-theme'
+import { contrastRatio, MIN_TEXT_CONTRAST, type PresentationTheme } from '@/theme/presentation-theme'
 import { buildPresentationScenes } from './registry'
-import type { Box, SceneElement, SceneText } from './scene'
+import type { Box, SceneElement, SceneText, SlideScene } from './scene'
 import { isEmptyText } from './scene'
 import { estimateTextHeight } from './text-fit'
 
@@ -19,6 +19,7 @@ type LayoutWarning = { code: 'empty-content' } | (ElementLocation & (
   | { code: 'estimated-text-clipping' | 'reduced-text-size'; fontSize: number }
   | { code: 'outside-slide' | 'outside-content-band' }
   | { code: 'overlapping-content'; with: ElementLocation }
+  | { code: 'low-contrast'; ratio: number }
 ))
 
 function location(element: VisibleElement, index: number): ElementLocation {
@@ -60,10 +61,32 @@ function verticalCoverage(boxes: Box[], start: number, end: number) {
   return Math.round(1000 * occupied / (end - start)) / 1000
 }
 
+export function auditMetricContrast(scene: SlideScene): LayoutWarning[] {
+  const warnings: LayoutWarning[] = []
+  scene.elements.forEach((element, index) => {
+    if (element.type !== 'text' || isEmptyText(element)
+        || !['metricLabel', 'metricValue'].includes(element.field)) return
+    const box = element.box
+    // The last enclosing rectangle painted before this field is its local background.
+    let background = scene.background
+    for (let i = index - 1; i >= 0; i--) {
+      const tile = scene.elements[i]
+      if (tile.type === 'rect' && tile.box.x <= box.x && tile.box.y <= box.y
+          && tile.box.x + tile.box.w >= box.x + box.w && tile.box.y + tile.box.h >= box.y + box.h) {
+        background = tile.fill
+        break
+      }
+    }
+    const ratio = contrastRatio(element.style.color, background)
+    if (ratio < MIN_TEXT_CONTRAST) warnings.push({ code: 'low-contrast', ...location(element, index), ratio })
+  })
+  return warnings
+}
+
 export function auditPresentation(slides: Slide[], theme: PresentationTheme) {
   return buildPresentationScenes(slides, theme).map((scene, index) => {
     const slide = slides[index]
-    const warnings: LayoutWarning[] = []
+    const warnings = auditMetricContrast(scene)
     const contents: { where: ElementLocation; bounds: Box; fontSize?: number }[] = []
     const { contentTop, contentBottom } = theme.spacing
     const hasContentBand = slide.layout === 'text' || slide.layout === 'bullets' || slide.layout === 'two-column'

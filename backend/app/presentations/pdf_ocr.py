@@ -11,8 +11,13 @@ from typing import BinaryIO
 from PIL import Image, ImageOps
 from pypdfium2 import PdfDocument, PdfiumError
 
-from .pdf_raster_tables import borderless_table, raster_cells, raster_grids, text_outside_tables
-from .pdf_source import PDF_RENDER_LOCK, SourceTable, render_pdf_region
+from .pdf_raster_tables import (
+    borderless_table,
+    paragraphs_outside_tables,
+    raster_cells,
+    raster_grids,
+)
+from .pdf_source import PDF_RENDER_LOCK, SourceParagraph, SourceTable, render_pdf_region
 
 OCR_PAGE_LIMIT = 12
 
@@ -45,7 +50,7 @@ def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dic
 
 def recognize_pdf_tables(
     source: BinaryIO, numbers: Iterable[int], page_text: dict[int, str] | None = None,
-) -> tuple[dict[int, tuple[SourceTable, ...]], dict[int, str]]:
+) -> tuple[dict[int, tuple[SourceTable, ...]], dict[int, tuple[SourceParagraph, ...]]]:
     """Recognize ruled grids and isolated two-column numeric tables."""
     deadline = monotonic() + 25
     recovered = {}
@@ -69,11 +74,11 @@ def recognize_pdf_tables(
             try:
                 tsv = _run_tesseract(png, "1", min(remaining, 12), "tsv")
                 bounds = [tuple(coord * scale for coord in table.bounds) for table in tables]
-                text = text_outside_tables(tsv, bounds)
+                paragraphs = paragraphs_outside_tables(tsv, bounds, scale)
             except (OSError, subprocess.SubprocessError, ValueError, KeyError):
                 continue
-            if text is not None:
-                cleaned[number] = text
+            if paragraphs is not None:
+                cleaned[number] = paragraphs
     return recovered, cleaned
 
 

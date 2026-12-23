@@ -1,0 +1,296 @@
+{
+  "baseline": "d30dcd93aa01681e99297c418e97d1f6aeccd584",
+  "environment": "Windows, Tesseract 5.4.0.20240606 rus+eng, Arial, synthetic PDF/PNG and slide XML",
+  "live_model_calls": 0,
+  "import_cases": 6,
+  "fields_per_format": 8,
+  "color_pair": ["foreground", "background"],
+  "minimum_contrast": 4.5,
+  "table_marker_order": [
+    "4275",
+    "1290",
+    "2985",
+    "1568"
+  ],
+  "before": {
+    "passed_import_cases": 2,
+    "readable_fields_per_format": 6,
+    "import": {
+      "without_number": {
+        "length": 171,
+        "markers": 2,
+        "correct_order": true,
+        "unreadable_pages": []
+      },
+      "with_number": {
+        "length": 1,
+        "markers": 0,
+        "correct_order": false,
+        "unreadable_pages": []
+      },
+      "scan_table": {
+        "marker_blocks": [
+          [0],
+          [1],
+          [1],
+          [0]
+        ],
+        "unique_markers": true,
+        "order": ["text", "table"],
+        "before_after_same_block": true,
+        "table_markers": 2,
+        "unreadable_pages": []
+      },
+      "columns_0pt": {
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "unreadable_pages": []
+      },
+      "columns_7pt": {
+        "order": [
+          0,
+          4,
+          1,
+          5,
+          2,
+          6,
+          3,
+          7
+        ],
+        "unreadable_pages": []
+      },
+      "photo": {
+        "marker_blocks": [
+          [0],
+          [1],
+          [1],
+          [0]
+        ],
+        "unique_markers": true,
+        "order": ["text", "table"],
+        "before_after_same_block": true,
+        "table_markers": 2,
+        "review_count": 2
+      }
+    },
+    "metric_cards": [
+      {
+        "primary": "#123456",
+        "measurements": [
+          {
+            "value": "ExampleA",
+            "scene": ["#123456", "#F2F4F7"],
+            "pptx": ["#123456", "#F2F4F7"],
+            "contrast": 11.542
+          },
+          {
+            "value": "314",
+            "scene": ["#123456", "#F2F4F7"],
+            "pptx": ["#123456", "#F2F4F7"],
+            "contrast": 11.542
+          },
+          {
+            "value": "ExampleB",
+            "scene": ["#FFFFFF", "#123456"],
+            "pptx": ["#FFFFFF", "#123456"],
+            "contrast": 12.717
+          },
+          {
+            "value": "159",
+            "scene": ["#FFFFFF", "#123456"],
+            "pptx": ["#FFFFFF", "#123456"],
+            "contrast": 12.717
+          }
+        ],
+        "warnings": []
+      },
+      {
+        "primary": "#F2F4F7",
+        "measurements": [
+          {
+            "value": "ExampleA",
+            "scene": ["#F2F4F7", "#F2F4F7"],
+            "pptx": ["#F2F4F7", "#F2F4F7"],
+            "contrast": 1
+          },
+          {
+            "value": "314",
+            "scene": ["#F2F4F7", "#F2F4F7"],
+            "pptx": ["#F2F4F7", "#F2F4F7"],
+            "contrast": 1
+          },
+          {
+            "value": "ExampleB",
+            "scene": ["#000000", "#F2F4F7"],
+            "pptx": ["#000000", "#F2F4F7"],
+            "contrast": 19.059
+          },
+          {
+            "value": "159",
+            "scene": ["#000000", "#F2F4F7"],
+            "pptx": ["#000000", "#F2F4F7"],
+            "contrast": 19.059
+          }
+        ],
+        "warnings": []
+      }
+    ]
+  },
+  "after": {
+    "passed_import_cases": 6,
+    "readable_fields_per_format": 8,
+    "import": {
+      "without_number": {
+        "length": 171,
+        "markers": 2,
+        "correct_order": true,
+        "unreadable_pages": []
+      },
+      "with_number": {
+        "length": 171,
+        "markers": 2,
+        "correct_order": true,
+        "unreadable_pages": []
+      },
+      "scan_table": {
+        "marker_blocks": [
+          [0],
+          [1],
+          [1],
+          [2]
+        ],
+        "unique_markers": true,
+        "order": [
+          "text",
+          "table",
+          "text"
+        ],
+        "before_after_same_block": false,
+        "table_markers": 2,
+        "unreadable_pages": []
+      },
+      "columns_0pt": {
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "unreadable_pages": []
+      },
+      "columns_7pt": {
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "unreadable_pages": []
+      },
+      "photo": {
+        "marker_blocks": [
+          [0],
+          [1],
+          [1],
+          [2]
+        ],
+        "unique_markers": true,
+        "order": [
+          "text",
+          "table",
+          "text"
+        ],
+        "before_after_same_block": false,
+        "table_markers": 2,
+        "review_count": 2
+      }
+    },
+    "metric_cards": [
+      {
+        "primary": "#123456",
+        "measurements": [
+          {
+            "value": "ExampleA",
+            "scene": ["#123456", "#F2F4F7"],
+            "pptx": ["#123456", "#F2F4F7"],
+            "contrast": 11.542
+          },
+          {
+            "value": "314",
+            "scene": ["#123456", "#F2F4F7"],
+            "pptx": ["#123456", "#F2F4F7"],
+            "contrast": 11.542
+          },
+          {
+            "value": "ExampleB",
+            "scene": ["#FFFFFF", "#123456"],
+            "pptx": ["#FFFFFF", "#123456"],
+            "contrast": 12.717
+          },
+          {
+            "value": "159",
+            "scene": ["#FFFFFF", "#123456"],
+            "pptx": ["#FFFFFF", "#123456"],
+            "contrast": 12.717
+          }
+        ],
+        "warnings": []
+      },
+      {
+        "primary": "#F2F4F7",
+        "measurements": [
+          {
+            "value": "ExampleA",
+            "scene": ["#000000", "#F2F4F7"],
+            "pptx": ["#000000", "#F2F4F7"],
+            "contrast": 19.059
+          },
+          {
+            "value": "314",
+            "scene": ["#000000", "#F2F4F7"],
+            "pptx": ["#000000", "#F2F4F7"],
+            "contrast": 19.059
+          },
+          {
+            "value": "ExampleB",
+            "scene": ["#000000", "#F2F4F7"],
+            "pptx": ["#000000", "#F2F4F7"],
+            "contrast": 19.059
+          },
+          {
+            "value": "159",
+            "scene": ["#000000", "#F2F4F7"],
+            "pptx": ["#000000", "#F2F4F7"],
+            "contrast": 19.059
+          }
+        ],
+        "warnings": []
+      }
+    ]
+  },
+  "local_checks": {
+    "windows_selected_backend_passed": 88,
+    "linux_selected_backend_passed": 88,
+    "linux_ocr": "Tesseract 5.5.0, DejaVu Sans",
+    "frontend_passed_before": 143,
+    "frontend_passed_after": 147,
+    "frontend_build": "passed",
+    "ruff": "passed"
+  }
+}

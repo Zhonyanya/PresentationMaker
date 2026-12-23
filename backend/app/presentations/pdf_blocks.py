@@ -57,11 +57,18 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
     pages = read_pdf(source)
     unreadable = tuple(
         page.number for page in pages
-        if not page.text.strip() and not any(
+        if (page.scan_body_top is not None or not page.text.strip()) and not any(
             cell and cell.strip() for table in page.tables for row in table.rows for cell in row
         )
     )
     recovered = recognize_pdf_pages(source, unreadable) if unreadable else {}
+    for page in pages:
+        if page.scan_body_top is not None and page.number in recovered:
+            margins = {line.strip() for line in page.text.splitlines()}
+            if all(line.strip() in margins for line in recovered[page.number].splitlines()
+                   if line.strip()):
+                # Reading just the native footer a second time is not a recovery.
+                del recovered[page.number]
     scanned = tuple(page for page in pages if page.number in unreadable[:OCR_PAGE_LIMIT])
     raster_tables, cleaned = (
         recognize_pdf_tables(source, (page.number for page in scanned), recovered)
@@ -73,12 +80,27 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
         for bounds in page.raster_regions
     )
     regional_text = recognize_pdf_regions(source, regions) if regions else {}
-    pages = tuple(
-        replace(page, text=cleaned.get(page.number, recovered.get(page.number, "")),
-                tables=raster_tables.get(page.number, ()))
-        if page.number in recovered or page.number in raster_tables else page
-        for page in pages
-    )
+
+    def restore(page: SourcePage) -> SourcePage:
+        number = page.number
+        if number not in recovered and number not in raster_tables:
+            return page
+        paragraphs = cleaned.get(number, ())
+        text = ("\n".join(part.text for part in paragraphs) if number in cleaned
+                else recovered.get(number, ""))
+        if page.scan_body_top is not None:
+            # Keep native headings missed by OCR without reintroducing a lone page number.
+            if text and not paragraphs:
+                paragraphs = (SourceParagraph(page.scan_body_top, 0, text),)
+            normalized = " ".join(text.split())
+            margins = [p for p in page.paragraphs if not p.text.strip().isdigit()
+                       and " ".join(p.text.split()) not in normalized]
+            paragraphs = tuple(sorted((*margins, *paragraphs), key=lambda p: p.top))
+            text = "\n".join(p.text for p in paragraphs)
+        return replace(page, text=text, paragraphs=paragraphs, column_breaks=(),
+                       tables=raster_tables.get(number, ()))
+
+    pages = tuple(restore(page) for page in pages)
     scan_images = tuple(
         (page.number, bounds) for page in scanned
         if page.number in recovered or page.number in raster_tables
@@ -86,7 +108,8 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
     )
     return (
         _build_pdf_source(source, pages, (*regions, *scan_images), regional_text),
-        tuple(n for n in unreadable if n not in recovered and n not in raster_tables),
+        tuple(n for n in unreadable if (n not in recovered and n not in raster_tables)
+              or (n in recovered and n in raster_tables and n not in cleaned)),
     )
 
 

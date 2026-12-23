@@ -184,12 +184,18 @@ function luminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+export const MIN_TEXT_CONTRAST = 4.5
+
+export function contrastRatio(foreground: string, background: string) {
+  const fg = luminance(foreground)
+  const bg = luminance(background)
+  return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+}
+
 /** Сохраняет фирменный цвет текста, если он читается на данном фоне. */
 export function readableColor(preferred: string, background: string) {
-  const fg = luminance(preferred)
-  const bg = luminance(background)
-  if ((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) >= 4.5) return preferred
-  return bg > 0.179 ? '#000000' : '#FFFFFF'
+  if (contrastRatio(preferred, background) >= MIN_TEXT_CONTRAST) return preferred
+  return luminance(background) > 0.179 ? '#000000' : '#FFFFFF'
 }
 
 export function themeFor(brandbook?: Brandbook, base = presentationTheme): PresentationTheme {

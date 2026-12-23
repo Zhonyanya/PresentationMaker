@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import zlib
 from io import BytesIO
 
@@ -9,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from app.presentations.pdf_blocks import read_pdf_import
 from app.presentations.photo_source import read_photo
-from app.presentations.source_blocks import source_text
+from app.presentations.source_blocks import SourceDocument, source_text
 
 
 def pdf(commands, image=None):
@@ -77,7 +78,13 @@ def scan(with_table=False):
 def table_summary(doc):
     blocks = [b for b in doc.blocks if b.kind in ("text", "table")]
     rows = [b.rows for b in blocks if b.kind == "table"]
+    out = source_text(doc)
     return {
+        "marker_blocks": [
+            [i for i, block in enumerate(blocks) if key in source_text(SourceDocument((block,)))]
+            for key in ("4275", "1290", "2985", "1568")
+        ],
+        "unique_markers": all(out.count(key) == 1 for key in ("4275", "1290", "2985", "1568")),
         "order": [b.kind for b in blocks],
         "before_after_same_block": any(
             b.kind == "text" and "4275" in b.text and "1568" in b.text for b in blocks
@@ -96,6 +103,8 @@ def measure():
         results["with_number" if overlay else "without_number"] = {
             "length": len(out),
             "markers": sum(k in out for k in ("4275", "1568")),
+            "correct_order": out.count("4275") == out.count("1568") == 1
+            and out.index("4275") < out.index("1568"),
             "unreadable_pages": list(missing),
         }
     doc, missing = read_pdf_import(pdf(draw, scan(True)))
@@ -109,7 +118,7 @@ def measure():
         )
         doc, missing = read_pdf_import(pdf(cmds))
         out = source_text(doc)
-        order = sorted(range(8), key=lambda i: out.index(str(101 + i)))
+        order = [int(token) - 101 for token in re.findall(r"\b10[1-8]\b", out)]
         results[f"columns_{delta}pt"] = dict(order=order, unreadable_pages=list(missing))
     stream = BytesIO()
     scan(True).save(stream, "PNG")
@@ -118,5 +127,20 @@ def measure():
     return results
 
 
+def passes(result):
+    checks = {}
+    for key, case in result.items():
+        if key in ("without_number", "with_number"):
+            ok = case["correct_order"]
+        elif key.startswith("columns_"):
+            ok = case["order"] == list(range(8))
+        else:
+            ok = (case["order"] == ["text", "table", "text"] and case["unique_markers"]
+                  and case["marker_blocks"] == [[0], [1], [1], [2]])
+        checks[key] = ok and not case.get("unreadable_pages")
+    return checks
+
+
 if __name__ == "__main__":
-    print(json.dumps(measure(), indent=2))
+    result = measure()
+    print(json.dumps({"cases": result, "passed": passes(result)}, indent=2))

@@ -1,6 +1,10 @@
 from PIL import Image, ImageDraw
 
-from app.presentations.pdf_raster_tables import raster_cells, raster_grids, text_outside_tables
+from app.presentations.pdf_raster_tables import (
+    paragraphs_outside_tables,
+    raster_cells,
+    raster_grids,
+)
 
 
 def test_closed_rules_form_two_grids_with_the_same_column_boundaries():
@@ -33,8 +37,21 @@ def test_table_filter_keeps_repeated_number_and_caption_outside_grid():
         "5\t30\t30\t10\t7\t2\t1\t1\t82,2\n"
         "5\t30\t65\t10\t7\t3\t1\t1\t82,2"
     )
-    assert text_outside_tables(tsv, [(10, 20, 70, 50)]) == "Таблица 1\n82,2"
-    assert text_outside_tables(tsv, []) is None
+    parts = paragraphs_outside_tables(tsv, [(10, 20, 70, 50)], 2)
+    assert [(p.top, p.left, p.text) for p in parts] == [(1, 5, "Таблица 1"), (32.5, 15, "82,2")]
+    assert paragraphs_outside_tables("", [], 1) is None
+    assert paragraphs_outside_tables(tsv, [(0, 0, 80, 90)], 1) == ()
+
+
+def test_order_around_multiple_tables_even_when_page_ocr_skipped_cells():
+    tsv = (
+        "level\tleft\ttop\twidth\theight\tblock_num\tpar_num\tline_num\ttext\n"
+        "5\t10\t160\t15\t7\t1\t1\t1\tПосле\n"
+        "5\t10\t2\t15\t7\t2\t1\t1\tДо\n"
+        "5\t10\t75\t15\t7\t3\t1\t1\tМежду"
+    )
+    parts = paragraphs_outside_tables(tsv, [(0, 90, 50, 140), (0, 20, 50, 50)], 1)
+    assert [p.text for p in parts] == ["До", "Между", "После"]
 
 def test_ocr_quotes_are_literal_even_when_split_across_words():
     tsv = (

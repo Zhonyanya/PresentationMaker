@@ -8,6 +8,8 @@ from itertools import groupby, pairwise
 
 from PIL import Image
 
+from .pdf_source import SourceParagraph
+
 Grid = tuple[tuple[int, ...], tuple[int, ...]]
 
 
@@ -20,19 +22,36 @@ def _words(tsv):
             yield word, text, x, y
 
 
-def text_outside_tables(tsv, bounds):
-    """Keep OCR lines outside accepted grids. Return None if no overlap was found."""
-    lines = defaultdict(list)
-    removed = False
+def paragraphs_outside_tables(tsv, bounds, scale):
+    """Keep OCR reading order within each band, with positions in PDF points."""
+    starts = sorted(top for _, top, _, _ in bounds)
+    bands = defaultdict(list)
+    seen = False
     for word, text, x, y in _words(tsv):
+        seen = True
         if any(left < x < right and top < y < bottom for left, top, right, bottom in bounds):
-            removed = True
-        else:
-            line = (word["block_num"], word["par_num"], word["line_num"])
+            continue
+        line = (word["block_num"], word["par_num"], word["line_num"])
+        left = int(word["left"])
+        bands[bisect_right(starts, y)].append(
+            (line, text, left, int(word["top"]), left + int(word["width"]))
+        )
+    if not seen:
+        return None  # Missing coordinates must not erase the first OCR pass.
+    paragraphs = []
+    for band, words in sorted(bands.items()):
+        lines = defaultdict(list)
+        for line, text, *_ in words:
             lines[line].append(text)
-    if removed:
-        return "\n".join(" ".join(words) for words in lines.values())
-    return None
+        top = min(w[3] for w in words)
+        if band:
+            top = max(top, starts[band - 1])
+        paragraphs.append(SourceParagraph(
+            top / scale, min(w[2] for w in words) / scale,
+            "\n".join(" ".join(parts) for parts in lines.values()),
+            max(w[4] for w in words) / scale,
+        ))
+    return tuple(paragraphs)
 
 
 def _runs(values):

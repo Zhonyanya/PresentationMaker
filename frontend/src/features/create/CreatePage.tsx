@@ -160,7 +160,9 @@ export function CreatePage({
         if (unreadable?.length) {
           const pages = unreadable.slice(0, 8).join(', ')
           const remaining = unreadable.length > 8 ? ` и ещё ${unreadable.length - 8}` : ''
-          toast.warning('PDF загружен частично', { description: `Не прочитаны страницы ${pages}${remaining}` })
+          toast.warning('PDF загружен частично', {
+            description: `Проверьте текст и порядок блоков на страницах ${pages}${remaining}. Часть данных могла не распознаться.`,
+          })
         }
         source = document
       } else {
