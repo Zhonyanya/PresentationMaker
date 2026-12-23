@@ -75,7 +75,7 @@ def test_program_and_goal_share_a_node():
 def test_delta_and_level_have_different_units():
     delta, level = facts(LEVEL)
     assert delta['qualifiers'] == dict(delta='12', direction='increase', unit='%')
-    assert level['qualifiers'] == dict(value='8,2', unit='млрд рублей')
+    assert level['qualifiers'] == dict(value='8,2', unit='млрд рублей', direction='increase')
 
 
 @pytest.mark.parametrize(('text', 'count'), [

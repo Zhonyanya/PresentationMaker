@@ -15,10 +15,10 @@ from typing import Literal
 
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
-from .extraction.conflicts import _amount, _day, period_key
+from .extraction.conflicts import _amount, _day, observation_points, period_key
 from .extraction.context import allows_period, period_anchors
 from .extraction.quantities import bound_kind, disjoint_bounds, product_count
-from .extraction.report_relations import _HEADING, _PENDING
+from .extraction.report_relations import _HEADING, pending_heading, results_heading
 from .knowledge_graph import (
     KnowledgeGraph,
     RelationEdge,
@@ -81,6 +81,7 @@ class _Assertion:
     negative: bool
     disputed: bool
     bound: str
+    direction: str | None
 
 
 def _assertion(graph: KnowledgeGraph, edge: RelationEdge) -> _Assertion:
@@ -90,6 +91,7 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge) -> _Assertion:
 
     relation = (endpoint(edge.subject), edge.relation, endpoint(edge.target), edge.verb)
     fields = dict(edge.qualifiers)
+    direction = fields.pop('direction', None) if edge.relation == 'metric_observation' else None
     bound = bound_kind(fields)
     fields.pop('bound', None)
     values = {}
@@ -135,7 +137,7 @@ def _assertion(graph: KnowledgeGraph, edge: RelationEdge) -> _Assertion:
                 values[name] = raw
     context = (status, tuple(sorted(fields.items())))
     return _Assertion(relation, context, tuple(sorted(values.items())), negative,
-                      bool(edge.conflict), bound)
+                      bool(edge.conflict), bound, direction)
 
 
 def _expired(until):
@@ -200,8 +202,21 @@ class _Index:
                     continue
                 addresses.append(Address(anchor.block_id, anchor.page, anchor.start,
                                          stop, role='reference'))
-            claim = _assertion(graph, edge)
-            self.by_relation[claim.relation].append((claim, addresses))
+            for point in observation_points(edge):
+                claim = _assertion(graph, point)
+                self.by_relation[claim.relation].append((claim, addresses))
+
+    def resolve_edge(self, graph, edge):
+        results = [self.resolve(_assertion(graph, point)) for point in observation_points(edge)]
+        if len(results) == 1:
+            return results[0]
+        evidence = tuple(dict.fromkeys(a for _, _, addresses in results for a in addresses))
+        # A match for one year cannot certify the whole comparison.
+        priority = {'CONTRADICTED': 2, 'INSUFFICIENT_EVIDENCE': 1, 'SUPPORTED': 0}
+        verdict, reason, _ = max(
+            results, key=lambda row: (row[1] == 'source_conflict', priority[row[0]]),
+        )
+        return verdict, reason, evidence
 
     def resolve(self, claim):
         related = self.by_relation.get(claim.relation, ())
@@ -210,11 +225,19 @@ class _Index:
             return 'INSUFFICIENT_EVIDENCE', 'context' if related else 'relation', ()
         evidence = tuple(dict.fromkeys(a for _, addresses in matches for a in addresses))
         outcomes = set()
+        unknown_direction = False
         for source, _ in matches:
             if source.disputed:
                 return 'INSUFFICIENT_EVIDENCE', 'source_conflict', evidence
             if source.values == claim.values and source.bound == claim.bound:
-                outcomes.add('polarity' if source.negative != claim.negative else 'match')
+                if source.negative != claim.negative:
+                    outcomes.add('polarity')
+                elif claim.direction and not source.direction:
+                    unknown_direction = True
+                elif claim.direction and source.direction != claim.direction:
+                    outcomes.add('direction')
+                else:
+                    outcomes.add('match')
             elif not source.negative and not claim.negative:
                 if source.bound != 'exact' or claim.bound != 'exact':
                     pair = [(item.bound, dict(item.values)['value']) for item in (source, claim)]
@@ -222,6 +245,8 @@ class _Index:
                         continue
                 outcomes.add('value')
         if not outcomes:
+            if unknown_direction:
+                return 'INSUFFICIENT_EVIDENCE', 'direction', evidence
             bounded = claim.bound != 'exact' or any(s.bound != 'exact' for s, _ in matches)
             return 'INSUFFICIENT_EVIDENCE', 'bound' if bounded else 'other_negative', evidence
         if len(outcomes) > 1:
@@ -282,7 +307,7 @@ def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeG
         sid = slide['id']
         if slide_ids is not None and sid not in slide_ids:
             continue
-        pending = bool(_PENDING.match(slide.get('title', '').strip()))
+        pending = pending_heading(slide.get('title', '').strip())
         for field, text in _fields(slide):
             if _expired(until):
                 checks.append(Check(sid, field, 0, len(text), 0, 'UNVERIFIED', 'budget'))
@@ -293,7 +318,8 @@ def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeG
             heading = None
             if field != 'title' and _HEADING.fullmatch(title.strip()):
                 heading = title.strip()
-            uncertain = field != 'title' and (pending or bool(_PENDING.match(title.strip())))
+            pending_title = field != 'title' and (pending or pending_heading(title.strip()))
+            uncertain = pending_title
             if field == 'body' and not uncertain and (table := index.table(title, text)):
                 checks.append(Check(sid, field, 0, len(text), 0, *table))
                 continue
@@ -303,8 +329,10 @@ def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeG
                     heading = content
                 elif heading and (not allows_period(content) or not re.search(r'\d', content)):
                     heading = None
-                if _PENDING.match(line[0].strip()) and not re.search(r'[.!?]$', line[0].strip()):
+                if pending_heading(content):
                     uncertain = True
+                elif results_heading(content):
+                    uncertain = pending_title
                 for offset, sentence in _sentences(ReportText(None, line[0])):
                     start = line.start() + offset
                     where = sid, field, start, start + len(sentence)
@@ -322,7 +350,7 @@ def verify_document(source: SourceDocument, document: dict, *, graph: KnowledgeG
                             if heading and heading != sentence:
                                 parts.insert(0, ReportText(None, heading, 'heading'))
                             parsed = build_knowledge_graph(parts)
-                            claims = tuple(index.resolve(_assertion(parsed, e))
+                            claims = tuple(index.resolve_edge(parsed, e)
                                            for e in parsed.edges)
                             if any(e.partial_sentence for e in parsed.edges):
                                 # A matching fragment cannot confirm the rest of the slide sentence.

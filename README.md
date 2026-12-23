@@ -20,6 +20,7 @@
 - [Восстановление CI и интеграционных проверок](docs/CI_RECOVERY.md) · [Схема 23](docs/diagrams/23-ci-recovery.md)
 - [Сохранность черновиков, повторы и платные попытки](docs/DATA_RELIABILITY.md) · [Схема 24](docs/diagrams/24-data-reliability.md)
 - [Импорт PDF и фотографий, контраст карточек в PPTX](docs/IMPORT_RENDERING.md) · [Схема 25](docs/diagrams/25-import-rendering.md)
+- [Достоверность фактов и спорные значения](docs/FACTUALITY.md) · [Схема 26](docs/diagrams/26-factuality.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 
 - **[Контракт подключения ML](ML_CONTRACT.md)** — обязательный интерфейс, формат данных и ограничения совместимости.

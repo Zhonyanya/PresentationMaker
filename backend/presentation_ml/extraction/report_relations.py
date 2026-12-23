@@ -191,6 +191,21 @@ def _extract(text: str, heading: str | None) -> tuple[Assertion, ...]:
     return ()
 
 
+def pending_heading(text: str) -> bool:
+    """A sentence about a plan is not a forecast section for the following facts."""
+    if not _PENDING.match(text) or _PASSIVE_DECISION.match(text):
+        return False
+    return not text.endswith(('.', '!', '?')) or bool(re.fullmatch(
+        r'(?:\d+[.)] )?(?:прогнозы?|планы?|задачи|цели)(?: на [^.!?]+)?\.', text, re.I,
+    ))
+
+
+def results_heading(text: str) -> bool:
+    return bool(_HEADING.fullmatch(text)) or text.lower().rstrip(':') in {
+        'итоги', 'результаты', 'фактические результаты', 'достижения',
+    }
+
+
 @dataclass
 class ReportContext:
     """Keep quoted instructions and non-factual headings out of undated claims."""
@@ -208,11 +223,10 @@ class ReportContext:
         for line in phrase.splitlines():
             stripped = line.strip()
             if _PENDING.match(stripped) and not _PASSIVE_DECISION.match(stripped):
-                self.pending = True
+                if pending_heading(stripped):
+                    self.pending = True
                 return False
-            if _HEADING.fullmatch(stripped) or stripped.lower().rstrip(':') in {
-                'итоги', 'результаты', 'фактические результаты', 'достижения',
-            }:
+            if results_heading(stripped):
                 self.pending = False
         return not self.pending
 

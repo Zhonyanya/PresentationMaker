@@ -49,7 +49,7 @@ CASES = (
         ('Валовая прибыль', 'metric_change', 'Валовая прибыль', 'reported',
          dict(delta='12', direction='increase', unit='%')),
         ('Валовая прибыль', 'metric_observation', 'Валовая прибыль', 'reported',
-         dict(value='8,2', unit='млрд рублей')))),
+         dict(value='8,2', unit='млрд рублей', direction='increase')))),
     ('Цены в Омской области в июне 2025 года, по данным ведомства, выросли на 2% к маю.', (
         ('Цены в Омской области', 'metric_change', 'Цены в Омской области', 'reported',
          dict(delta='2', unit='%', direction='increase', period='июне 2025 года',
@@ -155,7 +155,8 @@ def test_negation_stays_with_its_own_action():
 
 
 @pytest.mark.parametrize(('text', 'relation', 'fields'), [
-    ('Доля снизилась до 8%.', 'metric_observation', dict(value='8', unit='%')),
+    ('Доля снизилась до 8%.', 'metric_observation',
+     dict(value='8', unit='%', direction='decrease')),
     ('Доля снизилась на 8%.', 'metric_change', dict(delta='8', unit='%', direction='decrease')),
 ])
 def test_same_number_level_vs_change(text, relation, fields):
@@ -167,7 +168,7 @@ def test_same_number_level_vs_change(text, relation, fields):
 def test_paired_level_without_comma():
     change, level = extract_roles(clause('Выручка выросла на 5% до 4 млн рублей.'))
     assert dict(change.qualifiers) == dict(delta='5', direction='increase', unit='%')
-    assert dict(level.qualifiers) == dict(value='4', unit='млн рублей')
+    assert dict(level.qualifiers) == dict(value='4', unit='млн рублей', direction='increase')
 
 
 @pytest.mark.parametrize('text', [

@@ -200,7 +200,8 @@ def _level(frame: _Frame, raw: str, pos: int, common: dict[str, str]) -> tuple[A
     final = _amount(raw)
     if not final or not _attached(frame, raw, pos, 'до'):
         return ()
-    fields = dict(value=final[0], unit=final[1], **common)
+    direction = 'increase' if _UP.fullmatch(frame.root.text.lower()) else 'decrease'
+    fields = dict(value=final[0], unit=final[1], direction=direction, **common)
     return (Assertion(frame.subject, 'metric_observation', frame.subject, 'reported',
                       tuple(fields.items())),)
 

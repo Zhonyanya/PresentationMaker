@@ -1,0 +1,237 @@
+{
+  "baseline": "a2bc8d54a77f451e10da7b77a3e6b91a602cd0a0",
+  "baseline_actions": "https://github.com/Zhonyanya/PresentationMaker/actions/runs/51311615181",
+  "live_model_calls": 0,
+  "tests": {
+    "baseline_github": {"backend": 1493, "frontend": 147, "deployment": "success"},
+    "local_linux": {"backend": 1523, "new_factuality_tests": 30, "warnings": 1}
+  },
+  "check_fields": [
+    "verdict",
+    "reason",
+    "evidence_count"
+  ],
+  "false_support_cases": [
+    "opposite_trend",
+    "invented_trend",
+    "comparison_conflict",
+    "pending_sentence"
+  ],
+  "equivalent_amount_cases": [
+    "duplicate_decimal",
+    "duplicate_scale",
+    "duplicate_limit_12"
+  ],
+  "unchanged_controls": [
+    "control_conflict",
+    "control_duplicate",
+    "control_same",
+    "control_wrong_value",
+    "future",
+    "negation"
+  ],
+  "verification_pairs": 20,
+  "selection_cases": 16,
+  "before": {
+    "false_support": 4,
+    "complete_variant_bundles": 0,
+    "verification": {
+      "false_alarms": 0,
+      "supported_controls": 20,
+      "correct_diagnoses": 20,
+      "detected": 20
+    },
+    "selection": {
+      "available": 291,
+      "selected": 192,
+      "targets": 56,
+      "hits": 51,
+      "blocks": 103,
+      "available_blocks": 132,
+      "split_groups": 0,
+      "recall_at_12": 0.9107142857142857,
+      "complete_cases": 13
+    },
+    "audit": {
+      "control_same": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED", "match", 1]]
+      },
+      "control_wrong_value": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["CONTRADICTED", "value", 1]]
+      },
+      "control_conflict": {
+        "edges": 2,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 2]]
+      },
+      "negation": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["CONTRADICTED", "polarity", 1]]
+      },
+      "future": {
+        "edges": 0,
+        "conflicts": 0,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE", "relation", 0]]
+      },
+      "opposite_trend": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED", "match", 1]]
+      },
+      "invented_trend": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED", "match", 1]]
+      },
+      "comparison_conflict": {
+        "edges": 2,
+        "conflicts": 0,
+        "selected": 2,
+        "checks": [["SUPPORTED", "match", 1]]
+      },
+      "pending_sentence": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED", "match", 1]]
+      },
+      "control_duplicate": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 3]]
+      },
+      "duplicate_decimal": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 3]]
+      },
+      "duplicate_scale": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 3]]
+      },
+      "duplicate_limit_12": {
+        "edges": 13,
+        "conflicts": 1,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 13]]
+      }
+    }
+  },
+  "after": {
+    "false_support": 0,
+    "complete_variant_bundles": 3,
+    "verification": {
+      "false_alarms": 0,
+      "supported_controls": 20,
+      "correct_diagnoses": 20,
+      "detected": 20
+    },
+    "selection": {
+      "available": 291,
+      "selected": 192,
+      "targets": 56,
+      "hits": 51,
+      "blocks": 103,
+      "available_blocks": 132,
+      "split_groups": 0,
+      "recall_at_12": 0.9107142857142857,
+      "complete_cases": 13
+    },
+    "audit": {
+      "control_same": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED", "match", 1]]
+      },
+      "control_wrong_value": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["CONTRADICTED", "value", 1]]
+      },
+      "control_conflict": {
+        "edges": 2,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 2]]
+      },
+      "negation": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["CONTRADICTED", "polarity", 1]]
+      },
+      "future": {
+        "edges": 0,
+        "conflicts": 0,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE", "relation", 0]]
+      },
+      "opposite_trend": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["CONTRADICTED", "direction", 1]]
+      },
+      "invented_trend": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["INSUFFICIENT_EVIDENCE", "direction", 1]]
+      },
+      "comparison_conflict": {
+        "edges": 2,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 2]]
+      },
+      "pending_sentence": {
+        "edges": 2,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 2]]
+      },
+      "control_duplicate": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 3]]
+      },
+      "duplicate_decimal": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 3]]
+      },
+      "duplicate_scale": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 3]]
+      },
+      "duplicate_limit_12": {
+        "edges": 13,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE", "source_conflict", 13]]
+      }
+    }
+  }
+}

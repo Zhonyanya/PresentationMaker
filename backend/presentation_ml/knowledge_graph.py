@@ -4,6 +4,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
+from functools import cached_property
 from itertools import pairwise
 from typing import Literal
 from uuid import uuid4
@@ -11,7 +12,7 @@ from uuid import uuid4
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .extraction.clauses import Clause, split_clauses
-from .extraction.conflicts import Conflict, annotate, period_key, schedule
+from .extraction.conflicts import Conflict, annotate, numeric_key, period_key, schedule
 from .extraction.context import period_anchors
 from .extraction.economic import annual_bullet, observations, rate_decision, statistical_levels
 from .extraction.identity import Anchor, OrganizationIndex, Reference
@@ -146,12 +147,13 @@ class RelationEdge:
     sentence_span: tuple[int, int] | None = None
     partial_sentence: bool = False
     period_anchor: Anchor | None = None
+    disputed_periods: frozenset[str] = frozenset()
 
     @property
     def is_output(self) -> bool:
         return self.relation == 'produces' or self.output_group is not None
 
-    @property
+    @cached_property
     def assertion_key(self) -> tuple:
         if self.product_lemma:
             fields = dict(self.qualifiers)
@@ -160,11 +162,8 @@ class RelationEdge:
                     product_count(fields, self.relation), bound_kind(fields),
                     fields.get('recipient'), fields.get('negated'))
         qualifiers = self.qualifiers
-        if (self.relation in {'metric_change', 'metric_observation'}
-                and 'period' in dict(qualifiers)):
-            qualifiers = tuple(sorted(
-                (k, period_key(v) if k == 'period' else v) for k, v in qualifiers
-            ))
+        if self.relation in {'metric_change', 'metric_observation', 'metric_comparison'}:
+            qualifiers = numeric_key(qualifiers)
         return (self.subject, self.relation, self.target, self.status, qualifiers, self.verb)
 
 
@@ -192,9 +191,17 @@ class KnowledgeGraph:
         """Select distinct assertions in source order, retaining their evidence."""
         if limit < 1:
             raise ValueError('Relation limit must be positive')
+        # A filter may remove the comparison but leave its disputed single-year
+        # observation (or vice versa). Neither is safe to present on its own.
+        excluded = set()
+        if relations is not None:
+            excluded = {e.conflict for e in self.edges
+                        if e.conflict and e.relation not in relations}
         selected = {}
         for edge in self.edges:
-            if relations is not None and edge.relation not in relations:
+            if edge.conflict in excluded or (
+                relations is not None and edge.relation not in relations
+            ):
                 continue
             selected.setdefault(edge.assertion_key, edge)
             if len(selected) == limit:

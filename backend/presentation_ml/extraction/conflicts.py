@@ -93,9 +93,55 @@ def period_key(period: str) -> str:
     return period
 
 
+def numeric_key(qualifiers):
+    """Canonical identity for selection only. Leave raw values and units in the graph."""
+    fields = dict(qualifiers)
+    if 'period' in fields:
+        fields['period'] = period_key(fields['period'])
+    unit = fields.get('unit')
+    if unit:
+        converted = {}
+        for key in ('value', 'delta', 'before', 'after', 'first_value', 'second_value'):
+            if key not in fields:
+                continue
+            amount = _amount({'value': fields[key], 'unit': unit})
+            if not amount:
+                break
+            converted['unit'], converted[key] = amount
+        else:
+            fields.update(converted)
+    return tuple(sorted(fields.items()))
+
+
+def observation_points(edge):
+    """Index year pairs without adding edges or manufacturing new source addresses."""
+    if edge.relation != 'metric_comparison' or edge.table_row is not None:
+        return (edge,)
+    fields = dict(edge.qualifiers)
+    if not fields.get('unit') or not all(
+        re.fullmatch(r'\d{4}', fields.get(f'{side}_period', '')) and f'{side}_value' in fields
+        for side in ('first', 'second')
+    ):
+        return (edge,)
+    common = {k: v for k, v in fields.items() if k not in {
+        'first_period', 'second_period', 'first_value', 'second_value',
+    }}
+    points = []
+    for side in ('first', 'second'):
+        year = fields[f'{side}_period']
+        point = dict(common, period=year, value=fields[f'{side}_value'])
+        points.append(replace(edge, relation='metric_observation', qualifiers=tuple(point.items()),
+                              conflict=edge.conflict if year in edge.disputed_periods else None))
+    return tuple(points)
+
+
 def annotate(edges):
     groups = defaultdict(list)
-    for i, edge in enumerate(edges):
+    directions = defaultdict(set)
+    comparison_years = {}
+    indexed = ((i, point) for i, original in enumerate(edges)
+               for point in observation_points(original))
+    for i, edge in indexed:
         fields = dict(edge.qualifiers)
         if edge.status in {'forecast', 'proposed'}:
             continue
@@ -152,7 +198,12 @@ def annotate(edges):
             fields.pop('value')
             fields.pop('unit', None)
             kind = 'value'
+            direction = fields.pop('direction', None)
             base += (unit, tuple(sorted(fields.items())))
+            if direction and not negative:
+                directions[base].add(direction)
+            if edges[i].relation == 'metric_comparison':
+                comparison_years[base, i] = fields['period']
         else:
             if edge.relation not in {'participates_in', 'implements', 'used_for',
                                      'aims_at', 'caused_by', 'decision_by', 'serves_as'}:
@@ -160,19 +211,47 @@ def annotate(edges):
             base += (edge.verb, tuple(sorted(fields.items())))
         groups[base].append((i, kind, value, negative))
 
-    result = list(edges)
-    serial = 0
+    # A comparison may connect two disputed years. The prompt needs one atomic
+    # bundle, but the verifier must know which individual years are disputed.
+    links = defaultdict(set)
+    kinds = {}
+    periods = defaultdict(set)
     for base, members in groups.items():
         positive = {v for _, _, v, neg in members if not neg}
         denied = {v for _, _, v, neg in members if neg}
         disagreement = positive & denied
         incompatible = (disjoint_bounds(positive) if base[1] in {'produces', 'metric_observation'}
                         else len(positive) > 1)
+        incompatible = incompatible or len(directions.get(base, ())) > 1
         if not incompatible and not disagreement:
             continue
+        indices = [i for i, _, value, neg in members if not neg or value in disagreement]
+        first = indices[0]
+        for i in indices:
+            links[first].add(i)
+            links[i].add(first)
+            if incompatible or i not in kinds:
+                kinds[i] = members[0][1] if incompatible else 'polarity'
+            if year := comparison_years.get((base, i)):
+                periods[i].add(year)
+
+    result = list(edges)
+    visited = set()
+    serial = 0
+    for root in links:
+        if root in visited:
+            continue
+        component = set()
+        stack = [root]
+        while stack:
+            i = stack.pop()
+            if i not in component:
+                component.add(i)
+                stack.extend(links[i] - component)
+        visited.update(component)
         serial += 1
-        tag = Conflict(f'conflict-{serial}', members[0][1] if incompatible else 'polarity')
-        for i, _, value, neg in members:
-            if not neg or value in disagreement:
-                result[i] = replace(edges[i], conflict=tag)
+        kind = 'value' if any(kinds[i] == 'value' for i in component) else kinds[root]
+        tag = Conflict(f'conflict-{serial}', kind)
+        for i in component:
+            result[i] = replace(edges[i], conflict=tag, disputed_periods=frozenset(periods[i]))
     return tuple(result)
