@@ -1,0 +1,779 @@
+{
+  "semantic-v1": {
+    "code": "ec14ada723faf8f67b21fe50677d2cd6b924772162a68a72d5a164f49617e71a",
+    "summary": {
+      "completed": 4,
+      "changed": 0,
+      "reused": 0,
+      "verdicts": {
+        "rejected": 77,
+        "review": 1
+      },
+      "reasons": {
+        "citation": 18,
+        "subject": 55,
+        "schema": 3,
+        "measurement": 1,
+        "unconfirmed": 1
+      },
+      "raw_marker_hits": 3,
+      "retained_marker_hits": 0,
+      "sent_facts": 0,
+      "sent_passages": 0,
+      "extraction": {
+        "calls": 5,
+        "seconds": 144.26,
+        "tokens": 30311
+      },
+      "generation": {
+        "calls": 4,
+        "seconds": 24.104,
+        "tokens": 15851
+      },
+      "total": {
+        "calls": 9,
+        "seconds": 168.364,
+        "tokens": 46162
+      },
+      "checks": {
+        "UNVERIFIED": 75,
+        "SUPPORTED": 2
+      },
+      "slides": {
+        "claims": 89,
+        "unsupported": 6,
+        "covered": 12,
+        "goals": 12
+      }
+    },
+    "documents": [
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "593913957562f2251d0e62870e7dfcf9192031d2e8d3aba6ea6bba0f4aca7c07",
+        "slides": 6,
+        "state": "complete",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "ca3c6cc7db22782d68c9751c4242d6ef62aa5a285ba60dd8f9928e44cb7d4abe",
+            "usage": {
+              "prompt_tokens": 1123,
+              "completion_tokens": 6606
+            },
+            "seconds": 39.097
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "c0e82d0191a7d563234011290bbd512e709b3092ac0e8c5fd233541ed25f7a07",
+            "usage": {
+              "prompt_tokens": 3258,
+              "completion_tokens": 702
+            },
+            "seconds": 5.638
+          }
+        ],
+        "verdicts": {
+          "rejected": 30
+        },
+        "reasons": {
+          "citation": 5,
+          "subject": 25
+        },
+        "sent_facts": 0,
+        "checks": {
+          "UNVERIFIED": 20,
+          "SUPPORTED": 2
+        },
+        "seconds": 48.71,
+        "id": "r2",
+        "reused": false,
+        "changed": false,
+        "raw_marker_hits": [],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            2,
+            0,
+            8,
+            9,
+            6,
+            0
+          ],
+          "issues_by_slide": {
+            "4": [
+              "expense_exclusions_current",
+              "expense_exclusions_prior"
+            ],
+            "5": [
+              "debt_without_net"
+            ]
+          },
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 25,
+          "unsupported": 3
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "03e4e17065cfaf41537b6f0718bb3de00fb7fde8741df425635a5933af846866",
+        "slides": 6,
+        "state": "complete",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "96e26a7af9f7a55867f03622b515f74e143d4aebac0804c2d5ab2b3f9097b374",
+            "usage": {
+              "prompt_tokens": 1176,
+              "completion_tokens": 4370
+            },
+            "seconds": 24.371
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "a31e8f25eecd94a15c85fada6faeda5f5bd863a44599b871a1c9328a2411846d",
+            "usage": {
+              "prompt_tokens": 3277,
+              "completion_tokens": 747
+            },
+            "seconds": 5.396
+          }
+        ],
+        "verdicts": {
+          "rejected": 22
+        },
+        "reasons": {
+          "subject": 17,
+          "schema": 2,
+          "citation": 3
+        },
+        "sent_facts": 0,
+        "checks": {
+          "UNVERIFIED": 18
+        },
+        "seconds": 30.302,
+        "id": "r5",
+        "reused": false,
+        "changed": false,
+        "raw_marker_hits": [],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            1,
+            4,
+            6,
+            4,
+            4,
+            1
+          ],
+          "issues_by_slide": {},
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 20,
+          "unsupported": 0
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "b2251d1484a3e2567aaf0f28566a0b399320d2f0e1632ce62868d23a12c27ae6",
+        "slides": 6,
+        "state": "complete",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "679e3c2dde9849e3ce26e0d4a059a53545c268223f92416e9bd93f3bebecf3e1",
+            "usage": {
+              "prompt_tokens": 1096,
+              "completion_tokens": 3743
+            },
+            "seconds": 23.471
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "4d3a3e46582dd1f87ebbf4ac7b6f5ab88dbcfb80fc23d41e1cffabd81477d21d",
+            "usage": {
+              "prompt_tokens": 3369,
+              "completion_tokens": 1053
+            },
+            "seconds": 7.519
+          }
+        ],
+        "verdicts": {
+          "rejected": 16
+        },
+        "reasons": {
+          "citation": 7,
+          "subject": 8,
+          "schema": 1
+        },
+        "sent_facts": 0,
+        "checks": {
+          "UNVERIFIED": 19
+        },
+        "seconds": 31.495,
+        "id": "r7",
+        "reused": false,
+        "changed": false,
+        "raw_marker_hits": [
+          2
+        ],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            0,
+            0,
+            8,
+            6,
+            7,
+            6
+          ],
+          "issues_by_slide": {},
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 27,
+          "unsupported": 0
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "b3c7125cbad9faa71a98c4e18bc0d9f8819d32efc1ad689504eb3e0f3bee1c1c",
+        "slides": 6,
+        "state": "complete",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "63385f52418b7ef7f60e1e46b53bb0734dda82d4132ac72b01acb895c38b9b1f",
+            "usage": {
+              "prompt_tokens": 701,
+              "completion_tokens": 1972
+            },
+            "seconds": 12.049
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "88f04073b11801808ccf986b871dec6fa44b6568bcc09980de71962c2e660e2c",
+            "usage": {
+              "prompt_tokens": 2883,
+              "completion_tokens": 562
+            },
+            "seconds": 5.551
+          }
+        ],
+        "verdicts": {
+          "rejected": 9,
+          "review": 1
+        },
+        "reasons": {
+          "citation": 3,
+          "subject": 5,
+          "measurement": 1,
+          "unconfirmed": 1
+        },
+        "sent_facts": 0,
+        "checks": {
+          "UNVERIFIED": 18
+        },
+        "seconds": 17.955,
+        "id": "r8",
+        "reused": false,
+        "changed": false,
+        "raw_marker_hits": [
+          1,
+          3
+        ],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            2,
+            0,
+            0,
+            5,
+            7,
+            3
+          ],
+          "issues_by_slide": {
+            "6": [
+              "future_holding_without_status",
+              "future_legal_separation_without_status",
+              "future_management_without_status"
+            ]
+          },
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 17,
+          "unsupported": 3
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "4021e130d2f2b54202232f2947968f87e8087fff5a90ce61fb8cbfb87487b029",
+        "slides": 6,
+        "state": "failed",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "9151b302b41d49ed0181c2b6cadee7ddf3482b977f965005286a9d6ea9bd007a",
+            "usage": {
+              "prompt_tokens": 1332,
+              "completion_tokens": 8192
+            },
+            "seconds": 45.272
+          }
+        ],
+        "seconds": 45.272,
+        "id": "r12",
+        "reused": false
+      }
+    ]
+  },
+  "semantic-v2": {
+    "code": "85d36a437fa376f9eb8bb5983d050fcc9ef5c5d863004aa32caa81f9b162047e",
+    "summary": {
+      "completed": 5,
+      "changed": 4,
+      "reused": 1,
+      "verdicts": {
+        "rejected": 34,
+        "review": 6
+      },
+      "reasons": {
+        "period": 14,
+        "subject": 6,
+        "unconfirmed": 6,
+        "schema": 10,
+        "measurement": 3,
+        "comparison_period": 1
+      },
+      "raw_marker_hits": 5,
+      "retained_marker_hits": 0,
+      "sent_facts": 0,
+      "sent_passages": 5,
+      "extraction": {
+        "calls": 5,
+        "seconds": 45.201,
+        "tokens": 11737
+      },
+      "generation": {
+        "calls": 4,
+        "seconds": 23.896,
+        "tokens": 16481
+      },
+      "total": {
+        "calls": 9,
+        "seconds": 69.097,
+        "tokens": 28218
+      },
+      "checks": {
+        "UNVERIFIED": 103
+      },
+      "slides": {
+        "claims": 129,
+        "unsupported": 3,
+        "covered": 15,
+        "goals": 15
+      }
+    },
+    "documents": [
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "593913957562f2251d0e62870e7dfcf9192031d2e8d3aba6ea6bba0f4aca7c07",
+        "slides": 6,
+        "state": "complete",
+        "contract": "semantic-v2",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "fae224929fdd9a8f3d912b3d7ca0a0cd41aeca1a1ee2892ecf1189afa15a129e",
+            "usage": {
+              "prompt_tokens": 1215,
+              "completion_tokens": 1222
+            },
+            "seconds": 10.133
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "2c783ef9321b15855ec8304f957a4585dfa2ec5a6b67ae100dd210ff4d21d0d6",
+            "usage": {
+              "prompt_tokens": 3346,
+              "completion_tokens": 628
+            },
+            "seconds": 4.624
+          }
+        ],
+        "verdicts": {
+          "rejected": 7,
+          "review": 1
+        },
+        "reasons": {
+          "period": 5,
+          "subject": 2,
+          "unconfirmed": 1
+        },
+        "sent_facts": 0,
+        "sent_passages": 1,
+        "checks": {
+          "UNVERIFIED": 18
+        },
+        "seconds": 17.772,
+        "id": "r2",
+        "reused": false,
+        "changed": true,
+        "raw_marker_hits": [],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            2,
+            0,
+            4,
+            8,
+            6,
+            6
+          ],
+          "issues_by_slide": {
+            "5": [
+              "expense_exclusions_current",
+              "expense_exclusions_prior"
+            ],
+            "6": [
+              "debt_without_net"
+            ]
+          },
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 26,
+          "unsupported": 3
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "03e4e17065cfaf41537b6f0718bb3de00fb7fde8741df425635a5933af846866",
+        "slides": 6,
+        "state": "complete",
+        "contract": "semantic-v2",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "8ed12319cd93117773104f8d8abb4ef58cb509d583e32009a177bb7e6f670be3",
+            "usage": {
+              "prompt_tokens": 1273,
+              "completion_tokens": 1258
+            },
+            "seconds": 8.384
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "a31e8f25eecd94a15c85fada6faeda5f5bd863a44599b871a1c9328a2411846d",
+            "usage": {},
+            "seconds": null,
+            "reused": true
+          }
+        ],
+        "verdicts": {
+          "rejected": 8
+        },
+        "reasons": {
+          "schema": 3,
+          "period": 4,
+          "subject": 1
+        },
+        "sent_facts": 0,
+        "sent_passages": 0,
+        "checks": {
+          "UNVERIFIED": 18
+        },
+        "seconds": 8.946,
+        "id": "r5",
+        "reused": true,
+        "changed": false,
+        "raw_marker_hits": [
+          3
+        ],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            1,
+            0,
+            4,
+            6,
+            4,
+            4
+          ],
+          "issues_by_slide": {},
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 19,
+          "unsupported": 0
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "b2251d1484a3e2567aaf0f28566a0b399320d2f0e1632ce62868d23a12c27ae6",
+        "slides": 6,
+        "state": "complete",
+        "contract": "semantic-v2",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "24f2e3507ee3bcb25ccdaa92b11794b230d8ebb88a10ebd23eee50a554a2f1c6",
+            "usage": {
+              "prompt_tokens": 1108,
+              "completion_tokens": 1276
+            },
+            "seconds": 8.189
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "2640059b4ba478920d9f43f0e0a8e5cbc96a41fadb23825553844391bcfb896e",
+            "usage": {
+              "prompt_tokens": 3546,
+              "completion_tokens": 956
+            },
+            "seconds": 6.619
+          }
+        ],
+        "verdicts": {
+          "rejected": 6,
+          "review": 2
+        },
+        "reasons": {
+          "subject": 2,
+          "measurement": 3,
+          "unconfirmed": 2,
+          "period": 1
+        },
+        "sent_facts": 0,
+        "sent_passages": 2,
+        "checks": {
+          "UNVERIFIED": 20
+        },
+        "seconds": 15.376,
+        "id": "r7",
+        "reused": false,
+        "changed": true,
+        "raw_marker_hits": [
+          1,
+          2
+        ],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            0,
+            0,
+            5,
+            7,
+            7,
+            6
+          ],
+          "issues_by_slide": {},
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 25,
+          "unsupported": 0
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "b3c7125cbad9faa71a98c4e18bc0d9f8819d32efc1ad689504eb3e0f3bee1c1c",
+        "slides": 6,
+        "state": "complete",
+        "contract": "semantic-v2",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "5feb05e7d60c2e90644430a8398f1bff6e52c8dd0663f5d313bf570a1d28ef50",
+            "usage": {
+              "prompt_tokens": 788,
+              "completion_tokens": 1032
+            },
+            "seconds": 10.081
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "8450204e725df9bafe427efa7c88b0e3ca729aa563c750226e6898dca7fec03b",
+            "usage": {
+              "prompt_tokens": 2963,
+              "completion_tokens": 648
+            },
+            "seconds": 6.389
+          }
+        ],
+        "verdicts": {
+          "rejected": 7,
+          "review": 1
+        },
+        "reasons": {
+          "schema": 6,
+          "period": 1,
+          "unconfirmed": 1
+        },
+        "sent_facts": 0,
+        "sent_passages": 1,
+        "checks": {
+          "UNVERIFIED": 18
+        },
+        "seconds": 16.804,
+        "id": "r8",
+        "reused": false,
+        "changed": true,
+        "raw_marker_hits": [],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            2,
+            0,
+            0,
+            5,
+            11,
+            4
+          ],
+          "issues_by_slide": {},
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 22,
+          "unsupported": 0
+        }
+      },
+      {
+        "model": "GigaChat-3-Ultra",
+        "source_sha256": "4021e130d2f2b54202232f2947968f87e8087fff5a90ce61fb8cbfb87487b029",
+        "slides": 6,
+        "state": "complete",
+        "contract": "semantic-v2",
+        "calls": [
+          {
+            "phase": "extraction",
+            "request_sha256": "0135c4320f0b4ee876abb7b3bceac768f16b1e3b74d3d41069f82fe06481e09e",
+            "usage": {
+              "prompt_tokens": 1314,
+              "completion_tokens": 1251
+            },
+            "seconds": 8.414
+          },
+          {
+            "phase": "generation",
+            "request_sha256": "5ef889a2590a3e0e8a27c904162ee73228946980ce4be2f83aa0c1f0a2189bf7",
+            "usage": {
+              "prompt_tokens": 3592,
+              "completion_tokens": 802
+            },
+            "seconds": 6.264
+          }
+        ],
+        "verdicts": {
+          "rejected": 6,
+          "review": 2
+        },
+        "reasons": {
+          "schema": 1,
+          "comparison_period": 1,
+          "period": 3,
+          "subject": 1,
+          "unconfirmed": 2
+        },
+        "sent_facts": 0,
+        "sent_passages": 1,
+        "checks": {
+          "UNVERIFIED": 29
+        },
+        "seconds": 15.741,
+        "id": "r12",
+        "reused": false,
+        "changed": true,
+        "raw_marker_hits": [
+          2,
+          3
+        ],
+        "retained_marker_hits": [],
+        "review": {
+          "claims_by_slide": [
+            1,
+            0,
+            9,
+            6,
+            5,
+            16
+          ],
+          "issues_by_slide": {},
+          "goals": [
+            1,
+            2,
+            3
+          ],
+          "claims": 37,
+          "unsupported": 0
+        }
+      }
+    ]
+  },
+  "baseline": {
+    "commit": "7faa4e2ca5fa787ddf529cc40bd343cd9d5e84b1",
+    "mode": "natasha",
+    "source": "coverage-trial.json",
+    "scores": {
+      "decks": 5,
+      "targets": 15,
+      "covered": 15,
+      "claims": 132,
+      "unsupported": 3,
+      "unsupported_rate": 0.022727272727272728,
+      "mean_deck_unsupported_rate": 0.025,
+      "decks_with_issues": 1,
+      "seconds_median": 7.46,
+      "seconds_total": 35.04,
+      "usage": {
+        "prompt_tokens": 13984,
+        "completion_tokens": 3670
+      }
+    }
+  },
+  "protocol": {
+    "review_seed": 280623,
+    "prior_source_pack_sha256": "2e24e8a50918a6c0844643e9670e458e9778955be2c236bcf0f9aa48d0e621dd",
+    "independent": false,
+    "model": "GigaChat-3-Ultra",
+    "profile": "v4",
+    "temperature": 0.2,
+    "stage_1_commit": "29d8c4e22062cd580c4b50cc8c976ac5aea0d923",
+    "cost_rub": null,
+    "model_calls": 18,
+    "total_tokens": 74380,
+    "reused_decks": 1,
+    "release": false,
+    "automatic_retries": 0
+  },
+  "synthetic": {
+    "source": "backend/tests/fixtures/semantic-validation.json",
+    "per_contract": {
+      "controls": 6,
+      "changes": 18,
+      "json_schema_passed_controls": 6,
+      "json_schema_passed_changes": 18,
+      "corroborated_controls": 6,
+      "rejected_changes": 18
+    }
+  }
+}

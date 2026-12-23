@@ -1,0 +1,128 @@
+[
+  {
+    "quote": "В 2024 году площадь сада составила 18 га.",
+    "fields": {
+      "subject": "площадь сада",
+      "value": "18",
+      "unit": "га",
+      "period": "2024 году"
+    },
+    "mutations": [
+      {
+        "value": "81"
+      },
+      {
+        "unit": "м²"
+      },
+      {
+        "period": "2023 году"
+      }
+    ]
+  },
+  {
+    "quote": "В 2021 году затраты снизились на 7,5%.",
+    "fields": {
+      "subject": "затраты",
+      "relation": "metric_change",
+      "direction": "decrease",
+      "value": "7,5",
+      "unit": "%",
+      "period": "2021 году"
+    },
+    "mutations": [
+      {
+        "direction": "increase"
+      },
+      {
+        "unit": "п. п."
+      },
+      {
+        "value": "5"
+      }
+    ]
+  },
+  {
+    "quote": "По прогнозу, в 2029 году доля экспорта составит 25%.",
+    "fields": {
+      "subject": "доля экспорта",
+      "status": "forecast",
+      "value": "25",
+      "unit": "%",
+      "period": "2029 году"
+    },
+    "mutations": [
+      {
+        "status": "reported"
+      },
+      {
+        "subject": "доля импорта"
+      },
+      {
+        "period": null
+      }
+    ]
+  },
+  {
+    "quote": "Задержка не вызвана сбоем сети.",
+    "fields": {
+      "subject": "Задержка",
+      "relation": "caused_by",
+      "target": "сбоем сети",
+      "negated": true
+    },
+    "mutations": [
+      {
+        "negated": false
+      },
+      {
+        "subject": "сбоем сети",
+        "target": "Задержка"
+      },
+      {
+        "target": "аварией"
+      }
+    ]
+  },
+  {
+    "quote": "В 2022 году завод выпустил 32 станка.",
+    "fields": {
+      "subject": "завод",
+      "relation": "produces",
+      "target": "станка",
+      "value": "32",
+      "period": "2022 году"
+    },
+    "mutations": [
+      {
+        "value": "2"
+      },
+      {
+        "target": "насоса"
+      },
+      {
+        "status": "planned"
+      }
+    ]
+  },
+  {
+    "quote": "В 2024 году глубина озера составила более 9 м.",
+    "fields": {
+      "subject": "глубина озера",
+      "value": "9",
+      "unit": "м",
+      "bound": "более",
+      "period": "2024 году"
+    },
+    "mutations": [
+      {
+        "bound": null
+      },
+      {
+        "bound": "менее"
+      },
+      {
+        "negated": true
+      }
+    ]
+  }
+]

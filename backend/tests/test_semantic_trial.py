@@ -86,3 +86,41 @@ def test_bad_provider_result_stops_without_retry(tmp_path, bad):
     with pytest.raises(FileExistsError):
         semantic_trial.run(SOURCE, 'Отчёт', 3, tmp_path, complete=complete)
     assert 'secret' not in ''.join(f.read_text() for f in tmp_path.glob('*.json'))
+
+
+def test_indexed_variant_recovers_quote_and_rejects_bad_indices(tmp_path):
+    observed = []
+
+    def complete(**kwargs):
+        observed.append(kwargs['payload'])
+        if len(observed) == 1:
+            row = {k: v for k, v in FACT.items() if k != 'evidence'}
+            return dict(version='semantic-v2', facts=[row | {'sentence': i}
+                        for i in [True, 0, 7, 1]])
+        return DECK
+
+    result = semantic_trial.run(SOURCE, 'Отчёт', 3, tmp_path, complete=complete, indexed=True)
+    assert observed[0]['sentences'] == [{'id': 1, 'text': TEXT}]
+    assert observed[1]['source_facts'][0]['quote'] == TEXT
+    assert result['verdicts'] == {'rejected': 3, 'corroborated': 1}
+
+
+def test_unconfirmed_interpretation_cannot_enter_source_facts_or_change_quote(tmp_path):
+    phrase = 'За год новая линия фабрики обеспечила экономию 45 млн рублей.'
+    observed = []
+
+    def complete(**kwargs):
+        observed.append(kwargs['payload'])
+        if len(observed) == 1:
+            fields = {k: v for k, v in FACT.items() if k != 'evidence'}
+            return dict(version='semantic-v2', facts=[
+                fields | dict(sentence=1, subject='экономию', relation='metric_observation',
+                              period=None, direction=None, unit='млн рублей', value=value)
+                for value in ('999', '45')])
+        return DECK
+
+    stats = semantic_trial.run(text_blocks(phrase), 'Тест', 3, tmp_path,
+                               complete=complete, indexed=True)
+    assert observed[1]['source_passages'] == [phrase]
+    assert 'source_facts' not in observed[1] and '999' not in json.dumps(observed[1])
+    assert stats['verdicts'] == {'review': 1, 'rejected': 1}

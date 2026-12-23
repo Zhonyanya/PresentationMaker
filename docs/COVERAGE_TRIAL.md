@@ -1,5 +1,7 @@
 # Этап 5. Охват и независимая оценка
 
+Продолжение — [два формата семантического извлечения и проверка между вызовами](SEMANTIC_EXTRACTION.md).
+
 **Кандидат не прошёл приёмку.** На новых документах подтверждена одна цель из 36, полностью решённых пар нет. В пяти сравнениях готовых презентаций преимущества графа не видно. Рабочий граф оставлен на версии [760188c](https://github.com/Zhonyanya/PresentationMaker/commit/760188ca0bbfe41ef9e3c8bf869533a3fb5a4c1d), [прошедшей GitHub Actions](https://github.com/Zhonyanya/PresentationMaker/actions/runs/51321465306).
 
 [Протокол до открытия](COVERAGE_PROTOCOL.md) · [Три схемы](diagrams/27-coverage-trial.md) · [Все метрики и хеши](metrics/coverage-trial.json) · [Технический аудит](TECHNICAL_AUDIT.md)

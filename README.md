@@ -22,6 +22,7 @@
 - [Импорт PDF и фотографий, контраст карточек в PPTX](docs/IMPORT_RENDERING.md) · [Схема 25](docs/diagrams/25-import-rendering.md)
 - [Достоверность фактов и спорные значения](docs/FACTUALITY.md) · [Схема 26](docs/diagrams/26-factuality.md)
 - [Охват и независимая оценка](docs/COVERAGE_TRIAL.md) · [Протокол](docs/COVERAGE_PROTOCOL.md) · [Схема 27](docs/diagrams/27-coverage-trial.md)
+- [Семантическое извлечение и два вызова GigaChat](docs/SEMANTIC_EXTRACTION.md) · [Схема 28](docs/diagrams/28-semantic-extraction.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 
 - **[Контракт подключения ML](ML_CONTRACT.md)** — обязательный интерфейс, формат данных и ограничения совместимости.

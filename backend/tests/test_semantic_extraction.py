@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import jsonschema
 import pytest
@@ -135,3 +136,24 @@ def test_signed_grouped_value_and_bound_cannot_be_silently_removed():
     for amount, value in [('1 045,5', '045,5'), ('-45', '45'), ('более 45', '45')]:
         sentence = QUOTE.replace('45', amount)
         assert check(doc(sentence), proposal(sentence, value=value))[0].verdict == 'rejected'
+
+
+@pytest.mark.parametrize('indexed', [False, True])
+def test_schema_valid_mutations_cannot_change_the_assertion(indexed):
+    fixture = Path(__file__).parent / 'fixtures' / 'semantic-validation.json'
+    for item in json.loads(fixture.read_bytes()):
+        source = doc(item['quote'])
+        row = dict(relation='metric_observation', target=None, status='reported', negated=False,
+                   value=None, unit=None, direction=None, period=None, comparison_period=None,
+                   bound=None) | item['fields']
+        if indexed:
+            row['sentence'] = 1
+        else:
+            row['evidence'] = dict(block_id='p', quote=item['quote'])
+        body = dict(version='semantic-v2' if indexed else 'semantic-v1',
+                    facts=[row] + [row | change for change in item['mutations']])
+        jsonschema.validate(body, extraction.extraction_request(source, indexed=indexed)['schema'])
+        result = extraction.validate_extraction(source, body, indexed=indexed)
+        original, *mutations = result.decisions
+        assert original.verdict == 'corroborated'
+        assert [d.verdict for d in mutations] == ['rejected'] * len(item['mutations'])
