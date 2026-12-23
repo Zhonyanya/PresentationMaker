@@ -1,6 +1,6 @@
 # Технический аудит PresentationMaker
 
-Исторический срез до исправлений. Продолжение — [восстановление CI и интеграционных тестов](CI_RECOVERY.md), [сохранность данных](DATA_RELIABILITY.md), [импорт и отображение](IMPORT_RENDERING.md) и [достоверность фактов](FACTUALITY.md).
+Исторический срез до исправлений. Продолжение — [восстановление CI и интеграционных тестов](CI_RECOVERY.md), [сохранность данных](DATA_RELIABILITY.md), [импорт и отображение](IMPORT_RENDERING.md), [достоверность фактов](FACTUALITY.md) и [охват с независимой оценкой](COVERAGE_TRIAL.md).
 
 **Срез [d4be5c9](https://github.com/Zhonyanya/PresentationMaker/commit/d4be5c9f971ae1f5ff5d7dc642f7fd7971d7af12) · ветка `experiment/fact-extraction-api` · 22 декабря 2026 г.**
 

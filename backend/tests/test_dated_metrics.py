@@ -4,7 +4,6 @@ import pytest
 
 from presentation_ml.extraction.dated_metrics import dated_metrics
 from presentation_ml.source_document import prepare_evidence, text_blocks
-from presentation_ml.verification import verify_document
 
 PAIR = ('Расходы лаборатории в 2024 году выросли на 12% по сравнению с 2023 годом '
         'и составили 42 млн рублей.')
@@ -29,15 +28,13 @@ def test_shared_subject_separate_measures(metric, verb, level):
     assert ' '.join(dict(observed.qualifiers)[k] for k in ('value', 'unit')) == level
 
 
-def test_atomic_evidence_and_verification():
-    source = text_blocks(PAIR)
-    graph, packet = prepare_evidence(source, limit=1)
-    assert len(graph.edges) == 2 and not packet
-    assert all(e.span == (0, len(PAIR)) and e.quote == PAIR for e in graph.edges)
-    for value, expected in [('42', 'SUPPORTED'), ('43', 'CONTRADICTED')]:
-        deck = {'slides': [{'id': 's', 'body': PAIR.replace('42', value)}]}
-        checks = verify_document(source, deck, graph=graph)
-        assert [c.verdict for c in checks] == ['SUPPORTED', expected]
+def test_unaccepted_candidate_is_isolated_from_default_graph():
+    # The measured integration (3c4a5c0) failed the preregistered coverage gates.
+    change, observed = dated_metrics(PAIR)
+    assert dict(change.qualifiers)['delta'] == '12'
+    assert dict(observed.qualifiers)['value'] == '42'
+    graph, packet = prepare_evidence(text_blocks(PAIR), limit=12)
+    assert not graph.edges and not packet
 
 
 @pytest.mark.parametrize('bad', [

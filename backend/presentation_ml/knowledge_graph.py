@@ -14,7 +14,6 @@ from app.presentations.source_blocks import SourceDocument, TextBlock
 from .extraction.clauses import Clause, split_clauses
 from .extraction.conflicts import Conflict, annotate, numeric_key, period_key, schedule
 from .extraction.context import period_anchors
-from .extraction.dated_metrics import dated_metrics
 from .extraction.economic import annual_bullet, observations, rate_decision, statistical_levels
 from .extraction.identity import Anchor, OrganizationIndex, Reference
 from .extraction.linguistic import analyze_source
@@ -731,10 +730,6 @@ def build_knowledge_graph(
                     paragraph=paragraph,
                 ))
         if len(edges) == previous:
-            if assertions := dated_metrics(quote):
-                edges.extend(_numeric_edge(item, source, start, sentence, paragraph,
-                                           len(entities), node) for item in assertions)
-                continue
             edges.extend(_clause_edges(source, start, sentence, paragraph, node))
     if periods:
         edges = [_with_period(edge, periods.get(edge.block_id)) for edge in edges]

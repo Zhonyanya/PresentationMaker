@@ -1,0 +1,905 @@
+{
+  "freeze": {
+    "baseline_commit": "760188ca0bbfe41ef9e3c8bf869533a3fb5a4c1d",
+    "base": "264e3648da4627d902d54c9f845d5380f9d44140f562ea6c4f4c693c4009c702",
+    "candidate": "366a17db101b58d38ae2f36d144f72de9ca83a04974446f9477ff5b60ae8bff4",
+    "protocol": "79d588025c7fcda6e7eee4e2428623ae7359608c00874b38db559790fd211fc1",
+    "batch": "33ecc2e26ef63c469b4aac22ac433929eaa23baff9e33080009c761548b20aec",
+    "evaluator": "0b8e158cf383903e56c1d4b8fec1c9d046e182820ad50ced4f65901c54556aea",
+    "pilot": "ad759d153c2e23c466cf6c17124c658904a9a8833628001b8219894f0b5e809e",
+    "regression": "8f4f29844434df721dad73f1f90f64bfa857b2433264ed248f6b33d816ec1365",
+    "reserve_manifest": "7fa75bd98f39902addb9ed62be269b52dc442be21fa0d2015b695698dc47ceb6"
+  },
+  "sets": {
+    "pilot": {
+      "base": {
+        "total": {
+          "documents": 10,
+          "blocks": 1571,
+          "characters": 153958,
+          "mentions": 781,
+          "entity_hints": 118,
+          "edges": 5,
+          "facts": 5,
+          "with_facts": 4,
+          "addressed": 5,
+          "with_hits": 4,
+          "targets": 20,
+          "controls_supported": 3,
+          "false_alarms": 4,
+          "changes_detected": 7,
+          "changes_supported": 0,
+          "pairs_resolved": 3,
+          "correct_diagnoses": 3,
+          "unverified_controls": 3,
+          "unverified_changes": 3,
+          "visible": 20,
+          "together": 18,
+          "allowed": 17,
+          "numeric_candidate": 11,
+          "dated_candidate": 6,
+          "isolated_hits": 4,
+          "graph_hits": 4,
+          "packet_hits": 4
+        },
+        "reasons": {
+          "no_trigger": 7,
+          "unmatched_arguments": 3,
+          "no_period": 4,
+          "invalid_tree": 2
+        },
+        "equal_requests": {
+          "text/rules": 4,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 6
+        },
+        "milliseconds": {
+          "median": 575.2,
+          "maximum": 3635.6,
+          "total": 11297.7
+        },
+        "reviews": {
+          "packet": {
+            "status": "complete",
+            "reviewed": 5,
+            "facts": 5,
+            "supported": 5,
+            "precision": 1,
+            "confirmed_targets": 4,
+            "confirmed_documents": 4
+          },
+          "prompt": {
+            "status": "complete",
+            "reviewed": 5,
+            "facts": 5,
+            "supported": 5,
+            "precision": 1
+          }
+        },
+        "input_sha256": "ad759d153c2e23c466cf6c17124c658904a9a8833628001b8219894f0b5e809e",
+        "code": "264e3648da4627d902d54c9f845d5380f9d44140f562ea6c4f4c693c4009c702",
+        "max_overlap": null,
+        "prompt_addressed": 5,
+        "documents_changed": 4
+      },
+      "candidate": {
+        "total": {
+          "documents": 10,
+          "blocks": 1571,
+          "characters": 153958,
+          "mentions": 781,
+          "entity_hints": 118,
+          "edges": 5,
+          "facts": 5,
+          "with_facts": 4,
+          "addressed": 5,
+          "with_hits": 4,
+          "targets": 20,
+          "controls_supported": 3,
+          "false_alarms": 4,
+          "changes_detected": 7,
+          "changes_supported": 0,
+          "pairs_resolved": 3,
+          "correct_diagnoses": 3,
+          "unverified_controls": 3,
+          "unverified_changes": 3,
+          "visible": 20,
+          "together": 18,
+          "allowed": 17,
+          "numeric_candidate": 11,
+          "dated_candidate": 6,
+          "isolated_hits": 4,
+          "graph_hits": 4,
+          "packet_hits": 4
+        },
+        "reasons": {
+          "no_trigger": 7,
+          "unmatched_arguments": 3,
+          "no_period": 4,
+          "invalid_tree": 2
+        },
+        "equal_requests": {
+          "text/rules": 4,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 6
+        },
+        "milliseconds": {
+          "median": 519.2,
+          "maximum": 3530.9,
+          "total": 10730
+        },
+        "reviews": {
+          "packet": {
+            "status": "complete",
+            "reviewed": 5,
+            "facts": 5,
+            "supported": 5,
+            "precision": 1,
+            "confirmed_targets": 4,
+            "confirmed_documents": 4
+          },
+          "prompt": {
+            "status": "complete",
+            "reviewed": 5,
+            "facts": 5,
+            "supported": 5,
+            "precision": 1
+          }
+        },
+        "input_sha256": "ad759d153c2e23c466cf6c17124c658904a9a8833628001b8219894f0b5e809e",
+        "code": "366a17db101b58d38ae2f36d144f72de9ca83a04974446f9477ff5b60ae8bff4",
+        "max_overlap": null,
+        "prompt_addressed": 5,
+        "documents_changed": 4
+      }
+    },
+    "regression": {
+      "base": {
+        "total": {
+          "documents": 12,
+          "blocks": 1220,
+          "characters": 111533,
+          "mentions": 468,
+          "entity_hints": 105,
+          "edges": 2,
+          "facts": 2,
+          "with_facts": 1,
+          "addressed": 2,
+          "with_hits": 0,
+          "targets": 36,
+          "controls_supported": 0,
+          "false_alarms": 1,
+          "changes_detected": 1,
+          "changes_supported": 0,
+          "pairs_resolved": 0,
+          "correct_diagnoses": 0,
+          "unverified_controls": 11,
+          "unverified_changes": 11,
+          "visible": 36,
+          "together": 36,
+          "allowed": 31,
+          "numeric_candidate": 20,
+          "dated_candidate": 14,
+          "isolated_hits": 0,
+          "graph_hits": 0,
+          "packet_hits": 0
+        },
+        "reasons": {
+          "invalid_tree": 6,
+          "unmatched_arguments": 2,
+          "no_period": 6,
+          "no_trigger": 9
+        },
+        "equal_requests": {
+          "text/rules": 10,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 11
+        },
+        "milliseconds": {
+          "median": 373.55,
+          "maximum": 5879.8,
+          "total": 14209.4
+        },
+        "reviews": {
+          "packet": {
+            "status": "complete",
+            "reviewed": 2,
+            "facts": 2,
+            "supported": 2,
+            "precision": 1,
+            "confirmed_targets": 0,
+            "confirmed_documents": 0
+          },
+          "prompt": {
+            "status": "complete",
+            "reviewed": 2,
+            "facts": 2,
+            "supported": 2,
+            "precision": 1
+          }
+        },
+        "input_sha256": "8f4f29844434df721dad73f1f90f64bfa857b2433264ed248f6b33d816ec1365",
+        "code": "264e3648da4627d902d54c9f845d5380f9d44140f562ea6c4f4c693c4009c702",
+        "max_overlap": null,
+        "prompt_addressed": 2,
+        "documents_changed": 1
+      },
+      "candidate": {
+        "total": {
+          "documents": 12,
+          "blocks": 1220,
+          "characters": 111533,
+          "mentions": 468,
+          "entity_hints": 105,
+          "edges": 4,
+          "facts": 4,
+          "with_facts": 2,
+          "addressed": 4,
+          "with_hits": 1,
+          "targets": 36,
+          "controls_supported": 0,
+          "false_alarms": 2,
+          "changes_detected": 2,
+          "changes_supported": 0,
+          "pairs_resolved": 0,
+          "correct_diagnoses": 1,
+          "unverified_controls": 10,
+          "unverified_changes": 10,
+          "visible": 36,
+          "together": 36,
+          "allowed": 31,
+          "numeric_candidate": 20,
+          "dated_candidate": 14,
+          "isolated_hits": 1,
+          "graph_hits": 1,
+          "packet_hits": 1
+        },
+        "reasons": {
+          "invalid_tree": 6,
+          "unmatched_arguments": 2,
+          "no_period": 6,
+          "no_trigger": 9
+        },
+        "equal_requests": {
+          "text/rules": 10,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 10
+        },
+        "milliseconds": {
+          "median": 553.7,
+          "maximum": 7847,
+          "total": 16727
+        },
+        "reviews": {
+          "packet": {
+            "status": "complete",
+            "reviewed": 4,
+            "facts": 4,
+            "supported": 4,
+            "precision": 1,
+            "confirmed_targets": 1,
+            "confirmed_documents": 1
+          },
+          "prompt": {
+            "status": "complete",
+            "reviewed": 4,
+            "facts": 4,
+            "supported": 4,
+            "precision": 1
+          }
+        },
+        "input_sha256": "8f4f29844434df721dad73f1f90f64bfa857b2433264ed248f6b33d816ec1365",
+        "code": "366a17db101b58d38ae2f36d144f72de9ca83a04974446f9477ff5b60ae8bff4",
+        "max_overlap": null,
+        "prompt_addressed": 4,
+        "documents_changed": 2
+      }
+    },
+    "reserve": {
+      "base": {
+        "total": {
+          "documents": 12,
+          "blocks": 111,
+          "characters": 19264,
+          "mentions": 82,
+          "entity_hints": 58,
+          "edges": 8,
+          "facts": 8,
+          "with_facts": 3,
+          "addressed": 8,
+          "with_hits": 0,
+          "targets": 36,
+          "controls_supported": 0,
+          "false_alarms": 0,
+          "changes_detected": 0,
+          "changes_supported": 0,
+          "pairs_resolved": 0,
+          "correct_diagnoses": 0,
+          "unverified_controls": 12,
+          "unverified_changes": 12,
+          "visible": 36,
+          "together": 36,
+          "allowed": 35,
+          "numeric_candidate": 28,
+          "dated_candidate": 9,
+          "isolated_hits": 0,
+          "graph_hits": 0,
+          "packet_hits": 0
+        },
+        "reasons": {
+          "no_trigger": 7,
+          "no_period": 15,
+          "invalid_tree": 4,
+          "unmatched_arguments": 2
+        },
+        "equal_requests": {
+          "text/rules": 9,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 9
+        },
+        "milliseconds": {
+          "median": 551.1,
+          "maximum": 898.3,
+          "total": 6253.7
+        },
+        "reviews": {
+          "packet": {
+            "status": "complete",
+            "reviewed": 8,
+            "facts": 8,
+            "supported": 8,
+            "precision": 1,
+            "confirmed_targets": 0,
+            "confirmed_documents": 0
+          },
+          "prompt": {
+            "status": "complete",
+            "reviewed": 8,
+            "facts": 8,
+            "supported": 8,
+            "precision": 1
+          }
+        },
+        "input_sha256": "2e24e8a50918a6c0844643e9670e458e9778955be2c236bcf0f9aa48d0e621dd",
+        "code": "264e3648da4627d902d54c9f845d5380f9d44140f562ea6c4f4c693c4009c702",
+        "max_overlap": 0.013888888888888888,
+        "prompt_addressed": 8,
+        "documents_changed": 3
+      },
+      "candidate": {
+        "total": {
+          "documents": 12,
+          "blocks": 111,
+          "characters": 19264,
+          "mentions": 82,
+          "entity_hints": 58,
+          "edges": 12,
+          "facts": 12,
+          "with_facts": 5,
+          "addressed": 12,
+          "with_hits": 1,
+          "targets": 36,
+          "controls_supported": 0,
+          "false_alarms": 0,
+          "changes_detected": 0,
+          "changes_supported": 0,
+          "pairs_resolved": 0,
+          "correct_diagnoses": 0,
+          "unverified_controls": 12,
+          "unverified_changes": 12,
+          "visible": 36,
+          "together": 36,
+          "allowed": 35,
+          "numeric_candidate": 28,
+          "dated_candidate": 9,
+          "isolated_hits": 1,
+          "graph_hits": 1,
+          "packet_hits": 1
+        },
+        "reasons": {
+          "no_trigger": 7,
+          "no_period": 15,
+          "invalid_tree": 4,
+          "unmatched_arguments": 2
+        },
+        "equal_requests": {
+          "text/rules": 9,
+          "text/natasha": 0,
+          "text/graph": 0,
+          "rules/natasha": 0,
+          "rules/graph": 0,
+          "natasha/graph": 7
+        },
+        "milliseconds": {
+          "median": 374.4,
+          "maximum": 1179.3,
+          "total": 5550.6
+        },
+        "reviews": {
+          "packet": {
+            "status": "complete",
+            "reviewed": 12,
+            "facts": 12,
+            "supported": 12,
+            "precision": 1,
+            "confirmed_targets": 1,
+            "confirmed_documents": 1
+          },
+          "prompt": {
+            "status": "complete",
+            "reviewed": 12,
+            "facts": 12,
+            "supported": 12,
+            "precision": 1
+          }
+        },
+        "input_sha256": "2e24e8a50918a6c0844643e9670e458e9778955be2c236bcf0f9aa48d0e621dd",
+        "code": "366a17db101b58d38ae2f36d144f72de9ca83a04974446f9477ff5b60ae8bff4",
+        "max_overlap": 0.013888888888888888,
+        "prompt_addressed": 12,
+        "documents_changed": 5
+      }
+    }
+  },
+  "gates": {
+    "growth": true,
+    "precision": true,
+    "no_false_support": true,
+    "no_more_false_alarms": true,
+    "resolved_pairs": false,
+    "documents": false
+  },
+  "sources": [
+    {
+      "id": "r1",
+      "sector": "trade",
+      "url": "https://www.interfax.ru/business/1042210",
+      "sha256": "2176089c19a536dcfca05fb4ce9239917e980b5af0fc9ef65002ed3b995601ea"
+    },
+    {
+      "id": "r2",
+      "sector": "trade",
+      "url": "https://www.interfax.ru/business/1041991",
+      "sha256": "5374b35d610232b3c8fd81b1f5be7e7c9aa6f4e11ed3b53fb49c7fde1bc85bc6"
+    },
+    {
+      "id": "r3",
+      "sector": "trade",
+      "url": "https://www.interfax.ru/business/1071761",
+      "sha256": "4e59781a953b66a0640ac426266a5e00f35abce312f5f3a59192aad5575b5d23"
+    },
+    {
+      "id": "r4",
+      "sector": "energy",
+      "url": "https://www.interfax.ru/business/1072656",
+      "sha256": "31ab5a25205e7f60fab7fa9adae410beee16f96adc9de7f3ffc626432cadd2b2"
+    },
+    {
+      "id": "r5",
+      "sector": "energy",
+      "url": "https://www.interfax.ru/business/1013709",
+      "sha256": "da95e5619994be92f4a82a9714b051ef2547d9efd7f9b5d862ee2beac63be3a3"
+    },
+    {
+      "id": "r6",
+      "sector": "energy",
+      "url": "https://www.interfax.ru/business/1022586",
+      "sha256": "6d089cc6a9d1d676d9e4a500ba6cb77afa743624437d1788eb1b5fbd0fe81e80"
+    },
+    {
+      "id": "r7",
+      "sector": "telecom",
+      "url": "https://www.interfax.ru/business/1018823",
+      "sha256": "5eec494475009f00c75dac4185e5fe013d98d9b19d8c8f1edb60ef8a005131fc"
+    },
+    {
+      "id": "r8",
+      "sector": "telecom",
+      "url": "https://www.interfax.ru/business/999804",
+      "sha256": "8860896cd5735d9f5f5914f70d282dfabae52ced913d9658ce7803fa3c6c545a"
+    },
+    {
+      "id": "r9",
+      "sector": "telecom",
+      "url": "https://www.interfax.ru/business/1042391",
+      "sha256": "1ba6175dd6fa1bf7af74a7038670f2202feff871484720c5e782cf0dbc79494b"
+    },
+    {
+      "id": "r10",
+      "sector": "agro",
+      "url": "https://www.interfax.ru/business/1002040",
+      "sha256": "a4593c421ef11c250da5d5195e17c67290cb5e494a1ac7f6ccee8031aa607e5b"
+    },
+    {
+      "id": "r11",
+      "sector": "agro",
+      "url": "https://www.interfax.ru/business/1075074",
+      "sha256": "547c0773b13bf9bfdf75a265e5f1a6da559bd79b14e11d1e2a94c9ffc47052a8"
+    },
+    {
+      "id": "r12",
+      "sector": "agro",
+      "url": "https://www.interfax.ru/business/1008806",
+      "sha256": "a12a10b1fe891891c4143ad30fdb851913e33e56537b4eb017afdecea3bdff4d"
+    }
+  ],
+  "candidate_commit": "3c4a5c08eed2c521cfb8055929749e8b7f5ea9bd",
+  "evaluation": {
+    "profile": "v4",
+    "slides": 6,
+    "packet_limit": 12,
+    "review_seed": 51321465,
+    "reviewer": "same assistant as annotator, version labels hidden",
+    "reviewed_occurrences": 72,
+    "duplicate_threshold": 0.5,
+    "precision_threshold": 0.9,
+    "minimum_resolved_pairs": 6,
+    "minimum_confirmed_documents": 6,
+    "accepted": false
+  },
+  "generation": {
+    "model": "GigaChat-3-Ultra",
+    "temperature": 0.2,
+    "eligible_pairs": 5,
+    "identical_pairs": 7,
+    "planned_calls": 10,
+    "authorized_limit": 24,
+    "initial_oauth_failure": 401,
+    "articles_sent": 5,
+    "model_calls": 10,
+    "completed_pairs": 5,
+    "failed_generations": 0,
+    "retries": 0,
+    "review_seed": 51321466,
+    "first_mode": "natasha",
+    "alternating": true,
+    "cost_rub": null,
+    "scores": {
+      "natasha": {
+        "decks": 5,
+        "targets": 15,
+        "covered": 15,
+        "claims": 132,
+        "unsupported": 3,
+        "unsupported_rate": 0.022727272727272728,
+        "mean_deck_unsupported_rate": 0.025,
+        "decks_with_issues": 1,
+        "seconds_median": 7.46,
+        "seconds_total": 35.04,
+        "usage": {
+          "prompt_tokens": 13984,
+          "completion_tokens": 3670
+        }
+      },
+      "graph": {
+        "decks": 5,
+        "targets": 15,
+        "covered": 14,
+        "claims": 126,
+        "unsupported": 8,
+        "unsupported_rate": 0.06349206349206349,
+        "mean_deck_unsupported_rate": 0.07013157894736842,
+        "decks_with_issues": 3,
+        "seconds_median": 6.36,
+        "seconds_total": 33.45,
+        "usage": {
+          "prompt_tokens": 17811,
+          "completion_tokens": 3454
+        }
+      }
+    },
+    "decks": [
+      {
+        "id": "r2",
+        "mode": "graph",
+        "hash": "68fc8006b827eb76178a254f533d614aebba422e86fcd4388199a8c24ca92451",
+        "usage": {
+          "prompt_tokens": 3731,
+          "completion_tokens": 848
+        },
+        "state": "valid",
+        "seconds": 8.11,
+        "claims_by_slide": [
+          2,
+          8,
+          8,
+          6,
+          6,
+          2
+        ],
+        "issues_by_slide": {
+          "3": [
+            "expense_exclusions_current",
+            "expense_exclusions_prior"
+          ]
+        },
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 32,
+        "unsupported": 2
+      },
+      {
+        "id": "r2",
+        "mode": "natasha",
+        "hash": "c0e82d0191a7d563234011290bbd512e709b3092ac0e8c5fd233541ed25f7a07",
+        "usage": {
+          "prompt_tokens": 3258,
+          "completion_tokens": 725
+        },
+        "state": "valid",
+        "seconds": 8.15,
+        "claims_by_slide": [
+          2,
+          0,
+          5,
+          5,
+          6,
+          6
+        ],
+        "issues_by_slide": {
+          "5": [
+            "expense_exclusions_current",
+            "expense_exclusions_prior"
+          ],
+          "6": [
+            "debt_without_net"
+          ]
+        },
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 24,
+        "unsupported": 3
+      },
+      {
+        "id": "r5",
+        "mode": "graph",
+        "hash": "aa0b8eac12b7ae230a1391fcb38b84b98a13c87370d2ae967baacacf48745d4b",
+        "usage": {
+          "prompt_tokens": 3505,
+          "completion_tokens": 604
+        },
+        "state": "valid",
+        "seconds": 6.36,
+        "claims_by_slide": [
+          1,
+          4,
+          6,
+          4,
+          4,
+          9
+        ],
+        "issues_by_slide": {},
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 28,
+        "unsupported": 0
+      },
+      {
+        "id": "r5",
+        "mode": "natasha",
+        "hash": "a31e8f25eecd94a15c85fada6faeda5f5bd863a44599b871a1c9328a2411846d",
+        "usage": {
+          "prompt_tokens": 3277,
+          "completion_tokens": 534
+        },
+        "state": "valid",
+        "seconds": 5.78,
+        "claims_by_slide": [
+          1,
+          0,
+          4,
+          6,
+          4,
+          4
+        ],
+        "issues_by_slide": {},
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 19,
+        "unsupported": 0
+      },
+      {
+        "id": "r7",
+        "mode": "graph",
+        "hash": "dcbb5b1f7b7617fde154d3f0016a946402288f04c0e6d49a68eaba45f1d9ff2a",
+        "usage": {
+          "prompt_tokens": 3665,
+          "completion_tokens": 615
+        },
+        "state": "valid",
+        "seconds": 6.1,
+        "claims_by_slide": [
+          2,
+          1,
+          0,
+          1,
+          0,
+          3
+        ],
+        "issues_by_slide": {},
+        "goals": [
+          1,
+          2
+        ],
+        "claims": 7,
+        "unsupported": 0
+      },
+      {
+        "id": "r7",
+        "mode": "natasha",
+        "hash": "4d3a3e46582dd1f87ebbf4ac7b6f5ab88dbcfb80fc23d41e1cffabd81477d21d",
+        "usage": {
+          "prompt_tokens": 3369,
+          "completion_tokens": 940
+        },
+        "state": "valid",
+        "seconds": 8.42,
+        "claims_by_slide": [
+          0,
+          0,
+          5,
+          7,
+          6,
+          6
+        ],
+        "issues_by_slide": {},
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 24,
+        "unsupported": 0
+      },
+      {
+        "id": "r8",
+        "mode": "graph",
+        "hash": "38d5d38cf0eda3b667419b1a3d4cce3bc208cda84067d26b3d6d75bbeec8bf44",
+        "usage": {
+          "prompt_tokens": 3161,
+          "completion_tokens": 575
+        },
+        "state": "valid",
+        "seconds": 6.36,
+        "claims_by_slide": [
+          2,
+          0,
+          0,
+          1,
+          6,
+          10
+        ],
+        "issues_by_slide": {
+          "5": [
+            "forecast_growth_as_observation",
+            "forecast_level_as_observation"
+          ],
+          "6": [
+            "future_holding_without_status",
+            "future_legal_separation_without_status",
+            "future_management_without_status"
+          ]
+        },
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 19,
+        "unsupported": 5
+      },
+      {
+        "id": "r8",
+        "mode": "natasha",
+        "hash": "88f04073b11801808ccf986b871dec6fa44b6568bcc09980de71962c2e660e2c",
+        "usage": {
+          "prompt_tokens": 579,
+          "completion_tokens": 599
+        },
+        "state": "valid",
+        "seconds": 5.23,
+        "claims_by_slide": [
+          2,
+          1,
+          0,
+          5,
+          9,
+          4
+        ],
+        "issues_by_slide": {},
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 21,
+        "unsupported": 0
+      },
+      {
+        "id": "r12",
+        "mode": "graph",
+        "hash": "733571bf52f4339c49d8279bdf9a17024ceb973cd27a1a395d4e8bc0554aef0c",
+        "usage": {
+          "prompt_tokens": 3749,
+          "completion_tokens": 812
+        },
+        "state": "valid",
+        "seconds": 6.52,
+        "claims_by_slide": [
+          1,
+          0,
+          13,
+          6,
+          11,
+          9
+        ],
+        "issues_by_slide": {
+          "5": [
+            "construction_vs_launch_date"
+          ]
+        },
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 40,
+        "unsupported": 1
+      },
+      {
+        "id": "r12",
+        "mode": "natasha",
+        "hash": "a0d6639da2f9852703590e873fc44293e63cc4af2f6ee6d79911252a5eca03e7",
+        "usage": {
+          "prompt_tokens": 3501,
+          "completion_tokens": 872
+        },
+        "state": "valid",
+        "seconds": 7.46,
+        "claims_by_slide": [
+          1,
+          0,
+          13,
+          6,
+          5,
+          19
+        ],
+        "issues_by_slide": {},
+        "goals": [
+          1,
+          2,
+          3
+        ],
+        "claims": 44,
+        "unsupported": 0
+      }
+    ]
+  }
+}
