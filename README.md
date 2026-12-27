@@ -28,6 +28,7 @@
 - [Нормализация представления v3](docs/REPRESENTATION_V3.md) · [Схема 31](docs/diagrams/31-representation.md)
 - [Доказательства аргументов v3](docs/ARGUMENT_EVIDENCE_V3.md) · [Схема 32](docs/diagrams/32-argument-evidence.md)
 - [GigaChat и DeepSeek на v3](docs/ARGUMENT_TRIAL_V3.md) · [Схема 33](docs/diagrams/33-argument-trial.md)
+- [Заморозка v3 и диагностика готовых слайдов](docs/SLIDE_DIAGNOSTICS.md) · [Схема 34](docs/diagrams/34-slide-diagnostics.md)
 - [Семь направлений работы команды](docs/TEAM_WORKSTREAMS.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 

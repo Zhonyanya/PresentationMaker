@@ -1,0 +1,1505 @@
+{
+  "summary": {
+    "slides": 108,
+    "claims": 457,
+    "with_issues": 11,
+    "issues": {
+      "expense_exclusions_current": 4,
+      "expense_exclusions_prior": 4,
+      "debt_without_net": 3,
+      "forecast_growth_as_observation": 1,
+      "forecast_level_as_observation": 1,
+      "future_holding_without_status": 2,
+      "future_legal_separation_without_status": 2,
+      "future_management_without_status": 2,
+      "construction_vs_launch_date": 1
+    },
+    "reasons": {
+      "literal": 11,
+      "unsupported": 336,
+      "heading_status": 27,
+      "match": 2
+    },
+    "verdicts": {
+      "UNVERIFIED": 374,
+      "SUPPORTED": 2
+    },
+    "policies": {
+      "contradiction": {
+        "flagged": 0,
+        "with_issues": 0,
+        "issues_on_flagged": 0
+      },
+      "specific": {
+        "flagged": 0,
+        "with_issues": 0,
+        "issues_on_flagged": 0
+      },
+      "any_uncertainty": {
+        "flagged": 108,
+        "with_issues": 11,
+        "issues_on_flagged": 20
+      },
+      "heading_status": {
+        "flagged": 13,
+        "with_issues": 0,
+        "issues_on_flagged": 0
+      }
+    }
+  },
+  "decks": [
+    {
+      "id": "r2",
+      "mode": "natasha",
+      "deck_sha256": "5ffeb4f96295110bb2fb735cb700e27d7e7edbf7b28df24bf92dbb5f3d19bbeb",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 18
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 6,
+          "issues": [
+            "expense_exclusions_current",
+            "expense_exclusions_prior"
+          ],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 6,
+          "issues": [
+            "debt_without_net"
+          ],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "mode": "graph",
+      "deck_sha256": "d14126f14b655cc019dd40e2dcbe0aec5a44ba5a3ae29aed994807db3352698b",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 29
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "literal": 1,
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 8,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 7
+          },
+          "reasons": {
+            "unsupported": 7
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 8,
+          "issues": [
+            "expense_exclusions_current",
+            "expense_exclusions_prior"
+          ],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 6
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 4,
+            "heading_status": 2
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5",
+      "mode": "graph",
+      "deck_sha256": "a42f1cf51e82ba2ec39357e483c6846b5a9a11227d93a4c859173b4d86a7655f",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 20
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 9,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5",
+      "mode": "natasha",
+      "deck_sha256": "533daeceb10a3a70009a6b95ca7c1f516a4508d68d478055dc0fc9134c4f3577",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 18
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "r7",
+      "mode": "natasha",
+      "deck_sha256": "811b543a595f702c8f4e99a26b015e5529178c5768eb903fa45aa6a6194816e0",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 19
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 7,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "r7",
+      "mode": "graph",
+      "deck_sha256": "2cade2468e08d55a19832a68cdc54dfb67188ece4ec18606a730ae123bcbb3b4",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 12
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 1
+          },
+          "reasons": {
+            "unsupported": 1
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 3,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "r8",
+      "mode": "graph",
+      "deck_sha256": "6d3aa0da1ef94d869d760cccb5844c12e7e85a679c32b3956ad91d97ed777292",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 17
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "heading_status": 1,
+            "unsupported": 1
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "heading_status": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "heading_status": 3
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 6,
+          "issues": [
+            "forecast_growth_as_observation",
+            "forecast_level_as_observation"
+          ],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 10,
+          "issues": [
+            "future_holding_without_status",
+            "future_legal_separation_without_status",
+            "future_management_without_status"
+          ],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "r8",
+      "mode": "natasha",
+      "deck_sha256": "0071a7fe84c6779e6e3ec817c550d0edfe3951a452c900f12256719d49453d35",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 20
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "heading_status": 1,
+            "unsupported": 1
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "heading_status": 3
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "heading_status": 3
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 9,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "r12",
+      "mode": "natasha",
+      "deck_sha256": "f1c5d1d743dd680cf92e206360f846f2c584379d7a2658ddbd27bef852d9d5b9",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 32
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 13,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 9
+          },
+          "reasons": {
+            "unsupported": 9
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 6
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 5
+          },
+          "reasons": {
+            "unsupported": 5
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 19,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "r12",
+      "mode": "graph",
+      "deck_sha256": "8688ee225656759a0e6df87be53a8a561795ff4270745215689b15b26850fe67",
+      "historical_checks": null,
+      "normalized_checks": {
+        "UNVERIFIED": 30
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 13,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 9
+          },
+          "reasons": {
+            "unsupported": 9
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 6
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 11,
+          "issues": [
+            "construction_vs_launch_date"
+          ],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 6
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 9,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "mode": "semantic-v1",
+      "deck_sha256": "602cc56460ccc8641113faedabccf90746f95e8e59c676ae8c80ef6c7823a8e7",
+      "historical_checks": {
+        "UNVERIFIED": 20,
+        "SUPPORTED": 2
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 20,
+        "SUPPORTED": 2
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 1
+          },
+          "reasons": {
+            "unsupported": 1
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 8,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 5
+          },
+          "reasons": {
+            "unsupported": 5
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 9,
+          "issues": [
+            "expense_exclusions_current",
+            "expense_exclusions_prior"
+          ],
+          "checks": {
+            "UNVERIFIED": 4,
+            "SUPPORTED": 2
+          },
+          "reasons": {
+            "unsupported": 4,
+            "match": 2
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 6,
+          "issues": [
+            "debt_without_net"
+          ],
+          "checks": {
+            "UNVERIFIED": 5
+          },
+          "reasons": {
+            "unsupported": 5
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "r5",
+      "mode": "semantic-v1",
+      "deck_sha256": "812b50d639a5afa52c72880b7f53e230d87a4b19622a8182c503dfdcbccedbf6",
+      "historical_checks": {
+        "UNVERIFIED": 18
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 18
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "r7",
+      "mode": "semantic-v1",
+      "deck_sha256": "c3241908e6900268929a3c2b79bb4c4805f6b06fc5128b10cbf0675dd91f0191",
+      "historical_checks": {
+        "UNVERIFIED": 19
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 19
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 8,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 7,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "r8",
+      "mode": "semantic-v1",
+      "deck_sha256": "16b69d48cd8bf9707072fd468db08b6a94e833233c18a4e5e8802b9e667be263",
+      "historical_checks": {
+        "UNVERIFIED": 18
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 18
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "heading_status": 1,
+            "unsupported": 1
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "heading_status": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "heading_status": 3
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 7,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 3,
+          "issues": [
+            "future_holding_without_status",
+            "future_legal_separation_without_status",
+            "future_management_without_status"
+          ],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "mode": "semantic-v2",
+      "deck_sha256": "9bfb128d28bf3a8c8f970d6d6c21e092a62d2d7676505a051e85f3d89dd9e7cb",
+      "historical_checks": {
+        "UNVERIFIED": 18
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 18
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 8,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 6,
+          "issues": [
+            "expense_exclusions_current",
+            "expense_exclusions_prior"
+          ],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 6,
+          "issues": [
+            "debt_without_net"
+          ],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "r7",
+      "mode": "semantic-v2",
+      "deck_sha256": "9474576a7439b84cef91b7e66090f4cd56531670970d84f50042281f3f9b293e",
+      "historical_checks": {
+        "UNVERIFIED": 20
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 20
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 7,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 7,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "r8",
+      "mode": "semantic-v2",
+      "deck_sha256": "4d4dc223ad264bcfa4b48bd5b4299bda9aba75906367d1a4da5fb55b911deea5",
+      "historical_checks": {
+        "UNVERIFIED": 18
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 18
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 2,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "literal": 1,
+            "heading_status": 1,
+            "unsupported": 1
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "heading_status": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "heading_status": 3
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 4
+          },
+          "reasons": {
+            "unsupported": 4
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 11,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 4,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "r12",
+      "mode": "semantic-v2",
+      "deck_sha256": "a7df947ab4ddfdb4ab939eae140833e90c3f3a00650152040263c599c8b4d571",
+      "historical_checks": {
+        "UNVERIFIED": 29
+      },
+      "normalized_checks": {
+        "UNVERIFIED": 29
+      },
+      "rows": [
+        {
+          "slide": 1,
+          "claims": 1,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 3
+          },
+          "reasons": {
+            "unsupported": 3
+          }
+        },
+        {
+          "slide": 2,
+          "claims": 0,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 2
+          },
+          "reasons": {
+            "unsupported": 2
+          }
+        },
+        {
+          "slide": 3,
+          "claims": 9,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 7
+          },
+          "reasons": {
+            "unsupported": 7
+          }
+        },
+        {
+          "slide": 4,
+          "claims": 6,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 6
+          }
+        },
+        {
+          "slide": 5,
+          "claims": 5,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 5
+          },
+          "reasons": {
+            "unsupported": 5
+          }
+        },
+        {
+          "slide": 6,
+          "claims": 16,
+          "issues": [],
+          "checks": {
+            "UNVERIFIED": 6
+          },
+          "reasons": {
+            "unsupported": 6
+          }
+        }
+      ]
+    }
+  ]
+}

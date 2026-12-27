@@ -1,5 +1,7 @@
 # Сравнение моделей на semantic-v3
 
+**Эксперимент заморожен на fd0cc38.** Условия возобновления и следующий объект измерения приведены в [диагностике слайдов](SLIDE_DIAGNOSTICS.md).
+
 [Схема](diagrams/33-argument-trial.md) · [80 оценок и хеши](metrics/argument-trial-v3.json) · [Контракт](ARGUMENT_EVIDENCE_V3.md) · [База v2](TEAMOROUTER_V2.md)
 
 ## Решение
