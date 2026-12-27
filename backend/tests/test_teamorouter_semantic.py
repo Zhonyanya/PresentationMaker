@@ -35,3 +35,35 @@ def test_one_attempt_per_source(tmp_path, status):
         call()
     assert len(requests) == 1
     assert all('private-test' not in p.read_text() for p in tmp_path.iterdir())
+
+
+def test_paired_request_and_scoring(tmp_path):
+    from tools.argument_trial import score
+
+    source = text_blocks('В 2024 году выручка выросла на 8%.')
+    row = dict(sentence=1, subject='выручка', target=None, relation='metric_change',
+               direction='increase', value='8', unit='%', status='reported', negated=False,
+               bound=None, period='2024 году', comparison_period=None,
+               owner=None, owner_sentence=None, period_sentence=None)
+    body = dict(version='semantic-v3', facts=[row])
+
+    def giga(**kwargs):
+        assert kwargs['schema']['properties']['version']['const'] == 'semantic-v3'
+        return body
+
+    def respond(request):
+        assert 'period_sentence' in json.loads(request.content)['messages'][0]['content']
+        return httpx.Response(200, json={'choices': [
+            {'finish_reason': 'stop', 'message': {'content': json.dumps(body)}}
+        ]})
+
+    a = run(source, tmp_path, v3=True, giga_complete=giga)
+    b = run(source, tmp_path, v3=True, key='test', transport=httpx.MockTransport(respond))
+    assert a['request_sha256'] == b['request_sha256']
+    assert a['reasons'] == b['reasons'] == {'pointer': 1}
+    with pytest.raises(FileExistsError):
+        run(source, tmp_path, v3=True, giga_complete=giga)
+    stats = score(source, body, 'D')['counts']
+    assert stats['supported_rejected'] == stats['without_links_corroborated'] == 1
+    with pytest.raises(ValueError):
+        score(source, body, '')

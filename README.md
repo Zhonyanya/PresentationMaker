@@ -27,6 +27,7 @@
 - [DeepSeek через TeamoRouter и GigaChat](docs/TEAMOROUTER_V2.md) · [Схема 30](docs/diagrams/30-teamorouter-v2.md)
 - [Нормализация представления v3](docs/REPRESENTATION_V3.md) · [Схема 31](docs/diagrams/31-representation.md)
 - [Доказательства аргументов v3](docs/ARGUMENT_EVIDENCE_V3.md) · [Схема 32](docs/diagrams/32-argument-evidence.md)
+- [GigaChat и DeepSeek на v3](docs/ARGUMENT_TRIAL_V3.md) · [Схема 33](docs/diagrams/33-argument-trial.md)
 - [Семь направлений работы команды](docs/TEAM_WORKSTREAMS.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 
