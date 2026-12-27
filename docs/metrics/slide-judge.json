@@ -1,0 +1,281 @@
+{
+  "counts": {
+    "TN": 4,
+    "TP": 7,
+    "FN": 5,
+    "FP": 1
+  },
+  "calls": [
+    {
+      "model": "deepseek-flash-1214-free",
+      "request": "9961c3128cba1cf1fb1a25e401ee72e1efc6610cd0729aff36d1d3774d5716a0",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 1134,
+        "completion_tokens": 129
+      },
+      "results": [
+        {
+          "field": [
+            "r7",
+            "natasha",
+            3,
+            "bullets[2]"
+          ],
+          "issues": []
+        },
+        {
+          "field": [
+            "r2",
+            "graph",
+            3,
+            "bullets[3]"
+          ],
+          "issues": [
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "scope",
+              "source": 1
+            }
+          ]
+        },
+        {
+          "field": [
+            "r12",
+            "graph",
+            5,
+            "bullets[3]"
+          ],
+          "issues": []
+        },
+        {
+          "field": [
+            "r2",
+            "natasha",
+            5,
+            "body"
+          ],
+          "issues": [
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "metric",
+              "source": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214-free",
+      "request": "2bcb9e8bc0b82a6c1377fa200493b17e16d00d5a855685dc09df0eba3dbf57be",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 1060,
+        "completion_tokens": 116
+      },
+      "results": [
+        {
+          "field": [
+            "r2",
+            "natasha",
+            6,
+            "body"
+          ],
+          "issues": [
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "other",
+              "source": 1
+            }
+          ]
+        },
+        {
+          "field": [
+            "r2",
+            "semantic-v2",
+            6,
+            "body"
+          ],
+          "issues": [
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "other",
+              "source": 1
+            }
+          ]
+        },
+        {
+          "field": [
+            "r8",
+            "semantic-v1",
+            6,
+            "bullets[0]"
+          ],
+          "issues": []
+        },
+        {
+          "field": [
+            "r8",
+            "semantic-v1",
+            6,
+            "bullets[1]"
+          ],
+          "issues": []
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214-free",
+      "request": "4f4a98172abd3470d5db4c7b2604c750fafc145a885117170dc813c2c6152613",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 1052,
+        "completion_tokens": 76
+      },
+      "results": [
+        {
+          "field": [
+            "r8",
+            "graph",
+            6,
+            "bullets[2]"
+          ],
+          "issues": []
+        },
+        {
+          "field": [
+            "r8",
+            "graph",
+            6,
+            "bullets[0]"
+          ],
+          "issues": []
+        },
+        {
+          "field": [
+            "r5",
+            "natasha",
+            3,
+            "body"
+          ],
+          "issues": []
+        },
+        {
+          "field": [
+            "r2",
+            "semantic-v1",
+            5,
+            "subtitle"
+          ],
+          "issues": [
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "other",
+              "source": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214-free",
+      "request": "6b4656812594526c50790bc00c54840443e3b260bfb50298a64aaeb4a6f5bbd9",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 864,
+        "completion_tokens": 275
+      },
+      "results": [
+        {
+          "field": [
+            "r8",
+            "graph",
+            5,
+            "bullets[1]"
+          ],
+          "issues": [
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "status",
+              "source": 1
+            }
+          ]
+        },
+        {
+          "field": [
+            "r12",
+            "graph",
+            5,
+            "bullets[0]"
+          ],
+          "issues": []
+        },
+        {
+          "field": [
+            "r2",
+            "semantic-v1",
+            4,
+            "subtitle"
+          ],
+          "issues": [
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "other",
+              "source": 2
+            },
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "other",
+              "source": 1
+            },
+            {
+              "verdict": "INSUFFICIENT_EVIDENCE",
+              "reason": "scope",
+              "source": 1
+            }
+          ]
+        },
+        {
+          "field": [
+            "r2",
+            "graph",
+            3,
+            "bullets[0]"
+          ],
+          "issues": [
+            {
+              "verdict": "CONTRADICTED",
+              "reason": "scope",
+              "source": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214-free",
+      "request": "cf588c08889483902c6e8562dc37233e3ddcdac8cedcec457edccb7194ff9a07",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 560,
+        "completion_tokens": 13
+      },
+      "results": [
+        {
+          "field": [
+            "r2",
+            "semantic-v2",
+            5,
+            "body"
+          ],
+          "issues": []
+        }
+      ]
+    }
+  ]
+}
