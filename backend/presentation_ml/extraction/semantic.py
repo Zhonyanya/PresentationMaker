@@ -250,6 +250,15 @@ def _matches(fact, edge, names):
 def validate_extraction(source: SourceDocument, response: dict | str | bytes, *,
                         indexed=False) -> Assessment:
     """Reject malformed envelopes. Preserve valid siblings of individual bad rows."""
+    return _validate(source, response, indexed=indexed, normalize_fields=False)
+
+
+def validate_v3(source: SourceDocument, response: dict | str | bytes) -> Assessment:
+    """Stage 1: retain the v2 wire contract and normalize before identical validation."""
+    return _validate(source, response, indexed=True, normalize_fields=True)
+
+
+def _validate(source, response, *, indexed, normalize_fields):
     rows = _rows(response, indexed=indexed)
     source = SOURCE_ADAPTER.validate_python(source)
     digest = source_digest(source).hex()
@@ -274,6 +283,11 @@ def validate_extraction(source: SourceDocument, response: dict | str | bytes, *,
     def assess(row):
         try:
             if indexed:
+                if normalize_fields and isinstance(row, dict):
+                    from .representation import normalize
+                    number = row.get('sentence')
+                    if type(number) is int and 1 <= number <= len(catalog):
+                        row = normalize(row, catalog[number - 1].quote)
                 claim = IndexedFact.model_validate(row)
                 if claim.sentence > len(catalog):
                     return Decision('rejected', 'sentence')

@@ -5,8 +5,8 @@
   "deepseek": {
     "supported": 31,
     "goals": 9,
-    "rejected": 13,
-    "review": 24,
+    "rejected": 14,
+    "review": 23,
     "corroborated": 3,
     "prompt": 9968,
     "completion": 2736,

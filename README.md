@@ -25,6 +25,8 @@
 - [Семантическое извлечение и два вызова GigaChat](docs/SEMANTIC_EXTRACTION.md) · [Схема 28](docs/diagrams/28-semantic-extraction.md)
 - [Сверка 40 фактов и оценка валидатора](docs/SEMANTIC_REVIEW.md) · [Схема 29](docs/diagrams/29-semantic-review.md)
 - [DeepSeek через TeamoRouter и GigaChat](docs/TEAMOROUTER_V2.md) · [Схема 30](docs/diagrams/30-teamorouter-v2.md)
+- [Нормализация представления v3](docs/REPRESENTATION_V3.md) · [Схема 31](docs/diagrams/31-representation.md)
+- [Семь направлений работы команды](docs/TEAM_WORKSTREAMS.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 
 - **[Контракт подключения ML](ML_CONTRACT.md)** — обязательный интерфейс, формат данных и ограничения совместимости.
