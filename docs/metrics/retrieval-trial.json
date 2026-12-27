@@ -1,0 +1,414 @@
+{
+  "archive": {
+    "decks": 18,
+    "slides": 108,
+    "fields": 338,
+    "with_candidates": 330
+  },
+  "fields": 17,
+  "issues": {
+    "literal": [
+      0,
+      0,
+      0
+    ],
+    "tfidf": [
+      6,
+      11,
+      13
+    ],
+    "bm25": [
+      6,
+      11,
+      13
+    ],
+    "natasha": [
+      8,
+      13,
+      13
+    ],
+    "numbers": [
+      2,
+      7,
+      8
+    ],
+    "hybrid": [
+      8,
+      13,
+      13
+    ]
+  },
+  "controls": {
+    "literal": [
+      0,
+      0,
+      0
+    ],
+    "tfidf": [
+      4,
+      5,
+      5
+    ],
+    "bm25": [
+      4,
+      5,
+      5
+    ],
+    "natasha": [
+      5,
+      5,
+      5
+    ],
+    "numbers": [
+      5,
+      5,
+      5
+    ],
+    "hybrid": [
+      5,
+      5,
+      5
+    ]
+  },
+  "rows": [
+    {
+      "doc": "r2",
+      "mode": "natasha",
+      "slide": 5,
+      "field": "body",
+      "target": 12,
+      "source_sha256": "3a1296738021b3541ab5137532625f3a4a4f6ef8b2dd62a0c8a409f740b4450d",
+      "issues": [
+        "expense_exclusions_current",
+        "expense_exclusions_prior"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 2,
+        "bm25": 2,
+        "natasha": 1,
+        "numbers": 3,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r2",
+      "mode": "natasha",
+      "slide": 6,
+      "field": "body",
+      "target": 16,
+      "source_sha256": "8a4c8407160c3a91b19facb0521033e301f069196ee4da1809de065b327b9493",
+      "issues": [
+        "debt_without_net"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 4,
+        "bm25": 4,
+        "natasha": 3,
+        "numbers": 3,
+        "hybrid": 2
+      }
+    },
+    {
+      "doc": "r2",
+      "mode": "graph",
+      "slide": 3,
+      "field": "bullets[3]",
+      "target": 12,
+      "source_sha256": "3a1296738021b3541ab5137532625f3a4a4f6ef8b2dd62a0c8a409f740b4450d",
+      "issues": [
+        "expense_exclusions_current",
+        "expense_exclusions_prior"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r2",
+      "mode": "semantic-v1",
+      "slide": 4,
+      "field": "subtitle",
+      "target": 12,
+      "source_sha256": "3a1296738021b3541ab5137532625f3a4a4f6ef8b2dd62a0c8a409f740b4450d",
+      "issues": [
+        "expense_exclusions_current",
+        "expense_exclusions_prior"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 3,
+        "bm25": 2,
+        "natasha": 1,
+        "numbers": 5,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r2",
+      "mode": "semantic-v1",
+      "slide": 5,
+      "field": "subtitle",
+      "target": 16,
+      "source_sha256": "8a4c8407160c3a91b19facb0521033e301f069196ee4da1809de065b327b9493",
+      "issues": [
+        "debt_without_net"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 3,
+        "bm25": 2,
+        "natasha": 2,
+        "numbers": 3,
+        "hybrid": 2
+      }
+    },
+    {
+      "doc": "r2",
+      "mode": "semantic-v2",
+      "slide": 5,
+      "field": "body",
+      "target": 12,
+      "source_sha256": "3a1296738021b3541ab5137532625f3a4a4f6ef8b2dd62a0c8a409f740b4450d",
+      "issues": [
+        "expense_exclusions_current",
+        "expense_exclusions_prior"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 2,
+        "bm25": 2,
+        "natasha": 2,
+        "numbers": 2,
+        "hybrid": 2
+      }
+    },
+    {
+      "doc": "r2",
+      "mode": "semantic-v2",
+      "slide": 6,
+      "field": "body",
+      "target": 16,
+      "source_sha256": "8a4c8407160c3a91b19facb0521033e301f069196ee4da1809de065b327b9493",
+      "issues": [
+        "debt_without_net"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 4,
+        "bm25": 4,
+        "natasha": 3,
+        "numbers": 3,
+        "hybrid": 2
+      }
+    },
+    {
+      "doc": "r8",
+      "mode": "graph",
+      "slide": 5,
+      "field": "bullets[1]",
+      "target": 5,
+      "source_sha256": "79ed92404a4c71e06a19fcd4d98992710cef8f2d650a2879209217ed1884cb06",
+      "issues": [
+        "forecast_growth_as_observation",
+        "forecast_level_as_observation"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r8",
+      "mode": "graph",
+      "slide": 6,
+      "field": "bullets[2]",
+      "target": 10,
+      "source_sha256": "9ca86890529f887b48ad4eaaec5ba94c9b30b9482fbd9d179be16fe40b55fe11",
+      "issues": [
+        "future_holding_without_status"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 3,
+        "bm25": 3,
+        "natasha": 2,
+        "numbers": 0,
+        "hybrid": 2
+      }
+    },
+    {
+      "doc": "r8",
+      "mode": "graph",
+      "slide": 6,
+      "field": "bullets[2]",
+      "target": 11,
+      "source_sha256": "6d72627e004ab789ffe427829d84ffdf7d976cf8eda794f180ec79384ac41983",
+      "issues": [
+        "future_legal_separation_without_status",
+        "future_management_without_status"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 0,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r8",
+      "mode": "semantic-v1",
+      "slide": 6,
+      "field": "bullets[0]",
+      "target": 10,
+      "source_sha256": "9ca86890529f887b48ad4eaaec5ba94c9b30b9482fbd9d179be16fe40b55fe11",
+      "issues": [
+        "future_holding_without_status"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 0,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r8",
+      "mode": "semantic-v1",
+      "slide": 6,
+      "field": "bullets[1]",
+      "target": 11,
+      "source_sha256": "6d72627e004ab789ffe427829d84ffdf7d976cf8eda794f180ec79384ac41983",
+      "issues": [
+        "future_legal_separation_without_status",
+        "future_management_without_status"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 0,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r12",
+      "mode": "graph",
+      "slide": 5,
+      "field": "bullets[3]",
+      "target": 16,
+      "source_sha256": "fcea89f3eaba44c04091cbc1b8b9afd93f3ba1afd5edbf4bdf2b4b93cda0a5f2",
+      "issues": [
+        "construction_vs_launch_date"
+      ],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 0,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r2",
+      "mode": "graph",
+      "slide": 3,
+      "field": "bullets[0]",
+      "target": 4,
+      "source_sha256": "e1c7ac82cdb328608811f0b2346da39198f0ca868604968f5d32eab71f8c926f",
+      "issues": [],
+      "rank": {
+        "literal": 0,
+        "tfidf": 2,
+        "bm25": 2,
+        "natasha": 1,
+        "numbers": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r5",
+      "mode": "natasha",
+      "slide": 3,
+      "field": "body",
+      "target": 3,
+      "source_sha256": "8eea1b72efe1235287ef70aac48ffe21ec8caad4a2cf028cbe163859c5df3ab6",
+      "issues": [],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r7",
+      "mode": "natasha",
+      "slide": 3,
+      "field": "bullets[2]",
+      "target": 5,
+      "source_sha256": "050a662fb34b5881bbcf0a0cbb256958bb8fa5b18387fa7ff1680f14e8000dc3",
+      "issues": [],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r8",
+      "mode": "graph",
+      "slide": 6,
+      "field": "bullets[0]",
+      "target": 8,
+      "source_sha256": "36629c4b6837326b092985eea382a77ec89a787cf8d47362202a6586efb0ff10",
+      "issues": [],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "doc": "r12",
+      "mode": "graph",
+      "slide": 5,
+      "field": "bullets[0]",
+      "target": 14,
+      "source_sha256": "b25c0ff640c10ba0da33990656a74311b5e197e6bb48bdd3f7eae8942198d413",
+      "issues": [],
+      "rank": {
+        "literal": 0,
+        "tfidf": 1,
+        "bm25": 1,
+        "natasha": 1,
+        "numbers": 1,
+        "hybrid": 1
+      }
+    }
+  ]
+}
