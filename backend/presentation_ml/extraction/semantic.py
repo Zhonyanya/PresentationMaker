@@ -12,6 +12,7 @@ from app.presentations.source_blocks import SOURCE_ADAPTER, SourceDocument, Text
 from presentation_ml.knowledge_graph import KnowledgeGraph, ReportText, _sentences
 from presentation_ml.source_document import Evidence, prepare_evidence, source_digest
 
+from .argument_evidence import Argument, Segment, contextual_spans, local_spans
 from .qualitative import Predicate
 from .quantities import _AMOUNT, _QUALIFIERS
 from .report_relations import ReportContext
@@ -81,6 +82,17 @@ class IndexedEnvelope(StrictModel):
     facts: list[IndexedFact] = Field(max_length=8)
 
 
+class LinkedFact(IndexedFact):
+    owner: Phrase | None
+    owner_sentence: int | None = Field(ge=1)
+    period_sentence: int | None = Field(ge=1)
+
+
+class LinkedEnvelope(StrictModel):
+    version: Literal['semantic-v3']
+    facts: list[LinkedFact] = Field(max_length=8)
+
+
 class Envelope(StrictModel):
     version: Literal['semantic-v1']
     facts: list[Fact] = Field(max_length=MAX_FACTS)
@@ -95,6 +107,7 @@ class Decision:
     start: int | None = None
     stop: int | None = None
     evidence: Evidence | None = None
+    arguments: tuple[Argument, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -176,7 +189,8 @@ def _invalid_constant(_):
     raise ValueError
 
 
-def _rows(response, *, indexed):
+def _rows(response, *, indexed, explicit=False):
+    version = 'semantic-v3' if explicit else ('semantic-v2' if indexed else 'semantic-v1')
     try:
         if isinstance(response, (bytes, str)):
             raw = response.encode() if isinstance(response, str) else response
@@ -185,7 +199,7 @@ def _rows(response, *, indexed):
             response = json.loads(raw.decode(), object_pairs_hook=_unique,
                                   parse_constant=_invalid_constant)
         if (type(response) is not dict or response.keys() != {'version', 'facts'}
-                or response['version'] != ('semantic-v2' if indexed else 'semantic-v1')
+                or response['version'] != version
                 or type(response['facts']) is not list
                 or len(response['facts']) > (8 if indexed else MAX_FACTS)
                 or len(json.dumps(response, allow_nan=False, ensure_ascii=False).encode())
@@ -258,8 +272,28 @@ def validate_v3(source: SourceDocument, response: dict | str | bytes) -> Assessm
     return _validate(source, response, indexed=True, normalize_fields=True)
 
 
-def _validate(source, response, *, indexed, normalize_fields):
-    rows = _rows(response, indexed=indexed)
+def argument_request(source):
+    request = extraction_request(source, indexed=True)
+    request['schema'] = LinkedEnvelope.model_json_schema()
+    request['system'] = _INDEXED_INSTRUCTION.split('Пример для')[0].replace(
+        'semantic-v2', 'semantic-v3').replace('Не дополняй из контекста.', '') + (
+        'Укажи period_sentence равным sentence для местного периода или null без периода. '
+        'Внешний год допускается только из непосредственно предшествующего сообщения '
+        'об итогах. Тогда укажи его номер в period_sentence, дословное название организации '
+        'в owner и его номер в owner_sentence. При местном годе владельца также можно '
+        'взять из предыдущего сообщения об итогах за тот же год. Иначе оба поля равны null. '
+        'Показатель, величина и единица всегда из sentence.')
+    return request
+
+
+def validate_arguments(source, response, *, explicit=False):
+    """Stage 2: replay v2 or require explicit v3 pointers."""
+    return _validate(source, response, indexed=True, normalize_fields=True,
+                     arguments=True, explicit=explicit)
+
+
+def _validate(source, response, *, indexed, normalize_fields, arguments=False, explicit=False):
+    rows = _rows(response, indexed=indexed, explicit=explicit)
     source = SOURCE_ADAPTER.validate_python(source)
     digest = source_digest(source).hex()
     if not rows:
@@ -267,9 +301,14 @@ def _validate(source, response, *, indexed, normalize_fields):
     catalog = _catalog(source) if indexed else []
     locations = defaultdict(list)
     context = ReportContext()
-    for block in source.blocks:
+    segments = {}
+    ordinal = 0
+    for index, block in enumerate(source.blocks):
         if isinstance(block, TextBlock):
             for start, q in _sentences(ReportText(block.page, block.text, block.id)):
+                ordinal += 1
+                if arguments:
+                    segments[block.id, q] = Segment(block.id, block.page, start, q, index, ordinal)
                 locations[block.id, q].append((block.page, start, context.allows(q)))
 
     graph, _ = prepare_evidence(source, limit=None)
@@ -288,17 +327,19 @@ def _validate(source, response, *, indexed, normalize_fields):
                     number = row.get('sentence')
                     if type(number) is int and 1 <= number <= len(catalog):
                         row = normalize(row, catalog[number - 1].quote)
-                claim = IndexedFact.model_validate(row)
+                claim = (LinkedFact if explicit else IndexedFact).model_validate(row)
                 if claim.sentence > len(catalog):
                     return Decision('rejected', 'sentence')
-                row = dict(claim.model_dump(exclude={'sentence'}),
+                row = dict(claim.model_dump(exclude={'sentence', 'owner', 'owner_sentence',
+                                                     'period_sentence'}),
                            evidence=catalog[claim.sentence - 1])
             fact = Fact.model_validate(row)
         except ValidationError:
             return Decision('rejected', 'schema')
-        if fact in seen:
+        identity = (claim if explicit else fact)
+        if identity in seen:
             return Decision('rejected', 'duplicate')
-        seen.add(fact)
+        seen.add(identity)
         block_id, quote = fact.evidence.block_id, fact.evidence.quote
         matches = locations.get((block_id, quote), [])
         if len(matches) != 1:
@@ -306,20 +347,46 @@ def _validate(source, response, *, indexed, normalize_fields):
         page, start, allowed = matches[0]
         if not allowed or '?' in quote:
             return Decision('rejected', 'context')
-        if reason := _literal_error(fact):
-            return Decision('rejected', reason)
         stop = start + len(quote)
+        reason = _literal_error(fact)
+        spans = ()
+        if arguments:
+            main = segments[block_id, quote]
+            external = reason == 'period'
+            if explicit:
+                expected = claim.sentence - int(external) if fact.period else None
+                owner_id = claim.sentence - 1 if claim.owner else None
+                if (claim.period_sentence != expected or claim.owner_sentence != owner_id
+                        or (claim.owner and reason and not external)):
+                    return Decision('rejected', 'pointer')
+            owner = claim.owner if explicit else None
+            if (external or owner) and claim.sentence > 1:
+                prev = catalog[claim.sentence - 2]
+                key = prev.block_id, prev.quote
+                if len(locations[key]) == 1:
+                    spans = contextual_spans(fact, main, segments[key], owner,
+                                             local_year=not external)
+                    if spans:
+                        return Decision('review', 'argument_context', fact, page, start,
+                                        stop, arguments=spans)
+            if owner:
+                return Decision('rejected', 'owner')
+            if not reason:
+                spans = local_spans(fact, main)
+        if reason:
+            return Decision('rejected', reason)
         edges = by_address[block_id, (start, stop)]
         for edge in edges:
             if edge.quote == quote and _matches(fact, edge, names):
                 if edge.conflict or edge.disputed_periods:
-                    return Decision('review', 'conflict', fact, page, start, stop)
+                    return Decision('review', 'conflict', fact, page, start, stop, arguments=spans)
                 if edge.reference or edge.period_anchor or edge.partial_sentence:
-                    return Decision('review', 'contextual', fact, page, start, stop)
+                    return Decision('review', 'contextual', fact, page, start, stop,
+                                    arguments=spans)
                 return Decision('corroborated', 'matched', fact, page, start, stop,
-                                Evidence(block_id, edge))
+                                Evidence(block_id, edge), spans)
         if edges:
             return Decision('rejected', 'binding')
-        return Decision('review', 'unconfirmed', fact, page, start, stop)
+        return Decision('review', 'unconfirmed', fact, page, start, stop, arguments=spans)
 
     return Assessment(digest, tuple(assess(r) for r in rows), graph)
