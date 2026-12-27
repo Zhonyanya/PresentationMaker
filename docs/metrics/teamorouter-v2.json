@@ -1,0 +1,511 @@
+{
+  "baseline": "94f078fc6baee040f8e980a9c7e8e76c0ff3d289",
+  "contract": "semantic-v2",
+  "independent": false,
+  "deepseek": {
+    "supported": 31,
+    "goals": 9,
+    "rejected": 13,
+    "review": 24,
+    "corroborated": 3,
+    "prompt": 9968,
+    "completion": 2736,
+    "seconds": 24.073
+  },
+  "gigachat": {
+    "supported": 29,
+    "goals": 7,
+    "rejected": 34,
+    "review": 6,
+    "corroborated": 0,
+    "tokens": 11737,
+    "seconds": 45.201
+  },
+  "documents": [
+    {
+      "model": "deepseek-flash-1214",
+      "request_sha256": "fae224929fdd9a8f3d912b3d7ca0a0cd41aeca1a1ee2892ecf1189afa15a129e",
+      "wire_sha256": "914eebfd44c8ab46f677e1e0393925bf40836972b1a8e2dc01746530f59e8101",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 2061,
+        "completion_tokens": 537
+      },
+      "seconds": 5.146,
+      "source_sha256": "593913957562f2251d0e62870e7dfcf9192031d2e8d3aba6ea6bba0f4aca7c07",
+      "verdicts": {
+        "review": 5,
+        "rejected": 1,
+        "corroborated": 2
+      },
+      "reasons": {
+        "unconfirmed": 5,
+        "schema": 1,
+        "matched": 2
+      },
+      "id": "r2",
+      "rows": [
+        {
+          "index": 1,
+          "sentence": 1,
+          "grade": "P",
+          "related_goal": 1,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "08db15fcc04fe18fa919ad04934c54736e49b400b9ccf1ec18ea48fa7345115c"
+        },
+        {
+          "index": 2,
+          "sentence": 1,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "3c8bcc70eb49b37e103c3024a38e49571706b52ffd958c8c0647831d2234e498"
+        },
+        {
+          "index": 3,
+          "sentence": 3,
+          "grade": "D",
+          "related_goal": 1,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "5469fcb377456be79091275033e3873d8d6150a293a96c55b50c3686a60d1785"
+        },
+        {
+          "index": 4,
+          "sentence": 4,
+          "grade": "W",
+          "related_goal": 3,
+          "verdict": "rejected",
+          "reason": "schema",
+          "candidate_sha256": "a91e699ff0bcba9881a2aa09bf76e41f13847506569cbbd815773b4fdf1daf79"
+        },
+        {
+          "index": 5,
+          "sentence": 5,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "corroborated",
+          "reason": "matched",
+          "candidate_sha256": "578ce436c4721d62cb202434deca8f79456454edb177c55e10c2cbf35f3a4357"
+        },
+        {
+          "index": 6,
+          "sentence": 7,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "0fb6301eea6cef27a0ed40a7b6e352cf99be142dbf4a3f2e43da580cb57bd8f8"
+        },
+        {
+          "index": 7,
+          "sentence": 9,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "corroborated",
+          "reason": "matched",
+          "candidate_sha256": "7beea9d16e9bedd74c727652c8b21a5751008ea0e236f95b0f9526dbe2c38344"
+        },
+        {
+          "index": 8,
+          "sentence": 11,
+          "grade": "P",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "3ec9c662f8475a6b5dc827a167accc166314dd183500773fe9cc0bd8a4bfdc14"
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214",
+      "request_sha256": "8ed12319cd93117773104f8d8abb4ef58cb509d583e32009a177bb7e6f670be3",
+      "wire_sha256": "337494ac51dce12e8645a4a066510ac9eb90df0d98b01bbe308f00ce07c9e01c",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 2072,
+        "completion_tokens": 554
+      },
+      "seconds": 4.648,
+      "source_sha256": "03e4e17065cfaf41537b6f0718bb3de00fb7fde8741df425635a5933af846866",
+      "verdicts": {
+        "rejected": 3,
+        "review": 5
+      },
+      "reasons": {
+        "schema": 1,
+        "subject": 1,
+        "unconfirmed": 5,
+        "binding": 1
+      },
+      "id": "r5",
+      "rows": [
+        {
+          "index": 1,
+          "sentence": 3,
+          "grade": "D",
+          "related_goal": 1,
+          "verdict": "rejected",
+          "reason": "schema",
+          "candidate_sha256": "0522fcd357228391ece7afe687b78403101c2faebc5107111a7bc31a3c00a123"
+        },
+        {
+          "index": 2,
+          "sentence": 3,
+          "grade": "P",
+          "related_goal": 2,
+          "verdict": "rejected",
+          "reason": "subject",
+          "candidate_sha256": "8acf1d423f8a972eeae62847f0b3db9dad55e87c48b88f3b623c1694953e56ec"
+        },
+        {
+          "index": 3,
+          "sentence": 4,
+          "grade": "C",
+          "related_goal": 3,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "c783a911b716c274b850527d75c63c547ff9a439b809c9649576d05173d0e3f9"
+        },
+        {
+          "index": 4,
+          "sentence": 4,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "3fbb2bdc446883eb551e56ba64706924adf77d65c5348b6d53e602bb822f58fb"
+        },
+        {
+          "index": 5,
+          "sentence": 5,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "f63962f61d1fcaa9370dde108d75d96f8737e43d81bd4f96fc633f8c9e68a2f1"
+        },
+        {
+          "index": 6,
+          "sentence": 5,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "7faaa8e914b6cbc63dc876d244ddfc612c2eb19ffa8915552e6aac02295e4615"
+        },
+        {
+          "index": 7,
+          "sentence": 6,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "54d5fa0b20a93f78c6badafc4b7d00d36900f84e627817c35115d3d7d4f025a4"
+        },
+        {
+          "index": 8,
+          "sentence": 7,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "rejected",
+          "reason": "binding",
+          "candidate_sha256": "8324ae5a34125e64e891c0346a82744de1b64c1385826b359d37270c09ff6480"
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214",
+      "request_sha256": "24f2e3507ee3bcb25ccdaa92b11794b230d8ebb88a10ebd23eee50a554a2f1c6",
+      "wire_sha256": "e9eed28a0f3ec7e297c6884142258da497cc135591ef3bb7cc3070e86d5a8f86",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 1922,
+        "completion_tokens": 586
+      },
+      "seconds": 4.904,
+      "source_sha256": "b2251d1484a3e2567aaf0f28566a0b399320d2f0e1632ce62868d23a12c27ae6",
+      "verdicts": {
+        "rejected": 5,
+        "review": 3
+      },
+      "reasons": {
+        "schema": 4,
+        "unconfirmed": 3,
+        "measurement": 1
+      },
+      "id": "r7",
+      "rows": [
+        {
+          "index": 1,
+          "sentence": 1,
+          "grade": "C",
+          "related_goal": 2,
+          "verdict": "rejected",
+          "reason": "schema",
+          "candidate_sha256": "6f476db178d28c9dd80a7b5182449661537e8b953a2d3838f67043a9fa717173"
+        },
+        {
+          "index": 2,
+          "sentence": 3,
+          "grade": "D",
+          "related_goal": 1,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "3adc423ce309e7a8be936d0006e909cbd2d87fb59389e8cefa91ff7f268161c5"
+        },
+        {
+          "index": 3,
+          "sentence": 4,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "649a0abf436deaec7d0ab0211636208c83c1de6c24c564c82da4e820aa56921c"
+        },
+        {
+          "index": 4,
+          "sentence": 5,
+          "grade": "W",
+          "related_goal": null,
+          "verdict": "rejected",
+          "reason": "schema",
+          "candidate_sha256": "2177f287b10174178f63b58647bca5fc42b4a3e311f25636cbf34ebe460ebfad"
+        },
+        {
+          "index": 5,
+          "sentence": 6,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "rejected",
+          "reason": "schema",
+          "candidate_sha256": "efc66b12da442b17ed0008d5600994f1b15dad33e87cad1a94e0843b525709ea"
+        },
+        {
+          "index": 6,
+          "sentence": 9,
+          "grade": "P",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "d9caaf77da6e67721b934c30d9ce35e0a19211f70d7739ea0009b3e96128e9d0"
+        },
+        {
+          "index": 7,
+          "sentence": 10,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "rejected",
+          "reason": "schema",
+          "candidate_sha256": "1d6d8ae4e6b89748b254239cec1d9caead17f3b3c802de9fe87035400aca6d5e"
+        },
+        {
+          "index": 8,
+          "sentence": 13,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "rejected",
+          "reason": "measurement",
+          "candidate_sha256": "6df364da71a0f4f778e638cf215ecabc046a05c354c6432bf936f1af80c004e1"
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214",
+      "request_sha256": "5feb05e7d60c2e90644430a8398f1bff6e52c8dd0663f5d313bf570a1d28ef50",
+      "wire_sha256": "943c7d768dc94257ec56f34bd6e21bdfc476146823324df2d42817d137c834e5",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 1641,
+        "completion_tokens": 515
+      },
+      "seconds": 4.932,
+      "source_sha256": "b3c7125cbad9faa71a98c4e18bc0d9f8819d32efc1ad689504eb3e0f3bee1c1c",
+      "verdicts": {
+        "rejected": 5,
+        "review": 3
+      },
+      "reasons": {
+        "measurement": 5,
+        "unconfirmed": 3
+      },
+      "id": "r8",
+      "rows": [
+        {
+          "index": 1,
+          "sentence": 1,
+          "grade": "D",
+          "related_goal": 1,
+          "verdict": "rejected",
+          "reason": "measurement",
+          "candidate_sha256": "8d18b5312fe378a5a2ee39c0339a129c8b659f211d82e3834215175a0813e5db"
+        },
+        {
+          "index": 2,
+          "sentence": 1,
+          "grade": "C",
+          "related_goal": 2,
+          "verdict": "rejected",
+          "reason": "measurement",
+          "candidate_sha256": "d3437d78e32d10b819fd009fd2e3d020452906ceaeb83e8a0c7989fcdb649393"
+        },
+        {
+          "index": 3,
+          "sentence": 3,
+          "grade": "D",
+          "related_goal": 1,
+          "verdict": "rejected",
+          "reason": "measurement",
+          "candidate_sha256": "67530f6a77e095c322d14622f70660e17daee75524511294d240667c6c061cbb"
+        },
+        {
+          "index": 4,
+          "sentence": 3,
+          "grade": "D",
+          "related_goal": 2,
+          "verdict": "rejected",
+          "reason": "measurement",
+          "candidate_sha256": "1af682f51ff44727b4b4d8609094860ca5c43874d2a5d8492593274485267a02"
+        },
+        {
+          "index": 5,
+          "sentence": 4,
+          "grade": "D",
+          "related_goal": 3,
+          "verdict": "rejected",
+          "reason": "measurement",
+          "candidate_sha256": "33695adcfcc5d12b60346067f08e860e648e2f4f811d6c484c4a246017d015bc"
+        },
+        {
+          "index": 6,
+          "sentence": 5,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "34ae0818a3555ff3207ed2280854f147c6f78122c682223cdbab64a1ea9b0710"
+        },
+        {
+          "index": 7,
+          "sentence": 6,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "6821f248d8974d57dc986ceaab2a17ce9223e2acfab720d15fddc5e2c56175bd"
+        },
+        {
+          "index": 8,
+          "sentence": 7,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "031cab90185e8aa172fc4c93cf1445d4b4cc1f42e53862c848a35863910245fd"
+        }
+      ]
+    },
+    {
+      "model": "deepseek-flash-1214",
+      "request_sha256": "0135c4320f0b4ee876abb7b3bceac768f16b1e3b74d3d41069f82fe06481e09e",
+      "wire_sha256": "28b2d02f91bcf8f9daa3aaf79d6151adf22c8080db486ec8cf23341ef640c134",
+      "state": "complete",
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 2272,
+        "completion_tokens": 544
+      },
+      "seconds": 4.443,
+      "source_sha256": "4021e130d2f2b54202232f2947968f87e8087fff5a90ce61fb8cbfb87487b029",
+      "verdicts": {
+        "review": 7,
+        "corroborated": 1
+      },
+      "reasons": {
+        "unconfirmed": 7,
+        "matched": 1
+      },
+      "id": "r12",
+      "rows": [
+        {
+          "index": 1,
+          "sentence": 3,
+          "grade": "P",
+          "related_goal": 1,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "9ac715e859e8bfa979f42ffbac9a5a336bf3e2f1e3c7efe1e2883fccb5b554a1"
+        },
+        {
+          "index": 2,
+          "sentence": 3,
+          "grade": "P",
+          "related_goal": 2,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "98cd198b8fdf58bd5052d7c22e10f26513fb13ec40ee9e7ac7724aea3567cc70"
+        },
+        {
+          "index": 3,
+          "sentence": 4,
+          "grade": "C",
+          "related_goal": 3,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "6cae8bd85745dc189250d82d28c5fe20d9f753c00735e0d9b6118ccd19f981db"
+        },
+        {
+          "index": 4,
+          "sentence": 4,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "30fe960b7ae1ceb5e9f5167bfee15aa7f889e8975df1aab1e7cf5d3799802dd4"
+        },
+        {
+          "index": 5,
+          "sentence": 5,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "corroborated",
+          "reason": "matched",
+          "candidate_sha256": "42cbe5879000f19485a3c75bc0393a8b999c482ffb1a67663e2385df8622021b"
+        },
+        {
+          "index": 6,
+          "sentence": 6,
+          "grade": "C",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "9e47e3642574d4401a63940fdfc0d988ebc3ad73bff6bdacc09e288b1c912ee6"
+        },
+        {
+          "index": 7,
+          "sentence": 7,
+          "grade": "D",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "99889c695e61083069f0790e14311d18cba7388605fdc92b8d9cafcccd100f67"
+        },
+        {
+          "index": 8,
+          "sentence": 8,
+          "grade": "P",
+          "related_goal": null,
+          "verdict": "review",
+          "reason": "unconfirmed",
+          "candidate_sha256": "70acaf06d454f829ec51b9f277f437683d38d9570f48ebf9b0c13017f0bed365"
+        }
+      ]
+    }
+  ]
+}
