@@ -1,0 +1,805 @@
+{
+  "counts": {
+    "correct": 30,
+    "failures": 4,
+    "false_alarms": 4,
+    "missed": 0,
+    "solved_pairs": 10,
+    "top1": 42,
+    "top3": 48,
+    "wrong_class_with_target": 14
+  },
+  "matrix": {
+    "CONTRADICTED": {
+      "CONTRADICTED": 11,
+      "ERROR": 1
+    },
+    "INSUFFICIENT_EVIDENCE": {
+      "CONTRADICTED": 10,
+      "ERROR": 1,
+      "INSUFFICIENT_EVIDENCE": 1
+    },
+    "SUPPORTED": {
+      "CONTRADICTED": 1,
+      "ERROR": 2,
+      "INSUFFICIENT_EVIDENCE": 3,
+      "SUPPORTED": 18
+    }
+  },
+  "model": "deepseek-flash-1214-free",
+  "receipts": [
+    {
+      "http_status": 200,
+      "request": "8eb009de6b5724fd11ceb1f60564c668d58b52551321fb1a4f0d0694e0916419",
+      "response": "d6a45685bf50e69f9f99596ea6c1d883be35ba2225d29ba18f778b2876504cd4",
+      "seconds": 3.272,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 128,
+        "prompt_tokens": 1120
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "d64450eefcba848694d79f9780601b861a618eee74c2a6b087977e91817ccdd4",
+      "response": "8c25f6eb47cee00a1c3ca70367e9cd81a853307f67efd86573f6328fe46c3644",
+      "seconds": 3.109,
+      "state": "ValueError",
+      "usage": {
+        "completion_tokens": 138,
+        "prompt_tokens": 1198
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "fc3b277929819f2975e162c865b3050d05c3b85c7733ab94c09de4e70d6f98be",
+      "response": "c469cebbf7874d2c6f4fa2af4d72c3d971705a96e2e56a779f0de983cb90f0c0",
+      "seconds": 2.813,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 85,
+        "prompt_tokens": 1314
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "c62560f4f90c100103a3a45c2ce519880f5c846c1c9bfb13db56b6452176666a",
+      "response": "c6012825b3f7b8136381daa3753ec88d0e61a1ce29361a7207cd833da830b7a5",
+      "seconds": 3.824,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 103,
+        "prompt_tokens": 1214
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "d633f144914e3f71b557021da882dec361d9f5e125fbf5f171041d96ad23309b",
+      "response": "ca64451fe0c9314baa2f7cfe4cddc0491515f694d804bf8a5eae4a4500fbfb79",
+      "seconds": 3.262,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 143,
+        "prompt_tokens": 1337
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "ce188cccc56a86f310a4e6230ff1b9a9574151567e1078759bfbb159289e8fdf",
+      "response": "2e0028710b1df9cec811f7b0c51aff790cd2358f745e61f869aed096baa24dce",
+      "seconds": 3.449,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 159,
+        "prompt_tokens": 1064
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "6e4402f793adf12026d1dd7c8185650d4519107064e61f3b55d2c8e893b3ae28",
+      "response": "606b92859c030867d115784de4160a0a81232c96086eb56db82043fe3ca08a5c",
+      "seconds": 3.19,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 121,
+        "prompt_tokens": 1179
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "e56740487a0fe0c19a93059666ab6f19e542dd7c01563686c8c8e57324883a29",
+      "response": "793a8ed7e02b673b2d2620f5bce125786c5016f03a5fd2179962f28c8d63466a",
+      "seconds": 3.092,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 89,
+        "prompt_tokens": 1212
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "7a3e1c5e2172b48d4ee5f432fd4e550d97cf04f1b02d822da6f406f3a0de2235",
+      "response": "c7cd5830f4f3798671287788a58f993eadeef76d1226e04879528ff21f06e700",
+      "seconds": 3.033,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 126,
+        "prompt_tokens": 1385
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "58285d5b2be9b21d311884df1a03f7bfa93fe2d18a675ef2b05e48be496a2122",
+      "response": "30247133fe46433ff8f5edb3057eda6457398e5a5af353629ef2117ae9f28002",
+      "seconds": 3.024,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 122,
+        "prompt_tokens": 1120
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "b975dd860ffdf6ffb48513503d6705515391bca7b5484be4e0f5da1c4ea27596",
+      "response": "8cc0b725e1735508b1e65a5f07ee5265db2e273a32a34cbf558126ea1d91d406",
+      "seconds": 3.001,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 183,
+        "prompt_tokens": 1248
+      }
+    },
+    {
+      "http_status": 200,
+      "request": "696a83aa460899f0af2e0788e0fb9687db2ed7df5962eb56f7b2fa8557f7074c",
+      "response": "077531be78c9dbbe156c2b3227217391ad4d2120c5975f7f7f33b430834f1c9f",
+      "seconds": 2.452,
+      "state": "valid",
+      "usage": {
+        "completion_tokens": 62,
+        "prompt_tokens": 1166
+      }
+    }
+  ],
+  "rows": [
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "b3",
+      "expected": "CONTRADICTED",
+      "id": "fc59760f14228d83b070cb71",
+      "kind": "metric",
+      "paragraph": 2,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e9",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "7c989795e277a1a00e05f1a4",
+      "kind": "status",
+      "paragraph": 15,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 2,
+      "cited": false,
+      "document": "e0",
+      "expected": "SUPPORTED",
+      "id": "7cbe189f03b14cefca83433e",
+      "kind": "number",
+      "paragraph": 19,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "b7",
+      "expected": "CONTRADICTED",
+      "id": "7985158277dd876e79f2d788",
+      "kind": "number",
+      "paragraph": 3,
+      "predicted": "CONTRADICTED",
+      "rank": 3
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "b5",
+      "expected": "CONTRADICTED",
+      "id": "c39678a4872fe5f2f01c6354",
+      "kind": "period",
+      "paragraph": 1,
+      "predicted": "ERROR",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "g0",
+      "expected": "SUPPORTED",
+      "id": "29486a0a1843483fd73a4318",
+      "kind": "status",
+      "paragraph": 6,
+      "predicted": "ERROR",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e10",
+      "expected": "SUPPORTED",
+      "id": "3b8e1d358caaed5db6f31389",
+      "kind": "scope",
+      "paragraph": 11,
+      "predicted": "ERROR",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "g3",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "ae19ea355d9a4f6726868c01",
+      "kind": "status",
+      "paragraph": 8,
+      "predicted": "ERROR",
+      "rank": 3
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e5",
+      "expected": "SUPPORTED",
+      "id": "742cfc0a2ae6a2cece3c239f",
+      "kind": "number",
+      "paragraph": 2,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e2",
+      "expected": "SUPPORTED",
+      "id": "ce0ed129649cb3122e7c3ebc",
+      "kind": "metric",
+      "paragraph": 3,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "g8",
+      "expected": "CONTRADICTED",
+      "id": "f1d792bf632fe57d5f7c9fc0",
+      "kind": "number",
+      "paragraph": 7,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e3",
+      "expected": "CONTRADICTED",
+      "id": "6f847ee131daba42d3c30500",
+      "kind": "number",
+      "paragraph": 1,
+      "predicted": "CONTRADICTED",
+      "rank": 2
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "g3",
+      "expected": "SUPPORTED",
+      "id": "7236f66ee3a428c79b6dcfa3",
+      "kind": "metric",
+      "paragraph": 8,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "b3",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "5e06a900137a9e8cbe9095a8",
+      "kind": "scope",
+      "paragraph": 6,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e0",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "54bcd28edd84602fa5ac8f5d",
+      "kind": "precision",
+      "paragraph": 3,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e3",
+      "expected": "SUPPORTED",
+      "id": "83ac1588bc09f333a882e4df",
+      "kind": "status",
+      "paragraph": 6,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e10",
+      "expected": "CONTRADICTED",
+      "id": "3b0e668284e17bf3bb02f20b",
+      "kind": "period",
+      "paragraph": 2,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "b7",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "e54c201759dfab86d1e5aa39",
+      "kind": "scope",
+      "paragraph": 1,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e9",
+      "expected": "SUPPORTED",
+      "id": "ee6394025e2dc82b3a927632",
+      "kind": "number",
+      "paragraph": 5,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e2",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "de56b1537a043d57446456ac",
+      "kind": "status",
+      "paragraph": 5,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 2,
+      "cited": true,
+      "document": "e0",
+      "expected": "CONTRADICTED",
+      "id": "f504a776f5bf2cb03a9b0749",
+      "kind": "number",
+      "paragraph": 19,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "b7",
+      "expected": "SUPPORTED",
+      "id": "9d5604ba5d165aa891cf1fbc",
+      "kind": "number",
+      "paragraph": 3,
+      "predicted": "INSUFFICIENT_EVIDENCE",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "g3",
+      "expected": "SUPPORTED",
+      "id": "08e68b28bd3c88b1a16f0c89",
+      "kind": "status",
+      "paragraph": 8,
+      "predicted": "INSUFFICIENT_EVIDENCE",
+      "rank": 3
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e9",
+      "expected": "SUPPORTED",
+      "id": "59d75789ddfc7390d2351bfe",
+      "kind": "status",
+      "paragraph": 15,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e2",
+      "expected": "SUPPORTED",
+      "id": "c1dbc02883697c2aa819a60f",
+      "kind": "status",
+      "paragraph": 5,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "b3",
+      "expected": "SUPPORTED",
+      "id": "1fa3004dc1f3c352678367d7",
+      "kind": "scope",
+      "paragraph": 6,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "g8",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "79876004ca79e0cb1f42001b",
+      "kind": "precision",
+      "paragraph": 7,
+      "predicted": "CONTRADICTED",
+      "rank": 2
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "g0",
+      "expected": "CONTRADICTED",
+      "id": "85d49f12608e61dabe92a080",
+      "kind": "number",
+      "paragraph": 4,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e0",
+      "expected": "SUPPORTED",
+      "id": "2fa0055b6d76c490600135b4",
+      "kind": "precision",
+      "paragraph": 3,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "g3",
+      "expected": "CONTRADICTED",
+      "id": "71ac1393bade926b0bbd2100",
+      "kind": "metric",
+      "paragraph": 8,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e9",
+      "expected": "CONTRADICTED",
+      "id": "04150a18c1f0bff48667a393",
+      "kind": "number",
+      "paragraph": 5,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e10",
+      "expected": "SUPPORTED",
+      "id": "48fa0db75d19725349c93850",
+      "kind": "period",
+      "paragraph": 2,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e3",
+      "expected": "SUPPORTED",
+      "id": "ba5b78704c8e991749ef893e",
+      "kind": "number",
+      "paragraph": 1,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e2",
+      "expected": "CONTRADICTED",
+      "id": "34e0b1b51ddc25b2ebd27ad6",
+      "kind": "metric",
+      "paragraph": 3,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "g0",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "0708f092093e1572454ecfbe",
+      "kind": "status",
+      "paragraph": 6,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e10",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "40731dc15c9d1af34754d0cd",
+      "kind": "scope",
+      "paragraph": 11,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "e5",
+      "expected": "SUPPORTED",
+      "id": "17e39cb7e35686abe9089137",
+      "kind": "status",
+      "paragraph": 1,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "b5",
+      "expected": "SUPPORTED",
+      "id": "86e344f14cee58bcba51ffac",
+      "kind": "event",
+      "paragraph": 3,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "g8",
+      "expected": "SUPPORTED",
+      "id": "3d79ee6fa4834b8a1e5ebe45",
+      "kind": "precision",
+      "paragraph": 7,
+      "predicted": "CONTRADICTED",
+      "rank": 2
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "g0",
+      "expected": "SUPPORTED",
+      "id": "d0e4b745b63b1f7dc27bd986",
+      "kind": "number",
+      "paragraph": 4,
+      "predicted": "INSUFFICIENT_EVIDENCE",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e5",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "989fb80ba9bf0cb4848b3fca",
+      "kind": "status",
+      "paragraph": 1,
+      "predicted": "INSUFFICIENT_EVIDENCE",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "b5",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "b9a96c4116789554e254fa61",
+      "kind": "event",
+      "paragraph": 3,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e3",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "id": "caa07b7ad6629d347910e3f4",
+      "kind": "status",
+      "paragraph": 6,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "b7",
+      "expected": "SUPPORTED",
+      "id": "650142887edd8778f53a6a5d",
+      "kind": "scope",
+      "paragraph": 1,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "b5",
+      "expected": "SUPPORTED",
+      "id": "2b2c326c80b38a27a2ced0fe",
+      "kind": "period",
+      "paragraph": 1,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "b3",
+      "expected": "SUPPORTED",
+      "id": "c38eb6500229e54b71581e2b",
+      "kind": "metric",
+      "paragraph": 2,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": false,
+      "document": "g8",
+      "expected": "SUPPORTED",
+      "id": "dc42e80ada0145475624623a",
+      "kind": "number",
+      "paragraph": 7,
+      "predicted": "SUPPORTED",
+      "rank": 1
+    },
+    {
+      "candidates": 3,
+      "cited": true,
+      "document": "e5",
+      "expected": "CONTRADICTED",
+      "id": "44aec1cdc18139a856104719",
+      "kind": "number",
+      "paragraph": 2,
+      "predicted": "CONTRADICTED",
+      "rank": 1
+    }
+  ],
+  "scores": {
+    "CONTRADICTED": {
+      "f1": 0.6470588235294118,
+      "precision": 0.5,
+      "recall": 0.9166666666666666
+    },
+    "INSUFFICIENT_EVIDENCE": {
+      "f1": 0.125,
+      "precision": 0.25,
+      "recall": 0.08333333333333333
+    },
+    "SUPPORTED": {
+      "f1": 0.8571428571428571,
+      "precision": 1.0,
+      "recall": 0.75
+    }
+  },
+  "seconds": 37.521,
+  "topics": {
+    "education": {
+      "counts": {
+        "correct": 18,
+        "failures": 1,
+        "false_alarms": 0,
+        "missed": 0,
+        "solved_pairs": 7,
+        "top1": 23,
+        "top3": 24,
+        "wrong_class_with_target": 5
+      },
+      "matrix": {
+        "CONTRADICTED": {
+          "CONTRADICTED": 6
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "CONTRADICTED": 5,
+          "INSUFFICIENT_EVIDENCE": 1
+        },
+        "SUPPORTED": {
+          "ERROR": 1,
+          "SUPPORTED": 11
+        }
+      },
+      "scores": {
+        "CONTRADICTED": {
+          "f1": 0.7058823529411765,
+          "precision": 0.5454545454545454,
+          "recall": 1.0
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "f1": 0.2857142857142857,
+          "precision": 1.0,
+          "recall": 0.16666666666666666
+        },
+        "SUPPORTED": {
+          "f1": 0.9565217391304348,
+          "precision": 1.0,
+          "recall": 0.9166666666666666
+        }
+      }
+    },
+    "public": {
+      "counts": {
+        "correct": 12,
+        "failures": 3,
+        "false_alarms": 4,
+        "missed": 0,
+        "solved_pairs": 3,
+        "top1": 19,
+        "top3": 24,
+        "wrong_class_with_target": 9
+      },
+      "matrix": {
+        "CONTRADICTED": {
+          "CONTRADICTED": 5,
+          "ERROR": 1
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "CONTRADICTED": 5,
+          "ERROR": 1
+        },
+        "SUPPORTED": {
+          "CONTRADICTED": 1,
+          "ERROR": 1,
+          "INSUFFICIENT_EVIDENCE": 3,
+          "SUPPORTED": 7
+        }
+      },
+      "scores": {
+        "CONTRADICTED": {
+          "f1": 0.5882352941176471,
+          "precision": 0.45454545454545453,
+          "recall": 0.8333333333333334
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "f1": 0.0,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "SUPPORTED": {
+          "f1": 0.7368421052631579,
+          "precision": 1.0,
+          "recall": 0.5833333333333334
+        }
+      }
+    }
+  },
+  "usage": {
+    "completion_tokens": 1459,
+    "prompt_tokens": 14557
+  }
+}

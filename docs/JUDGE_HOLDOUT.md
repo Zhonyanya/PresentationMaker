@@ -1,5 +1,7 @@
 # Независимый резерв для проверки утверждений
 
+**Резерв использован.** Ниже сохранено состояние до прогона. По [поправке](JUDGE_SINGLE_ROUTE.md) выполнена одна серия. [Результаты](HOLDOUT_TRIAL.md) доступны для регрессии.
+
 [Протокол до отбора](JUDGE_HOLDOUT_PROTOCOL.md) · [Манифест с URL и SHA-256](metrics/judge-holdout.json) · [Схема](diagrams/37-judge-holdout.md) · [Проверка](../backend/tools/judge_holdout.py)
 
 На базе [35a7897](https://github.com/Zhonyanya/PresentationMaker/commit/35a78973f91223b70ef9b0b0ba5fce5fb62d5805) зафиксированы материалы, эталон и порядок запросов. Не запускались поиск, генерация и проверка моделью на резерве. Результаты качества пока неизвестны.
