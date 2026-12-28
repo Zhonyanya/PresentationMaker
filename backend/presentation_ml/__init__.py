@@ -48,7 +48,7 @@ SERVER_LAYOUT_FIELDS = (*SOURCE_VISUAL_FIELDS, 'textStyle')
 OPTIONAL_GENERATED_FIELDS = {'id', 'subtitle', 'caption', 'notes'}
 
 SOURCE_FACTS_INSTRUCTION = (
-    '\n\nИспользуй весь текст доклада. При наличии source_facts сверяй с цитатами '
+    '\n\nИспользуй доступные фрагменты доклада. При наличии source_facts сверяй с цитатами '
     'числа, единицы, периоды, оговорки и статус фактов. '
     'Сохраняй границу или приблизительность (bound), масштаб числа (scale или unit), '
     'полное название товара, получателя (recipient) и уточнения показателя. '

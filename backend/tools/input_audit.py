@@ -115,13 +115,19 @@ def audit_source(source: SourceDocument, coverage=None) -> dict:
     anchors = payload["source_anchors"]
     by_id = {b.id: b for b in planned.blocks}
     cut_words = 0
+    address_mismatches = 0
     for anchor in anchors:
         addr = anchor["source"]
         block = by_id[addr["block_id"]]
         if isinstance(block, TextBlock):
-            fragment = " ".join(block.text[addr["start"]:addr["end"]].split())
+            start, stop = addr["start"], addr["end"]
+            fragment = " ".join(block.text[start:stop].split())
+            address_mismatches += fragment != anchor["excerpt"]
             end = len(anchor["excerpt"])
-            if 0 < end < len(fragment) and fragment[end - 1:end + 1].isalpha():
+            if (0 < end < len(fragment) and fragment[end - 1:end + 1].isalpha()) or any(
+                0 < i < len(block.text) and block.text[i - 1:i + 1].isalpha()
+                for i in (start, stop)
+            ):
                 cut_words += 1
     return {
         "input_blocks": len(source.blocks),
@@ -130,6 +136,7 @@ def audit_source(source: SourceDocument, coverage=None) -> dict:
         "plan_chars": len(payload["text"]),
         "anchors": len(anchors),
         "anchors_cut_inside_word": cut_words,
+        "text_anchor_address_mismatches": address_mismatches,
         "verbatim_options": len(payload.get("verbatim_blocks", [])),
         "entities": len(payload.get("source_entities", [])),
         "graph_edges": len(graph.edges),

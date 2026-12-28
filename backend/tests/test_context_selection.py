@@ -1,0 +1,88 @@
+from app.presentations.source_blocks import SourceDocument, TableBlock, TextBlock
+from presentation_ml.deck_plan import LARGE_SOURCE_PROMPT_LIMIT, plan_evidence
+from tools.input_audit import synthetic_source
+
+
+def test_anchor_stops_at_a_word_and_addresses_only_visible_text():
+    intro = 'Наблюдения проводились зимой. '
+    value = '  ' + intro * 8 + 'Длительность исследования ограничена двумя месяцами.'
+    source = SourceDocument((TextBlock('n', value, 1),))
+    _, anchors, refs, _ = plan_evidence(source, [])
+    anchor, = anchors
+    addr = anchor['source']
+    assert anchor['truncated'] is True
+    assert len(anchor['excerpt']) <= 280
+    assert anchor['excerpt'].endswith('.')
+    assert value[addr['start']:addr['end']] == anchor['excerpt']
+    assert refs['block-1'].end == len(value)
+
+
+def test_overlong_identifier_is_never_cut_for_an_anchor():
+    source = SourceDocument((TextBlock('x', 'я' * 1310, 2),))
+    text, anchors, _, _ = plan_evidence(source, [])
+    assert not anchors
+    assert 'я' * 1310 in text
+
+
+def test_excerpt_limits_utf16_and_restores_whitespace_in_original_coordinates():
+    value = '  '.join(['🌍'] * 140)
+    source = SourceDocument((TextBlock('x', value, 2),))
+    _, anchors, _, _ = plan_evidence(source, [])
+    anchor, = anchors
+    addr = anchor['source']
+    assert len(anchor['excerpt'].encode('utf-16-le')) // 2 <= 280
+    assert ' '.join(value[addr['start']:addr['end']].split()) == anchor['excerpt']
+    assert anchor['truncated']
+
+
+def test_references_without_visible_support_cannot_be_used_in_plan():
+    import pytest
+
+    from presentation_ml.deck_plan import read_intents
+
+    coverage = []
+    _, _, refs, verbatim = plan_evidence(synthetic_source(200), [], coverage=coverage)
+    hidden = next(row.fragment for row in coverage if row.status == 'omitted')
+    intent = {'goal': 'Проверка', 'takeaway': 'Тезис', 'visual_intent': 'Пример',
+              'visual_kind': 'text', 'evidence_ids': [hidden]}
+    with pytest.raises(ValueError, match='Unknown or duplicate'):
+        read_intents({'slides': [{'layout': 'text'}], 'plan': [intent]}, refs, verbatim)
+
+
+def test_omitted_regions_are_not_citable_and_anchors_add_distinct_coverage():
+    source = synthetic_source(200)
+    report = []
+    text, anchors, refs, _ = plan_evidence(source, [], coverage=report)
+    assert len(anchors) == 32
+    assert all(f"[{a['id']}]\n" not in text for a in anchors)
+    for row in report:
+        if row.status == 'omitted':
+            assert row.fragment not in refs
+    for anchor in anchors:
+        ref = refs[anchor['id']]
+        value = source.blocks[ref.page - 1].text
+        assert value[ref.start:ref.end] == anchor['excerpt']
+
+
+def test_fact_with_owner_period_and_limitation_survives_table_pressure():
+    tables = [TableBlock(f't{i}', ((str(i), 'я' * 1000),), 1) for i in range(125)]
+    source = SourceDocument((*tables, TextBlock('org', 'Лаборатория севера', 2),
+                             TextBlock('year', 'Отчёт за 2025 год', 2),
+                             TextBlock('n', 'Всего принято 28 заявок.', 2),
+                             TextBlock('limits', 'Повторные заявки не учитывались.', 2)))
+    fact = {'id': 'fact-1', 'source': {'block_id': 'n'},
+            'reference': {'block_id': 'org'}, 'period_source': {'block_id': 'year'}}
+    text, _, refs, _ = plan_evidence(source, [fact], limitations={source.blocks[-1].text})
+    assert len(text.encode('utf-16-le')) // 2 <= LARGE_SOURCE_PROMPT_LIMIT
+    assert all(block.text in text for block in source.blocks[-4:])
+    assert 'fact-1' in refs
+    assert 'я' * 1000 in text
+    assert text == plan_evidence(source, [fact], limitations={source.blocks[-1].text})[0]
+
+
+def test_unrenderable_document_cannot_prompt_generation_without_evidence():
+    import pytest
+
+    source = SourceDocument((TextBlock('huge', 'x' * 125000, 1),))
+    with pytest.raises(ValueError, match='context budget'):
+        plan_evidence(source, [])

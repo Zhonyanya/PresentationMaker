@@ -3,7 +3,7 @@
 import re
 from collections import defaultdict
 from collections.abc import Collection, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import groupby, takewhile
 from typing import Annotated, Literal
 
@@ -13,6 +13,7 @@ from app.presentations.pdf_vector_charts import chart_caption_number
 from app.presentations.schemas import MetricComposition, SourceTableMaterial, text
 from app.presentations.source_blocks import MAX_SOURCE_TEXT, IllustrationBlock, SourceDocument, TableBlock, TextBlock, source_text
 
+from .context_selection import excerpt, select_fragments, spread
 from .source_reply import TableClaim, table_comparison_chart
 
 ANCHOR_LIMIT = 32
@@ -153,9 +154,20 @@ def _text_fragments(value: str) -> Iterator[tuple[int, int]]:
             lower_bound = start + TEXT_FRAGMENT_LIMIT // 2
             boundary = value.rfind('\n', lower_bound, end)
             if boundary < 0:
-                boundary = value.rfind(' ', lower_bound, end)
+                boundary = max(value.rfind(mark, lower_bound, end) for mark in ('. ', '? ', '! '))
+                if boundary >= 0:
+                    boundary += 1
+            if boundary < 0:
+                # Do not let a long unbroken token leak into the next excerpt as a suffix.
+                for i in range(end - 1, start - 1, -1):
+                    if value[i].isspace():
+                        boundary = i
+                        break
             if boundary >= 0:
                 end = boundary + 1
+            else:
+                while end < len(value) and not value[end].isspace():
+                    end += 1
         yield start, end
         start = end
 
@@ -214,7 +226,7 @@ def plan_evidence(
     source: SourceDocument, facts: list[dict], *, limitations: Collection[str] = (),
     coverage: list[FragmentCoverage] | None = None,
 ) -> tuple[str, list[dict], dict[str, EvidenceAddress], dict[str, str]]:
-    """Label the full source and sample excerpts separately from eligible references."""
+    """Keep ordered, source-addressed evidence within the v4 context budget."""
     references = {
         fact['id']: EvidenceAddress(
             fact['id'], fact['source']['block_id'], fact['source'].get('page'),
@@ -236,34 +248,42 @@ def plan_evidence(
     total_size = sum(sizes)
     included_ids = None
     if total_size > MAX_SOURCE_TEXT:
-        # Keep structured material first, then sample prose across the document.
-        visual = [i for i, (_, kind, _) in enumerate(candidates) if kind != 'text']
-        prose = [i for i, (_, kind, _) in enumerate(candidates) if kind == 'text']
-        stride = (total_size + LARGE_SOURCE_PROMPT_LIMIT - 1) // LARGE_SOURCE_PROMPT_LIMIT
-        selected = set()
-        remaining = LARGE_SOURCE_PROMPT_LIMIT
-        for i in (*visual, *prose[::stride], *prose):
-            if i not in selected and sizes[i] <= remaining:
-                selected.add(i)
-                remaining -= sizes[i]
+        selected = select_fragments(
+            candidates, sizes, LARGE_SOURCE_PROMPT_LIMIT, facts, limitations,
+        )
         parts = [parts[i] for i in sorted(selected)]
         included_ids = {candidates[i][0].id for i in selected}
-    if len(candidates) > ANCHOR_LIMIT:
+        missing = [c for c in candidates if c[0].id not in included_ids]
+        candidates = [*spread(missing), *spread([candidates[i] for i in sorted(selected)])]
+    elif len(candidates) > ANCHOR_LIMIT:
         last = len(candidates) - 1
         candidates = [candidates[i * last // (ANCHOR_LIMIT - 1)] for i in range(ANCHOR_LIMIT)]
-    anchors = []
+    indexed = []
     for ref, kind, fragment in candidates:
+        outside = included_ids is not None and ref.id not in included_ids
+        span = excerpt(fragment, tail=outside and kind == 'text')
+        if not span:
+            continue
+        value, start, end, truncated = span
+        if outside and truncated and kind != 'text':
+            continue
         address = {'block_id': ref.block_id}
         if ref.page is not None:
             address['page'] = ref.page
         if ref.start is not None:
-            address.update(start=ref.start, end=ref.end)
-        anchors.append({
-            'id': ref.id, 'kind': kind, 'source': address,
-            'excerpt': ' '.join(fragment.split())[:280],
-        })
+            address.update(start=ref.start + start, end=ref.start + end)
+            if outside:
+                references[ref.id] = replace(ref, start=address['start'], end=address['end'])
+        anchor = {'id': ref.id, 'kind': kind, 'source': address, 'excerpt': value}
+        if truncated:
+            anchor['truncated'] = True
+        indexed.append(anchor)
+        if len(indexed) == ANCHOR_LIMIT:
+            break
+    order = {identifier: i for i, identifier in enumerate(references)}
+    anchors = sorted(indexed, key=lambda a: order[a['id']])
+    sampled = {anchor['id'] for anchor in anchors}
     if coverage is not None:
-        sampled = {anchor['id'] for anchor in anchors}
         for ref in addresses:
             if ref.id not in references:
                 status, reason = 'empty', 'no_text'
@@ -275,6 +295,11 @@ def plan_evidence(
             coverage.append(FragmentCoverage(
                 ref.id, ref.page, ref.start, ref.end, status, reason,
             ))
+    if included_ids is not None:
+        visible = included_ids | sampled | {fact['id'] for fact in facts}
+        references = {key: value for key, value in references.items() if key in visible}
+        if not references:
+            raise ValueError('No complete evidence fits the source context budget')
     verbatim = {}
     fragmented = _fragmented_pages(source)
     for index, block in enumerate(source.blocks, 1):
