@@ -1,0 +1,92 @@
+{
+  "f5872a2": {
+    "control": {
+      "positive": 14,
+      "correct": 0,
+      "negative": 8,
+      "rejected": 5,
+      "errors": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        20
+      ]
+    },
+    "frozen_ocr": {
+      "consola.ttf": {
+        "rows": 8,
+        "correct": 0,
+        "wrong": 3,
+        "absent": 5
+      },
+      "cambria.ttc": {
+        "rows": 8,
+        "correct": 0,
+        "wrong": 0,
+        "absent": 8
+      }
+    }
+  },
+  "7b73c20": {
+    "control": {
+      "positive": 14,
+      "correct": 14,
+      "negative": 8,
+      "rejected": 7,
+      "errors": [
+        22
+      ]
+    },
+    "frozen_ocr": {
+      "consola.ttf": {
+        "rows": 8,
+        "correct": 1,
+        "wrong": 2,
+        "absent": 5
+      },
+      "cambria.ttc": {
+        "rows": 8,
+        "correct": 5,
+        "wrong": 0,
+        "absent": 3
+      }
+    }
+  },
+  "control_sha256_without_trailing_newline": "5709ba46237d9a3d1c04d826cabb8d56a8a35e56d86016e20ba5c3b2ad709db7",
+  "036cc31": {
+    "control": {
+      "positive": 14,
+      "correct": 14,
+      "negative": 8,
+      "rejected": 8,
+      "errors": []
+    },
+    "frozen_ocr": {
+      "consola.ttf": {
+        "rows": 8,
+        "correct": 1,
+        "wrong": 2,
+        "absent": 5
+      },
+      "cambria.ttc": {
+        "rows": 8,
+        "correct": 5,
+        "wrong": 0,
+        "absent": 3
+      }
+    }
+  }
+}
