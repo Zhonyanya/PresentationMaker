@@ -1,0 +1,216 @@
+{
+  "base": "cf1c4cf",
+  "probe": "5af6c8c",
+  "first_candidate": "3329c52",
+  "cases_sha256": "274679f7e311d64c87dadd186107e38d158c5ce98367ecb6ff8bc816dbda7e20",
+  "before": {
+    "наука": {
+      "input": 130650,
+      "size_utf16": 59928,
+      "targets": 3,
+      "core_only_or_better": 2,
+      "complete_text": 2,
+      "complete_with_anchors": 2,
+      "status": {
+        "full": 77,
+        "omitted": 76,
+        "anchor_only": 16
+      }
+    },
+    "университет": {
+      "input": 130668,
+      "size_utf16": 59968,
+      "targets": 3,
+      "core_only_or_better": 1,
+      "complete_text": 1,
+      "complete_with_anchors": 2,
+      "status": {
+        "full": 77,
+        "omitted": 75,
+        "anchor_only": 17
+      }
+    },
+    "производство": {
+      "input": 130136,
+      "size_utf16": 59987,
+      "targets": 3,
+      "core_only_or_better": 2,
+      "complete_text": 2,
+      "complete_with_anchors": 2,
+      "status": {
+        "full": 79,
+        "omitted": 74,
+        "anchor_only": 16
+      }
+    },
+    "экология": {
+      "input": 130715,
+      "size_utf16": 59925,
+      "targets": 3,
+      "core_only_or_better": 3,
+      "complete_text": 3,
+      "complete_with_anchors": 3,
+      "status": {
+        "full": 78,
+        "omitted": 75,
+        "anchor_only": 16
+      }
+    }
+  },
+  "after": {
+    "наука": {
+      "input": 130650,
+      "size_utf16": 59898,
+      "targets": 3,
+      "core_only_or_better": 3,
+      "complete_text": 3,
+      "complete_with_anchors": 3,
+      "status": {
+        "full": 78,
+        "anchor_only": 32,
+        "omitted": 59
+      }
+    },
+    "университет": {
+      "input": 130668,
+      "size_utf16": 59788,
+      "targets": 3,
+      "core_only_or_better": 3,
+      "complete_text": 3,
+      "complete_with_anchors": 3,
+      "status": {
+        "full": 77,
+        "anchor_only": 32,
+        "omitted": 60
+      }
+    },
+    "производство": {
+      "input": 130136,
+      "size_utf16": 59864,
+      "targets": 3,
+      "core_only_or_better": 3,
+      "complete_text": 3,
+      "complete_with_anchors": 3,
+      "status": {
+        "full": 78,
+        "anchor_only": 32,
+        "omitted": 59
+      }
+    },
+    "экология": {
+      "input": 130715,
+      "size_utf16": 59953,
+      "targets": 3,
+      "core_only_or_better": 3,
+      "complete_text": 3,
+      "complete_with_anchors": 3,
+      "status": {
+        "full": 78,
+        "anchor_only": 32,
+        "omitted": 59
+      }
+    }
+  },
+  "marker_before": [
+    {
+      "pages": 119,
+      "full_pages": 119,
+      "anchors_only": 0,
+      "starts_in_payload": 119,
+      "ends_in_payload": 119
+    },
+    {
+      "pages": 120,
+      "full_pages": 59,
+      "anchors_only": 16,
+      "starts_in_payload": 75,
+      "ends_in_payload": 59
+    },
+    {
+      "pages": 200,
+      "full_pages": 59,
+      "anchors_only": 22,
+      "starts_in_payload": 81,
+      "ends_in_payload": 59
+    }
+  ],
+  "marker_first": [
+    {
+      "pages": 119,
+      "full_pages": 119,
+      "anchors_only": 0,
+      "starts_in_payload": 119,
+      "ends_in_payload": 119
+    },
+    {
+      "pages": 120,
+      "full_pages": 59,
+      "anchors_only": 32,
+      "starts_in_payload": 59,
+      "ends_in_payload": 91
+    },
+    {
+      "pages": 200,
+      "full_pages": 59,
+      "anchors_only": 32,
+      "starts_in_payload": 59,
+      "ends_in_payload": 91
+    }
+  ],
+  "marker_after": [
+    {
+      "pages": 119,
+      "full_pages": 119,
+      "anchors_only": 0,
+      "starts_in_payload": 119,
+      "ends_in_payload": 119
+    },
+    {
+      "pages": 120,
+      "full_pages": 59,
+      "anchors_only": 32,
+      "starts_in_payload": 77,
+      "ends_in_payload": 73
+    },
+    {
+      "pages": 200,
+      "full_pages": 59,
+      "anchors_only": 32,
+      "starts_in_payload": 79,
+      "ends_in_payload": 71
+    }
+  ],
+  "pdf_before": {
+    "input_blocks": 173,
+    "planned_blocks": 173,
+    "input_chars": 24502,
+    "plan_chars": 26674,
+    "anchors": 32,
+    "anchors_cut_inside_word": 2,
+    "verbatim_options": 48,
+    "entities": 17,
+    "graph_edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "facts_with_known_block": 0,
+    "conflict_groups": 0,
+    "unreadable_pages": 0
+  },
+  "pdf_after": {
+    "input_blocks": 173,
+    "planned_blocks": 173,
+    "input_chars": 24502,
+    "plan_chars": 26674,
+    "anchors": 32,
+    "anchors_cut_inside_word": 0,
+    "text_anchor_address_mismatches": 0,
+    "verbatim_options": 48,
+    "entities": 17,
+    "graph_edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "facts_with_known_block": 0,
+    "conflict_groups": 0,
+    "unreadable_pages": 0
+  }
+}

@@ -55,6 +55,10 @@ def test_omitted_regions_are_not_citable_and_anchors_add_distinct_coverage():
     text, anchors, refs, _ = plan_evidence(source, [], coverage=report)
     assert len(anchors) == 32
     assert all(f"[{a['id']}]\n" not in text for a in anchors)
+    for i in range(32):
+        index = i * 199 // 31
+        opening = source.blocks[index].text.split()[0]
+        assert opening in text or any(a['excerpt'].startswith(opening) for a in anchors)
     for row in report:
         if row.status == 'omitted':
             assert row.fragment not in refs
@@ -86,3 +90,24 @@ def test_unrenderable_document_cannot_prompt_generation_without_evidence():
     source = SourceDocument((TextBlock('huge', 'x' * 125000, 1),))
     with pytest.raises(ValueError, match='context budget'):
         plan_evidence(source, [])
+
+
+def test_qualified_context_trial_is_reproducible():
+    import json
+
+    from tools.context_trial import CASES, measure
+
+    results = measure(json.loads(CASES.read_text(encoding="utf-8")))
+    for data in results.values():
+        assert data["size_utf16"] <= LARGE_SOURCE_PROMPT_LIMIT
+        assert data["complete_text"] == data["targets"] == 3
+
+
+def test_anchor_source_is_a_literal_span_even_when_only_a_suffix_is_visible():
+    from presentation_ml.context_selection import excerpt
+
+    value = 'Заголовок. ' * 45 + 'Измерено 42,75 мг.  Только для контрольной группы.'
+    quote, start, end, truncated = excerpt(value, tail=True)
+    assert truncated and start > 0
+    assert ' '.join(value[start:end].split()) == quote
+    assert quote.endswith('Измерено 42,75 мг. Только для контрольной группы.')

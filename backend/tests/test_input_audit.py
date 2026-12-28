@@ -27,3 +27,10 @@ def test_source_metrics_do_not_include_text_or_ids():
 def test_one_transcript_per_attempt_for_simulated_success():
     result = mixed_pages(2)
     assert result == {"regions": 2, "attempts": 2, "transcripts": 2, "pages_flagged": 0}
+
+
+def test_hidden_references_still_count_as_omissions():
+    result = boundary_case(200)
+    assert result["unseen_in_text_and_anchors"] > 0
+    assert (result["full_pages"] + result["anchors_only"]
+            + result["unseen_in_text_and_anchors"]) == result["pages"]

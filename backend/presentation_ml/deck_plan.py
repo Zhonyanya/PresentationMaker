@@ -247,21 +247,32 @@ def plan_evidence(
     sizes = [len(part.encode('utf-16-le')) // 2 + 2 for part in parts]
     total_size = sum(sizes)
     included_ids = None
+    # Keep the original evenly sampled openings available. Use spare slots for
+    # endings not otherwise represented, before duplicating text in the body.
+    sample = candidates
+    if len(candidates) > ANCHOR_LIMIT:
+        last = len(candidates) - 1
+        sample = [candidates[i * last // (ANCHOR_LIMIT - 1)] for i in range(ANCHOR_LIMIT)]
+    openings = {ref.id for ref, _, _ in sample}
     if total_size > MAX_SOURCE_TEXT:
         selected = select_fragments(
             candidates, sizes, LARGE_SOURCE_PROMPT_LIMIT, facts, limitations,
         )
         parts = [parts[i] for i in sorted(selected)]
         included_ids = {candidates[i][0].id for i in selected}
-        missing = [c for c in candidates if c[0].id not in included_ids]
-        candidates = [*spread(missing), *spread([candidates[i] for i in sorted(selected)])]
-    elif len(candidates) > ANCHOR_LIMIT:
-        last = len(candidates) - 1
-        candidates = [candidates[i * last // (ANCHOR_LIMIT - 1)] for i in range(ANCHOR_LIMIT)]
+        represented = included_ids | openings
+        missing = [c for c in candidates if c[0].id not in represented]
+        candidates = [
+            *(c for c in sample if c[0].id not in included_ids),
+            *spread(missing),
+            *(c for c in sample if c[0].id in included_ids),
+        ]
+    else:
+        candidates = sample
     indexed = []
     for ref, kind, fragment in candidates:
         outside = included_ids is not None and ref.id not in included_ids
-        span = excerpt(fragment, tail=outside and kind == 'text')
+        span = excerpt(fragment, tail=outside and ref.id not in openings and kind == 'text')
         if not span:
             continue
         value, start, end, truncated = span

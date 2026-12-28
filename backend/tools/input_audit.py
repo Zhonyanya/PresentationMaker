@@ -37,8 +37,10 @@ def boundary_case(count: int, *, full: bool = False) -> dict:
     source = synthetic_source(count)
     blocks = source.blocks
     coverage = []
-    text, anchors, refs, _ = plan_evidence(source, [], coverage=coverage)
-    visible = {ref for ref in refs if f"[{ref}]\n" in text}
+    text, anchors, _, _ = plan_evidence(source, [], coverage=coverage)
+    # Hidden references are no longer citable. Count against the source itself.
+    expected = {f"block-{i}" for i in range(1, count + 1)}
+    visible = {ref for ref in expected if f"[{ref}]\n" in text}
     sampled = {a["id"] for a in anchors}
     result = {
         "pages": count,
@@ -46,7 +48,7 @@ def boundary_case(count: int, *, full: bool = False) -> dict:
         "plan_chars": len(text),
         "full_pages": sum(b.text in text for b in blocks),
         "anchors_only": len(sampled - visible),
-        "unseen_in_text_and_anchors": len(refs.keys() - visible - sampled),
+        "unseen_in_text_and_anchors": len(expected - visible - sampled),
         "conclusions_in_text": sum(f"Вывод{i:03d}." in text for i in range(1, count + 1)),
         "accounted": len(coverage),
         "reported_budget_exclusions": sum(item.reason == "budget" for item in coverage),
