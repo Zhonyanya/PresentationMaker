@@ -14,7 +14,7 @@ from presentation_ml.source_document import Evidence, prepare_evidence, source_d
 
 from .argument_evidence import Argument, Segment, contextual_spans, local_spans
 from .qualitative import Predicate
-from .quantities import _AMOUNT, _QUALIFIERS
+from .quantities import _QUALIFIERS, amount_matches
 from .report_relations import ReportContext
 
 MAX_FACTS = 64
@@ -216,7 +216,7 @@ def _contains(quote, phrase):
 
 def _amount_matches(fact, quote):
     # Compare one complete measurement, including sign, boundary, scale and unit.
-    for match in _AMOUNT.finditer(quote):
+    for match in amount_matches(quote):
         if match['from_value'] or match['left'] or match['number'] != fact.value:
             continue
         unit = quote[match.end('number'):match.end()].strip()

@@ -85,7 +85,7 @@ def bound_kind(fields: dict[str, str]) -> str:
 def product_count(fields: dict[str, str], relation: str) -> Decimal:
     # In a projected metric the unit holds the product, so scale is separate.
     scale = fields.get('unit' if relation == 'produces' else 'scale')
-    return _decimal(fields['value'], COUNT_SCALES[scale] if scale else 0)
+    return decimal_value(fields['value'], COUNT_SCALES[scale] if scale else 0)
 
 
 def disjoint_bounds(measures) -> bool:
@@ -102,9 +102,20 @@ def disjoint_bounds(measures) -> bool:
 _UNIT = '|'.join(f'(?P<{k}>{v})' for k, (v, _) in _UNITS.items())
 # Cap grouped digits to prevent quadratic retries on a column of OCR numbers.
 _SIGN = rf'(?:[+−-]{_SPACE}*|(?i:минус|плюс){_SPACE}+)?'
-_NUMBER = rf'{_SIGN}(?:\d{{1,3}}(?:{_SPACE}\d{{3}}){{1,6}}|\d+)(?:[.,]\d+)?'
+_MANTISSA = rf'(?:\d{{1,3}}(?:{_SPACE}\d{{3}}){{1,6}}|\d+)(?:[.,]\d+)?'
+_MULTIPLY = r'[×xXхХ·⋅*]'
+_EXPONENT = r'[+−-]?[0-9]{1,3}'
+_SUPER = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻'
+_POWER = rf'10(?:\^{_EXPONENT}|[⁺⁻]?[{_SUPER[:10]}]{{1,3}})'
+_OP = rf'{_SPACE}*{_MULTIPLY}{_SPACE}*'
+_FACTOR = rf'(?:[eE]{_EXPONENT}|{_OP}{_POWER})'
+_NUMBER = rf'{_SIGN}(?:{_POWER}|{_MANTISSA}{_FACTOR}?)'
+NUMBER_LITERAL = re.compile(_NUMBER)
+_NOTATION = re.compile(rf'({_SIGN})(?:({_MANTISSA})(?:[eE]({_EXPONENT})'
+                         rf'|{_OP}({_POWER}))|({_POWER}))')
+_SUPERSCRIPTS = str.maketrans(_SUPER, '0123456789+-')
 _AMOUNT = re.compile(
-    rf'(?<![\w+−/–-])(?<!\d[.,:])(?<!\d{_SPACE})'
+    rf'(?<![\w+−/–^⁺⁻-])(?<!\d[.,:])(?<!\d{_SPACE})'
     rf'(?:(?i:от){_SPACE}+(?P<from_value>{_NUMBER}){_SPACE}+(?i:до){_SPACE}+'
     rf'|(?P<left>{_NUMBER}){_SPACE}*[-–—−]{_SPACE}*'
     rf'|(?i:{_PREFIX}){_SPACE}*)?'
@@ -115,15 +126,54 @@ _AMOUNT = re.compile(
 _POWERS = {'тыс': 3, 'млн': 6, 'млрд': 9}
 
 
-def _decimal(raw: str, power: int) -> Decimal:
+def decimal_value(raw: str, power: int = 0) -> Decimal:
     # Construct from digits and exponent directly, without Decimal context rounding.
+    if match := _NOTATION.fullmatch(raw):
+        sign, coefficient, exponent, factor, bare = match.groups()
+        if not exponent:
+            exponent = (factor or bare)[2:].lstrip('^').translate(_SUPERSCRIPTS)
+        power += int(exponent.replace('−', '-'))
+        raw = sign + (coefficient or '1')
     digits = ''.join(raw.split()).lower().replace('−', '-').replace(',', '.')
     digits = digits.replace('минус', '-').replace('плюс', '+')
     return Decimal(f'{digits}e{power}')
 
 
-def _scan(block, text, row=None, column=None) -> Iterator[Quantity]:
+def _fragment(text: str, start: int) -> bool:
+    """Reject the surviving right operand of a broken product or exponent."""
+    i = start
+    while i and text[i-1].isspace():
+        i -= 1
+    if not i:
+        return False
+    if text[i-1] in '+−-':
+        # If a sign was a valid part of this match, it would be inside it.
+        i -= 1
+        while i and text[i-1].isspace():
+            i -= 1
+        if not i:
+            return False
+    # A leading Markdown bullet is not multiplication.
+    if text[i-1] in '*·' and i < start:
+        j = i-1
+        while j and text[j-1] in ' \t\u00a0\u202f':
+            j -= 1
+        return j > 0 and text[j-1] not in '\r\n'
+    if text[i-1] in '×·⋅*^⁺⁻/÷±':
+        return True
+    if text[i-1] in 'xXхХeE':
+        return i == 1 or not text[i-2].isalpha()
+    return False
+
+
+def amount_matches(text: str) -> Iterator[re.Match[str]]:
     for match in _AMOUNT.finditer(text):
+        if _fragment(text, match.start()):
+            continue
+        # A shared exponent in "2–4 × 10³" is ambiguous. Never guess its scope.
+        first = match['from_value'] or match['left']
+        if first and bool(_NOTATION.fullmatch(first)) != bool(_NOTATION.fullmatch(match['number'])):
+            continue
         # An OCR line break can leave "не" outside a positive comparison.
         # Never reinterpret a detached negative operator as its opposite.
         if match['lt'] or match['gt']:
@@ -137,11 +187,17 @@ def _scan(block, text, row=None, column=None) -> Iterator[Quantity]:
         number = match['number']
         if match['unit'] == 'г' and re.fullmatch(r'(?:19|20)\d{2}', number):
             continue  # ambiguous year abbreviation
+        yield match
+
+
+def _scan(block, text, row=None, column=None) -> Iterator[Quantity]:
+    for match in amount_matches(text):
+        number = match['number']
         scale = (match['scale'] or '').lower().rstrip('.')
         power = _POWERS.get(scale, 0)
         first = match['from_value'] or match['left']
-        value = _decimal(first or number, power)
-        upper = _decimal(number, power) if first else None
+        value = decimal_value(first or number, power)
+        upper = decimal_value(number, power) if first else None
         kind = 'range' if first else next((k for k in _QUALIFIERS if match[k]), 'exact')
         name = next(k for k in _UNITS if match[k])
         unit = _UNITS[name][1] or match['unit']

@@ -54,7 +54,7 @@ def test_change_preserves_both_numbers_without_guessing_a_range():
 
 @pytest.mark.parametrize('text', [
     'На 12.06.2026 г. объявили набор.', 'См. № 2026 г.', 'AB-12 кг', '1/3 кг',
-    'Скорость 5 м/минуту.', '2.7.4 кг', '30 мкг', '42 кгс', '7.5e4 кг', '125',
+    'Скорость 5 м/минуту.', '2.7.4 кг', '30 мкг', '42 кгс', '7.5e кг', '125',
 ])
 def test_no_partial_matches_or_invented_units(text):
     assert not parse(text)

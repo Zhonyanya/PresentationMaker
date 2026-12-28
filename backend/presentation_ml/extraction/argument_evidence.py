@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 
 from .context import _LOCAL_TIME, _OWNER
-from .quantities import _AMOUNT, _QUALIFIERS
+from .quantities import _QUALIFIERS, amount_matches
 from .relations import _DOWN, _UP
 from .representation import _surface
 
@@ -50,7 +50,7 @@ def local_spans(fact, segment):
             spans.append(hit)
     if fact.relation in ('metric_change', 'metric_observation'):
         matches = []
-        for m in _AMOUNT.finditer(segment.quote):
+        for m in amount_matches(segment.quote):
             unit = segment.quote[m.end('number'):m.end()].strip()
             bound = next((m[k] for k in _QUALIFIERS if m[k]), None)
             if (not m['left'] and not m['from_value'] and m['number'] == fact.value
@@ -85,7 +85,7 @@ def contextual_spans(fact, main, previous, owner, *, local_year=False):
     spans = local_spans(fact, main)
     if not {'subject', 'value', 'unit'} <= {s.role for s in spans}:
         return ()
-    if len(list(_AMOUNT.finditer(q))) != 1:
+    if len(list(amount_matches(q))) != 1:
         return ()
     # Do not transfer a date into a second clause or a different actor's statement.
     verb = r'составил[аио]?'

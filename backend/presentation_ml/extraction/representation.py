@@ -2,7 +2,7 @@
 import re
 from decimal import Decimal
 
-from .quantities import _AMOUNT, _QUALIFIERS, _UNITS
+from .quantities import _AMOUNT, _QUALIFIERS, _UNITS, amount_matches
 
 _PERIOD = {
     'год': 'год', 'года': 'год', 'году': 'год', 'годом': 'год',
@@ -69,7 +69,7 @@ def normalize(row, quote):
     wanted = _key(candidate)
     if not wanted:
         return result
-    hits = [m for m in _AMOUNT.finditer(quote)
+    hits = [m for m in amount_matches(quote)
             if _key(m) == (*wanted[:3], row.get('bound'))]
     if len(hits) == 1:
         match, = hits

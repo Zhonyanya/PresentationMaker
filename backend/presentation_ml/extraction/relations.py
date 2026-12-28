@@ -4,14 +4,14 @@ Closed surface patterns keep the scope of time, modality and quantity explicit.
 
 import re
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Literal
 
 from app.presentations.source_blocks import SourceDocument, TextBlock
 
 from .concepts import noun_groups
 from .linguistic import Sentence, analyze_source
-from .quantities import COUNT_SCALES, extract_quantities, split_bound
+from .quantities import COUNT_SCALES, NUMBER_LITERAL, extract_quantities, split_bound
+from .quantities import decimal_value as _decimal
 
 type Predicate = Literal['metric_observation', 'metric_change', 'metric_comparison', 'produces']
 type Status = Literal['reported', 'forecast', 'planned']
@@ -63,7 +63,6 @@ _TAX_METRIC = re.compile(
     r'(?:(?:чистая|валовая|операционная) )?прибыль (?:до|после) '
     r'(?:налогообложения|уплаты налогов|уплаты налога на прибыль)', re.I,
 )
-_NUMBER = re.compile(r'[+−-]?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?')
 _FREIGHT = re.compile(
     r'(\d+(?:[.,]\d+)?) ((?:(?:тыс\.|млн|млрд) )?тонно[-‑]километр(?:а|ов)?)'
     r', перевезено грузов [–—] (\d+(?:[.,]\d+)?) ((?:(?:тыс\.|млн|млрд) )?тонн(?:а|ы)?)',
@@ -77,7 +76,7 @@ _CANDIDATE = re.compile(
 
 def _amount(raw: str) -> tuple[str, str] | None:
     """Keep written scale and decimal spelling. Reject partial matches and ranges."""
-    match = _NUMBER.match(raw)
+    match = NUMBER_LITERAL.match(raw)
     if not match:
         return None
     unit = raw[match.end():].strip()
@@ -92,10 +91,6 @@ def _amount(raw: str) -> tuple[str, str] | None:
     return None
 
 
-def _decimal(value: str) -> Decimal:
-    return Decimal(value.replace(' ', '').replace(',', '.').replace('−', '-'))
-
-
 def _change(tail: str, increase: bool) -> dict[str, str] | None:
     if tail.startswith('на '):
         amount = _amount(tail[3:])
@@ -107,7 +102,7 @@ def _change(tail: str, increase: bool) -> dict[str, str] | None:
     if not pair or not (right := _amount(pair[2])):
         return None
     after, unit = right
-    if _NUMBER.fullmatch(pair[1]):
+    if NUMBER_LITERAL.fullmatch(pair[1]):
         before = pair[1]
     elif (left := _amount(pair[1])) and left[1] == unit:
         before = left[0]
