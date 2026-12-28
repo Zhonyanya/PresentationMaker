@@ -12,6 +12,7 @@ import { usePresentationScenes } from '@/hooks/usePresentationScenes'
 import { CreatePage } from '@/features/create/CreatePage'
 import { DocumentImportPanel } from './DocumentImportPanel'
 import { ReadyCurtain } from '@/features/generation/ReadyCurtain'
+import { ReviewDialog } from './ReviewDialog'
 import { AuthScreen, SessionCheck, type AuthKind } from './AuthScreen'
 import { AccountControls, InfoNote, JobWaiting, Library, Notice, PausedJob, ServerEditor, type JobKind } from './ServerWorkspace'
 import { jobFailure, pollFailure, slideShortfall } from './job-messages'
@@ -504,7 +505,13 @@ function Workspace() {
         scenes={scenes}
         selected={document.slides[selectedIndex] ?? selected}
         selectedIndex={selectedIndex}
-        account={account}
+        account={<>
+          {current?.document_token && <ReviewDialog key={shortfallKey} api={api}
+            id={current.presentation_id} token={current.document_token} disabled={busy || Boolean(job)}
+            slides={document.slides} selected={selectedIndex}
+            onSelect={(id) => useEditorStore.getState().select(id)} />}
+          {account}
+        </>}
         notice={notice || shortfallNote ? <div className="flex flex-col gap-2">{notice}{shortfallNote}</div> : undefined}
         job={job ? { phase, waiting, onLeave: leaveWaiting, onResume: resumeWaiting } : null}
         exportOpen={exportOpen}

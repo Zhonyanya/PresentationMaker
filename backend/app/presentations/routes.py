@@ -7,6 +7,7 @@ from uuid import UUID
 
 import anyio
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.auth.service import DB, CurrentUser, authenticated_csrf_guard, rate_limit
@@ -60,6 +61,49 @@ async def enqueue(db, user, key, body, identifier=None):
 
 
 pdf_import_slots = anyio.CapacityLimiter(2)
+review_slots = anyio.CapacityLimiter(1)
+
+
+class ReviewRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    document_token: str = Field(min_length=1, max_length=128)
+    slide: int = Field(ge=1, le=20)
+
+
+@router.post('/presentations/{identifier}/review', dependencies=[Depends(authenticated_csrf_guard)])
+async def review_slide(identifier: UUID, body: ReviewRequest, db: DB, user: CurrentUser,
+                       request: Request):
+    await rate_limit(request, 'slide-review', 30, identity=str(user.id))
+    presentation = await owned_presentation(db, user.id, identifier)
+    if not presentation.document or presentation.document_token != body.document_token:
+        raise AppError(409, 'STALE_REVIEW', 'Презентация изменилась. Обновите страницу.')
+    slides = presentation.document['slides']
+    if body.slide > len(slides):
+        raise AppError(422, 'NO_SLIDE', 'Слайд не найден.')
+    key = get_settings().review_key
+    if not key:
+        raise AppError(503, 'REVIEW_DISABLED', 'На сервере не настроен ключ TeamoRouter.')
+    source, text = presentation.source_document, presentation.source_text
+    slide = slides[body.slide - 1]
+    await db.rollback()
+
+    def check():
+        from presentation_ml.slide_review import review
+        from presentation_ml.source_document import text_blocks
+
+        doc = SOURCE_ADAPTER.validate_python(source) if source else text_blocks(text)
+        return review(doc, slide, key.get_secret_value())
+
+    try:
+        review_slots.acquire_nowait()
+    except anyio.WouldBlock:
+        raise AppError(503, 'REVIEW_BUSY', 'Проверка занята. Попробуйте позже.') from None
+    try:
+        return await anyio.to_thread.run_sync(check)
+    except Exception:
+        raise AppError(502, 'REVIEW_FAILED', 'Проверка недоступна. Слайды сохранены.') from None
+    finally:
+        review_slots.release()
 
 
 async def read_pdf_upload(request: Request, process, *args):

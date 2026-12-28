@@ -10,6 +10,19 @@ const document = JSON.parse(readFileSync(new URL('../../../backend/app/ml/fixtur
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 describe('серверный контракт v1', () => {
+  it('передаёт на проверку только версию и номер слайда, сохраняет частичный результат', async () => {
+    const data = { checked: 1, skipped: 1, issues: [{
+      fragment: 'Запуск', quote: 'План запуска', page: 2, block: 'a', start: 0, stop: 12, reason: 'status',
+    }] }
+    const mock = vi.fn().mockResolvedValueOnce(json({ csrf_token: 'csrf' })).mockResolvedValueOnce(json(data))
+    const api = createServerApi({ baseUrl: '', fetch: mock })
+    expect(await api.review(id, 'current', 2, new AbortController().signal)).toEqual(data)
+    const [path, init] = mock.mock.calls[1]
+    expect(path).toBe(`/api/v1/presentations/${id}/review`)
+    expect(init.headers['X-CSRF-Token']).toBe('csrf')
+    expect(JSON.parse(init.body)).toEqual({ document_token: 'current', slide: 2 })
+  })
+
   it('общая фикстура Python проходит Zod и экспортируется редактируемым PPTX без мутации', async () => {
     const value = presentationSchema.parse(document)
     const before = JSON.stringify(value)

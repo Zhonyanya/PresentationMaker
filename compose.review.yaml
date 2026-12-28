@@ -1,0 +1,6 @@
+# Optional overlay. Supply TEAMOROUTER_API_KEY via the host or --env-file backend/.env.
+services:
+  api:
+    environment:
+      TEAMOROUTER_API_KEY: ${TEAMOROUTER_API_KEY:?Set the review key}
+      OPENBLAS_NUM_THREADS: "1"

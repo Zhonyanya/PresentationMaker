@@ -4,7 +4,7 @@ from functools import lru_cache
 from ipaddress import IPv6Address
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     environment: str = "production"
     # Выставляется worker для процесса ML-модуля
     ml_subprocess: bool = False
+    review_key: SecretStr | None = Field(default=None, validation_alias="TEAMOROUTER_API_KEY")
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost/presentation_maker"
     redis_url: str = "redis://localhost:6379/0"
     allowed_origins: list[str] = ["http://localhost:5173"]

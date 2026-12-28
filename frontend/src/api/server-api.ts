@@ -4,6 +4,15 @@ import { photoSourceImportSchema, pdfSourceImportSchema, serverGenerateRequestSc
 import { ApiError } from './errors'
 
 const userSchema = z.object({ id: z.string().uuid(), login: z.string() })
+const reviewSchema = z.object({
+  checked: z.number().int().nonnegative(), skipped: z.number().int().nonnegative(),
+  issues: z.array(z.object({
+    fragment: z.string(), quote: z.string(), page: z.number().int().nullable(),
+    block: z.string(), start: z.number().int(), stop: z.number().int(),
+    reason: z.enum(['scope', 'status', 'metric', 'event', 'number', 'other']),
+  })),
+})
+export type SlideReview = z.infer<typeof reviewSchema>
 const libraryItemSchema = z.object({
   presentation_id: z.string().uuid(), title: z.string().nullable(), slide_count: z.number().int().nullable(),
   updated_at: z.string(), active: z.boolean(),
@@ -113,6 +122,10 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
 
   return {
     forget() { identity++; csrfToken = null },
+    review(id: string, token: string, slide: number, signal: AbortSignal) {
+      return post(`/presentations/${encodeURIComponent(id)}/review`,
+        { document_token: token, slide }, reviewSchema, undefined, signal)
+    },
     /** Свои презентации: названия и даты, без текстов и слайдов */
     async list(signal?: AbortSignal) { return (await request('/presentations', librarySchema, { signal })).presentations },
     /** Безвозвратно стирает исходный текст и документ презентации */
