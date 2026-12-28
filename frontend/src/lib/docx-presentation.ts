@@ -73,9 +73,13 @@ type DocxBlock =
 
 export async function readDocxSource(file: File, { preview = true } = {}) {
   let omittedImages = 0
+  let imagesWithoutOcr = 0
   let mediaBytes = 0
   const html = await readDocxHtml(file, async (image) => {
-    if (!preview) return { src: IMAGE_LOCATOR }
+    if (!preview) {
+      imagesWithoutOcr++
+      return { src: IMAGE_LOCATOR }
+    }
     if (IMAGE_TYPES.has(image.contentType)) {
       try {
         const encoded = await image.readAsBase64String()
@@ -131,7 +135,7 @@ export async function readDocxSource(file: File, { preview = true } = {}) {
     const text = compact(copy.textContent)
     if (text) blocks.push({ id, kind: 'text', text, heading: /^H[1-6]$/.test(node.tagName) })
   }
-  return { blocks, omittedImages }
+  return { blocks, omittedImages, imagesWithoutOcr }
 }
 
 /** Serializable evidence input without preview images or slide-specific table parts. */

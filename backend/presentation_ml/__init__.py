@@ -3,6 +3,7 @@
 import copy
 import logging
 import re
+from collections import Counter
 from datetime import UTC, datetime
 from functools import cache
 
@@ -492,9 +493,17 @@ def _generate(
         payload.update({key: value for key, value in facts.items() if value})
         system += SOURCE_FACTS_INSTRUCTION
     if planned:
+        coverage = []
         annotated_text, anchors, references, verbatim = plan_evidence(
             source, facts['source_facts'], limitations=set(review.get('limitations', ())),
+            coverage=coverage,
         )
+        counts = Counter(item.status for item in coverage)
+        if counts['full'] < len(coverage):
+            logging.getLogger(__name__).info(
+                "source_coverage full=%d anchor_only=%d omitted=%d empty=%d",
+                counts['full'], counts['anchor_only'], counts['omitted'], counts['empty'],
+            )
         payload['text'] = annotated_text
         payload['source_anchors'] = anchors
         visuals = source_visual_catalog(source)

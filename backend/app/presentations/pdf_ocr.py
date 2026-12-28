@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 from collections.abc import Iterable
+from functools import lru_cache
 from io import BytesIO
 from time import monotonic
 from typing import BinaryIO
@@ -20,8 +21,21 @@ from .pdf_raster_tables import (
 from .pdf_source import PDF_RENDER_LOCK, SourceParagraph, SourceTable, render_pdf_region
 
 OCR_PAGE_LIMIT = 12
+OCR_REGION_LIMIT = 6
 
 PdfRegion = tuple[int, tuple[float, float, float, float]]
+
+
+class OCRUnavailable(OSError):
+    """Local recognition cannot be trusted with the installed language data."""
+
+
+class Recognition[K](dict[K, str]):
+    """Keep the text mapping usable by the table pass, with reasons kept separately."""
+
+    def __init__(self):
+        super().__init__()
+        self.failures: dict[K, str] = {}
 
 
 def _render_page(source: BinaryIO, number: int) -> tuple[bytes, float]:
@@ -45,7 +59,7 @@ def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dic
         source.seek(0)
         return render_pdf_region(source, *region)
 
-    return _recognize(regions, render, 25, 6, "3")
+    return _recognize(regions, render, 25, OCR_REGION_LIMIT, "3")
 
 
 def recognize_pdf_tables(
@@ -62,7 +76,7 @@ def recognize_pdf_tables(
             png, scale = _render_page(source, number)
             with Image.open(BytesIO(png)) as image:
                 tables = _recognize_grids(image, deadline, scale, (page_text or {}).get(number, ""))
-        except FileNotFoundError:
+        except (FileNotFoundError, OCRUnavailable):
             break
         except (PdfiumError, OSError, subprocess.SubprocessError, ValueError):
             continue
@@ -138,37 +152,67 @@ def _page_reading_order(text: str) -> str:
 
 
 def _recognize(targets, render, seconds, limit, segmentation):
-    recognized = {}
+    recognized = Recognition()
     deadline = monotonic() + seconds
+    stopped = None
     for index, target in enumerate(targets):
-        if index >= limit or monotonic() >= deadline:
-            break
+        if stopped or index >= limit:
+            recognized.failures[target] = stopped or "limit"
+            continue
+        if monotonic() >= deadline:
+            recognized.failures[target] = stopped = "timeout"
+            continue
         try:
             png = render(target)
             remaining = deadline - monotonic()
             if remaining <= 0:
-                break
+                recognized.failures[target] = stopped = "timeout"
+                continue
             options = ("-c", "preserve_interword_spaces=1") if segmentation == "1" else ()
             text = _run_tesseract(png, segmentation, min(remaining, 12), *options).strip()
             if options:
                 text = _page_reading_order(text)
+        except OCRUnavailable:
+            recognized.failures[target] = stopped = "missing_language"
+            continue
         except FileNotFoundError:
-            break
+            recognized.failures[target] = stopped = "unavailable"
+            continue
+        except subprocess.TimeoutExpired:
+            recognized.failures[target] = "timeout"
+            continue
         except (PdfiumError, OSError, subprocess.SubprocessError, ValueError):
+            recognized.failures[target] = "failed"
             continue
         if text:
             recognized[target] = text
+        else:
+            recognized.failures[target] = "no_text"
     return recognized
 
 
+@lru_cache(maxsize=4)
+def _check_languages(data_dir: str | None):
+    """Cache successful checks per TESSDATA_PREFIX. Do not cache failures."""
+    result = subprocess.run(
+        ["tesseract", "--list-langs"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        timeout=3, check=True,
+    )
+    if not {b"rus", b"eng"} <= set(result.stdout.split()):
+        raise OCRUnavailable()
+
+
 def _run_tesseract(png, segmentation, timeout, *options):
+    _check_languages(os.getenv("TESSDATA_PREFIX"))
     result = subprocess.run(
         ["tesseract", "stdin", "stdout", "-l", "rus+eng", "--psm", segmentation, *options],
         input=png,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
+        capture_output=True,
         timeout=timeout,
         env={**os.environ, "OMP_THREAD_LIMIT": "1"},
         check=True,
     )
+    # Tesseract can exit successfully after loading only one of two languages.
+    if b"Failed loading language" in result.stderr or b"Error opening data file" in result.stderr:
+        raise OCRUnavailable()
     return result.stdout.decode("utf-8", errors="replace")

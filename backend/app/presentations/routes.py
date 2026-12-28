@@ -109,6 +109,8 @@ async def review_slide(identifier: UUID, body: ReviewRequest, db: DB, user: Curr
 async def read_pdf_upload(request: Request, process, *args):
     from pdfminer.pdfexceptions import PDFException
 
+    from app.presentations.pdf_ocr import OCRUnavailable
+
     data = await request.body()
     if not data.startswith(b"%PDF-"):
         raise AppError(422, "INVALID_PDF", "Загрузите PDF-документ.")
@@ -118,6 +120,9 @@ async def read_pdf_upload(request: Request, process, *args):
         raise AppError(503, "PDF_BUSY", "Импорт занят. Повторите позже.") from None
     try:
         return await anyio.to_thread.run_sync(process, BytesIO(data), *args)
+    except OCRUnavailable:
+        raise AppError(503, "OCR_UNAVAILABLE",
+                       "Распознавание недоступно. Проверьте Tesseract и языки rus и eng.") from None
     except (PDFException, ValueError, OSError):
         raise AppError(422, "INVALID_PDF", "Не удалось обработать PDF-документ.") from None
     finally:
@@ -143,10 +148,10 @@ async def pdf_preview(
 @router.post("/presentations/pdf-source", dependencies=WRITE)
 async def pdf_source(request: Request, user: CurrentUser):
     """Extract the source for a subsequent generation request."""
-    from app.presentations.pdf_blocks import read_pdf_import
+    from app.presentations.pdf_blocks import read_pdf_report
 
-    source, unreadable = await read_pdf_upload(request, read_pdf_import)
-    return source_response(source, unreadable)
+    source, unreadable, report = await read_pdf_upload(request, read_pdf_report)
+    return source_response(source, unreadable, report=report)
 
 
 @router.post("/presentations/photo-source", dependencies=WRITE)
@@ -154,6 +159,7 @@ async def photo_source(request: Request, user: CurrentUser):
     from cv2 import error as CVError
     from PIL import Image
 
+    from app.presentations.pdf_ocr import OCRUnavailable
     from app.presentations.photo_source import read_photo
 
     try:
@@ -163,6 +169,9 @@ async def photo_source(request: Request, user: CurrentUser):
     try:
         source, items = await anyio.to_thread.run_sync(read_photo, await request.body(), True)
         return source_response(source, review=items)
+    except OCRUnavailable:
+        raise AppError(503, "OCR_UNAVAILABLE",
+                       "Распознавание недоступно. Проверьте Tesseract и языки rus и eng.") from None
     except (OSError, ValueError, Image.DecompressionBombError, CVError, SyntaxError):
         raise AppError(422, "INVALID_PHOTO",
                        "Не удалось прочитать фото. Снимите лист целиком при хорошем освещении. "
@@ -171,10 +180,12 @@ async def photo_source(request: Request, user: CurrentUser):
         pdf_import_slots.release()
 
 
-def source_response(source, unreadable=(), review=None):
+def source_response(source, unreadable=(), review=None, *, report=None):
     document = SOURCE_ADAPTER.dump_python(source, mode="json", exclude_none=True)
     if unreadable:
         document["unreadable_pages"] = unreadable
+    if report:
+        document["import_report"] = report
     data = json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if review:
         enriched = json.dumps({**document, "review": review}, ensure_ascii=False,

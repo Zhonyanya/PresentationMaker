@@ -17,6 +17,7 @@ from app.presentations.source_blocks import (
 
 from .pdf_ocr import (
     OCR_PAGE_LIMIT,
+    OCRUnavailable,
     recognize_pdf_pages,
     recognize_pdf_regions,
     recognize_pdf_tables,
@@ -55,6 +56,12 @@ def read_pdf_source(source: BinaryIO) -> SourceDocument:
 
 
 def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
+    document, missing, _ = read_pdf_report(source)
+    return document, missing
+
+
+def read_pdf_report(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...], list[dict]]:
+    """Keep OCR accounting out of the source sent to generation."""
     pages = read_pdf(source)
     unreadable = tuple(
         page.number for page in pages
@@ -63,6 +70,7 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
         )
     )
     recovered = recognize_pdf_pages(source, unreadable) if unreadable else {}
+    failures = getattr(recovered, "failures", {})
     for page in pages:
         if page.scan_body_top is not None and page.number in recovered:
             margins = {line.strip() for line in page.text.splitlines()}
@@ -70,10 +78,14 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
                    if line.strip()):
                 # Reading just the native footer a second time is not a recovery.
                 del recovered[page.number]
+                failures[page.number] = "margin_only"
+    unavailable = any(code in {"missing_language", "unavailable"} for code in failures.values())
+    if unavailable and not recovered and len(unreadable) == len(pages):
+        raise OCRUnavailable()
     scanned = tuple(page for page in pages if page.number in unreadable[:OCR_PAGE_LIMIT])
     raster_tables, cleaned = (
         recognize_pdf_tables(source, (page.number for page in scanned), recovered)
-        if scanned else ({}, {})
+        if scanned and not unavailable else ({}, {})
     )
     regions = tuple(
         (page.number, bounds)
@@ -81,6 +93,33 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
         for bounds in page.raster_regions
     )
     regional_text = recognize_pdf_regions(source, regions) if regions else {}
+    region_failures = getattr(regional_text, "failures", {})
+    report = []
+    missing = []
+    for page in pages:
+        number = page.number
+        if number in unreadable:
+            status = failures.get(number, "no_text")
+            if number in recovered:
+                status = "recognized"
+                if number in raster_tables and number not in cleaned:
+                    status = "table_overlap"
+            elif number in raster_tables:
+                status = "recognized" if cleaned.get(number) else "table_only"
+            # These images were part of the full-page pass, not separate OCR jobs.
+            outcomes = ["page_ocr"] * len(page.raster_regions)
+        else:
+            status = "native"
+            outcomes = [
+                "recognized" if (number, box) in regional_text
+                else region_failures.get((number, box), "no_text")
+                for box in page.raster_regions
+            ]
+        report.append({"page": number, "status": status, "regions": outcomes})
+        if status not in {"native", "recognized", "table_only"} or any(
+            code not in {"recognized", "no_text", "page_ocr"} for code in outcomes
+        ):
+            missing.append(number)
 
     def restore(page: SourcePage) -> SourcePage:
         number = page.number
@@ -109,8 +148,7 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
     )
     return (
         _build_pdf_source(source, pages, (*regions, *scan_images), regional_text),
-        tuple(n for n in unreadable if (n not in recovered and n not in raster_tables)
-              or (n in recovered and n in raster_tables and n not in cleaned)),
+        tuple(missing), report,
     )
 
 

@@ -20,6 +20,7 @@ import { isPhoto, scanAttachment } from '@/domain/scan'
 import { toApiError } from '@/api/errors'
 import { SourceTextField } from './SourceTextField'
 import { useSourceFileImport } from './useSourceFileImport'
+import { pdfImportNotes } from './import-notes'
 import { FileImportError, readSourceFile } from '@/lib/file-import'
 import { SlideCountField } from './SlideCountField'
 import { ExampleList } from './ExampleList'
@@ -156,9 +157,10 @@ export function CreatePage({
       if (file.size > 10_000_000) throw new FileImportError('Файл больше 10 МБ.')
       let source: SourceDocument
       let unreadablePages: number[] | undefined
+      let importNotes: string[] = []
       if (extension === 'pdf') {
         setProgress('Читаем PDF и извлекаем текст, таблицы и иллюстрации…')
-        const { unreadable_pages: unreadable, ...document } = await readPdfSource(file, signal)
+        const { unreadable_pages: unreadable, import_report: report, blocks } = await readPdfSource(file, signal)
         if (signal.aborted) return
         unreadablePages = unreadable
         if (unreadable?.length) {
@@ -168,16 +170,23 @@ export function CreatePage({
             description: `Проверьте текст и порядок блоков на страницах ${pages}${remaining}. Часть данных могла не распознаться.`,
           })
         }
-        source = document
+        importNotes = pdfImportNotes(report)
+        source = { blocks }
       } else {
         const { readDocxSource, docxEvidenceBlocks } = await import('@/lib/docx-presentation')
-        const { blocks } = await readDocxSource(file, { preview: false })
+        const { blocks, imagesWithoutOcr } = await readDocxSource(file, { preview: false })
+        if (imagesWithoutOcr) {
+          if (!blocks.some(block => block.kind !== 'illustration' || block.caption.trim())) {
+            throw new FileImportError('В DOCX нашлись только изображения без подписей. Загрузите их как фотографии или сохраните документ в PDF.')
+          }
+          importNotes = [`Изображений в DOCX без распознавания текста — ${imagesWithoutOcr}. Если на них есть важные данные, добавьте их в текст документа.`]
+        }
         const parsed = sourceDocumentSchema.safeParse({ blocks: docxEvidenceBlocks(blocks) })
         if (!parsed.success) throw new FileImportError('В DOCX нет доступного содержимого или слишком много блоков.')
         source = parsed.data
       }
       if (signal.aborted) return
-      setSourceAttachment({ name: file.name, document: source, compare: false, unreadablePages })
+      setSourceAttachment({ name: file.name, document: source, compare: false, unreadablePages, importNotes })
     } else {
       const imported = await readSourceFile(file)
       const text = imported.text.trim()
@@ -454,6 +463,9 @@ export function CreatePage({
                 attachment={sourceAttachment && (
                   <div className="space-y-3 rounded border border-input bg-card p-4">
                     <p className="break-all text-sm">{sourceAttachment.name}</p>
+                    {sourceAttachment.importNotes?.map(note => (
+                      <p className="text-sm" key={note}>{note}</p>
+                    ))}
                     {!!sourceAttachment.unreadablePages?.length && (
                       <p className="text-sm font-medium text-destructive">
                         PDF загружен частично. Проверьте страницы {sourceAttachment.unreadablePages.join(', ')}.

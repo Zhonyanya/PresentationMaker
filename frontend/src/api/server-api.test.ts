@@ -51,11 +51,12 @@ describe('серверный контракт v1', () => {
     const source = { blocks: [{ id: 'p1-table-1', kind: 'table', rows: [['Группа', null]] }] }
     const mock = vi.fn()
       .mockResolvedValueOnce(json({ csrf_token: 'csrf' }))
-      .mockResolvedValueOnce(json(source))
+      .mockResolvedValueOnce(json({ ...source, import_report: [{ page: 1, status: 'native', regions: ['limit'] }] }))
       .mockResolvedValueOnce(json({ presentation_id: id, job_id: id, status_url: '/job' }, 202))
     const api = createServerApi({ baseUrl: '', fetch: mock })
     const file = new File(['%PDF-'], 'report.pdf')
     const extracted = await api.readPdfSource(file)
+    expect(extracted.import_report?.[0].regions).toEqual(['limit'])
     await api.generate({ source: extracted, mode: 'comparisons', slideCount: 5 }, 'stable-key')
     expect(mock.mock.calls[1][0]).toBe('/api/v1/presentations/pdf-source')
     expect(mock.mock.calls[1][1].body).toBe(file)

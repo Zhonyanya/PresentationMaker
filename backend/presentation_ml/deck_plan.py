@@ -145,6 +145,8 @@ def plan_schema(schema: dict, slide_count: int, verbatim: dict[str, str]) -> Non
 
 def _text_fragments(value: str) -> Iterator[tuple[int, int]]:
     start = 0
+    if not value:
+        yield 0, 0
     while start < len(value):
         end = min(start + TEXT_FRAGMENT_LIMIT, len(value))
         if end < len(value):
@@ -196,8 +198,21 @@ def _complete_paragraph(value: str) -> bool:
     )
 
 
+@dataclass(frozen=True)
+class FragmentCoverage:
+    """Local accounting for the text and anchor channels. No user-supplied strings."""
+
+    fragment: str
+    page: int | None
+    start: int | None
+    end: int | None
+    status: Literal['full', 'anchor_only', 'omitted', 'empty']
+    reason: Literal['budget', 'no_text'] | None
+
+
 def plan_evidence(
     source: SourceDocument, facts: list[dict], *, limitations: Collection[str] = (),
+    coverage: list[FragmentCoverage] | None = None,
 ) -> tuple[str, list[dict], dict[str, EvidenceAddress], dict[str, str]]:
     """Label the full source and sample excerpts separately from eligible references."""
     references = {
@@ -209,7 +224,10 @@ def plan_evidence(
     }
     candidates = []
     parts = []
+    addresses = []
     for ref, kind, fragment in _source_fragments(source):
+        if coverage is not None:
+            addresses.append(ref)
         if fragment.strip():
             references[ref.id] = ref
             parts.append(f'[{ref.id}]\n{fragment}')
@@ -244,6 +262,19 @@ def plan_evidence(
             'id': ref.id, 'kind': kind, 'source': address,
             'excerpt': ' '.join(fragment.split())[:280],
         })
+    if coverage is not None:
+        sampled = {anchor['id'] for anchor in anchors}
+        for ref in addresses:
+            if ref.id not in references:
+                status, reason = 'empty', 'no_text'
+            elif included_ids is None or ref.id in included_ids:
+                status, reason = 'full', None
+            else:
+                status = 'anchor_only' if ref.id in sampled else 'omitted'
+                reason = 'budget'
+            coverage.append(FragmentCoverage(
+                ref.id, ref.page, ref.start, ref.end, status, reason,
+            ))
     verbatim = {}
     fragmented = _fragmented_pages(source)
     for index, block in enumerate(source.blocks, 1):

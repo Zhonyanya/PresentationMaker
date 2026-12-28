@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from base64 import b64decode
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 import presentation_ml as ml
 from app.presentations import pdf_blocks, pdf_ocr
-from app.presentations.pdf_blocks import read_pdf_import
+from app.presentations.pdf_blocks import read_pdf_import, read_pdf_report
 from app.presentations.pdf_source import SourcePage
 from app.presentations.source_blocks import (
     SOURCE_ADAPTER,
@@ -35,7 +36,8 @@ def synthetic_source(count: int) -> SourceDocument:
 def boundary_case(count: int, *, full: bool = False) -> dict:
     source = synthetic_source(count)
     blocks = source.blocks
-    text, anchors, refs, _ = plan_evidence(source, [])
+    coverage = []
+    text, anchors, refs, _ = plan_evidence(source, [], coverage=coverage)
     visible = {ref for ref in refs if f"[{ref}]\n" in text}
     sampled = {a["id"] for a in anchors}
     result = {
@@ -46,6 +48,8 @@ def boundary_case(count: int, *, full: bool = False) -> dict:
         "anchors_only": len(sampled - visible),
         "unseen_in_text_and_anchors": len(refs.keys() - visible - sampled),
         "conclusions_in_text": sum(f"Вывод{i:03d}." in text for i in range(1, count + 1)),
+        "accounted": len(coverage),
+        "reported_budget_exclusions": sum(item.reason == "budget" for item in coverage),
     }
     if full:
         payload, _ = capture(source)
@@ -81,13 +85,14 @@ def mixed_pages(count: int) -> dict:
     }
 
 
-def capture(source: SourceDocument):
+def capture(source: SourceDocument, coverage=None):
     """Exercise the default structured-document path, including real selection."""
     class StopBeforeNetwork(Exception):
         pass
 
     with (
         patch.dict(os.environ, {"PM_ML_PROMPT_VERSION": "v4"}),
+        patch.object(ml, "plan_evidence", wraps=ml.plan_evidence) as plan,
         patch.object(ml, "evidence_payload", wraps=ml.evidence_payload) as serialize,
         patch.object(ml, "request_document", side_effect=StopBeforeNetwork) as send,
     ):
@@ -99,11 +104,13 @@ def capture(source: SourceDocument):
         except StopBeforeNetwork:
             pass
     send.assert_called_once()
+    if coverage is not None:
+        coverage.extend(plan.call_args.kwargs["coverage"])
     return send.call_args.kwargs["payload"], serialize.call_args.args
 
 
-def audit_source(source: SourceDocument) -> dict:
-    payload, (planned, graph, selected) = capture(source)
+def audit_source(source: SourceDocument, coverage=None) -> dict:
+    payload, (planned, graph, selected) = capture(source, coverage)
     facts = payload.get("source_facts", [])
     anchors = payload["source_anchors"]
     by_id = {b.id: b for b in planned.blocks}
@@ -136,6 +143,7 @@ def audit_source(source: SourceDocument) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pdf", type=Path)
+    parser.add_argument("--details", action="store_true", help="Include local PDF loss map")
     parser.add_argument("--full", action="store_true", help="Check all synthetic payload fields")
     args = parser.parse_args()
     control = (
@@ -149,8 +157,12 @@ def main():
     }
     if args.pdf:
         with args.pdf.open("rb") as stream:
-            source, missing = read_pdf_import(stream)
-        result["pdf"] = {**audit_source(source), "unreadable_pages": len(missing)}
+            source, missing, pages = read_pdf_report(stream)
+        coverage = []
+        result["pdf"] = {**audit_source(source, coverage), "unreadable_pages": len(missing)}
+        if args.details:
+            result["pages"] = pages
+            result["fragments"] = [asdict(item) for item in coverage]
     print(json.dumps(result, indent=2))
 
 
