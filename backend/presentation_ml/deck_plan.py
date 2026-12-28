@@ -177,6 +177,25 @@ def _source_fragments(source: SourceDocument) -> Iterator[tuple[EvidenceAddress,
                 yield ref, block.kind, source_text(SourceDocument((block,)))
 
 
+def _fragmented_pages(source: SourceDocument) -> bool:
+    """A PDF text block may represent a column line, not a paragraph."""
+    total = fragments = 0
+    for block in source.blocks:
+        if isinstance(block, TextBlock) and block.page is not None:
+            value = block.text.strip()
+            total += 1
+            fragments += value[:1].islower() or value.endswith(('-', '\u00ad'))
+    return total >= 10 and fragments * 2 > total
+
+
+def _complete_paragraph(value: str) -> bool:
+    return (
+        not value[:1].islower()
+        and value.rstrip('»”"’)]').endswith(('.', '?', '!', '…'))
+        and not re.search(r'[^\W\d_]{30,}', value)
+    )
+
+
 def plan_evidence(
     source: SourceDocument, facts: list[dict], *, limitations: Collection[str] = (),
 ) -> tuple[str, list[dict], dict[str, EvidenceAddress], dict[str, str]]:
@@ -226,9 +245,13 @@ def plan_evidence(
             'excerpt': ' '.join(fragment.split())[:280],
         })
     verbatim = {}
+    fragmented = _fragmented_pages(source)
     for index, block in enumerate(source.blocks, 1):
         if isinstance(block, TextBlock):
             paragraph = ' '.join(block.text.split())
+            # Keep all evidence addresses, but don't offer broken lines for display.
+            if block.page is not None and (fragmented or not _complete_paragraph(paragraph)):
+                continue
             size = len(paragraph.encode('utf-16-le')) // 2
             if 15 <= size <= 360 and (paragraph in limitations
                                       or (size >= 30 and STANDALONE_NUMBER.search(paragraph))):

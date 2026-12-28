@@ -14,6 +14,34 @@ SOURCE = {"blocks": [
 ]}
 
 
+@pytest.mark.parametrize("fragment", [
+    "продолжение строки о поставках 120 изделий.",
+    "Объём поставок составил 120 изделий за неде-",
+    "На складе 120 изделий, из которых",
+    "Отчёт за 2025 год содержит следующие сведения:",
+    "Производительностьувеличиласьвнесколькораз за 2025 год.",
+])
+def test_paged_fragments_stay_in_evidence_only(fragment):
+    source = SOURCE_ADAPTER.validate_python({"blocks": [
+        {"kind": "text", "id": "line", "page": 1, "text": fragment},
+        {"kind": "text", "id": "ok", "page": 1, "text": "В мае цех выпустил 120 готовых изделий."},
+    ]})
+    text, _, references, verbatim = plan_evidence(source, [])
+    assert fragment in text and "block-1" in references
+    assert list(verbatim) == ["block-2"]
+
+
+def test_line_based_pdf_disables_direct_quotes_but_keeps_references():
+    source = SOURCE_ADAPTER.validate_python({"blocks": [
+        {"kind": "text", "id": f"line{i}", "page": 1,
+         "text": "продолжение строки 123 в первой колонке" if i < 6
+         else "Во второй колонке приведены данные за 2024 год."}
+        for i in range(10)
+    ]})
+    _, _, references, verbatim = plan_evidence(source, [])
+    assert len(references) == 10 and not verbatim
+
+
 def intent(takeaway, *evidence_ids, visual_kind="text"):
     return {"goal": "Объяснить порядок доступа", "takeaway": takeaway,
             "visual_intent": "Порядок посещения", "visual_kind": visual_kind,
