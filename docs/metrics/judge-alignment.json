@@ -1,0 +1,1007 @@
+{
+  "original": {
+    "prompt": "bf6cafb1d5e9b89f6a0dd711ebf0473b114dc5fb4f814de1c9b7d9e32539d37f",
+    "counts": {
+      "prompt_tokens": 4670,
+      "completion_tokens": 609,
+      "inputs": 17,
+      "aligned_labels": 6,
+      "aligned_fields": 3,
+      "flagged_control": 1,
+      "flagged_problem": 7
+    },
+    "rows": [
+      {
+        "id": 1,
+        "field": [
+          "r7",
+          "natasha",
+          3,
+          "bullets[2]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 2,
+        "field": [
+          "r2",
+          "graph",
+          3,
+          "bullets[3]"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "field": [
+          "r12",
+          "graph",
+          5,
+          "bullets[3]"
+        ],
+        "expected": [
+          "construction_vs_launch_date"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 4,
+        "field": [
+          "r2",
+          "natasha",
+          5,
+          "body"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "metric",
+            "source": 3
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "field": [
+          "r2",
+          "natasha",
+          6,
+          "body"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "field": [
+          "r2",
+          "semantic-v2",
+          6,
+          "body"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "field": [
+          "r8",
+          "semantic-v1",
+          6,
+          "bullets[0]"
+        ],
+        "expected": [
+          "future_holding_without_status"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 8,
+        "field": [
+          "r8",
+          "semantic-v1",
+          6,
+          "bullets[1]"
+        ],
+        "expected": [
+          "future_legal_separation_without_status",
+          "future_management_without_status"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 9,
+        "field": [
+          "r8",
+          "graph",
+          6,
+          "bullets[2]"
+        ],
+        "expected": [
+          "future_holding_without_status",
+          "future_legal_separation_without_status",
+          "future_management_without_status"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 10,
+        "field": [
+          "r8",
+          "graph",
+          6,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 11,
+        "field": [
+          "r5",
+          "natasha",
+          3,
+          "body"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 12,
+        "field": [
+          "r2",
+          "semantic-v1",
+          5,
+          "subtitle"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 13,
+        "field": [
+          "r8",
+          "graph",
+          5,
+          "bullets[1]"
+        ],
+        "expected": [
+          "forecast_growth_as_observation",
+          "forecast_level_as_observation"
+        ],
+        "matched": [
+          "forecast_growth_as_observation",
+          "forecast_level_as_observation"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "status",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "field": [
+          "r12",
+          "graph",
+          5,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 15,
+        "field": [
+          "r2",
+          "semantic-v1",
+          4,
+          "subtitle"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 2
+          },
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          },
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "field": [
+          "r2",
+          "graph",
+          3,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "field": [
+          "r2",
+          "semantic-v2",
+          5,
+          "body"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [],
+        "flags": []
+      }
+    ]
+  },
+  "revised": {
+    "prompt": "3e543df195da8c3a8fe8ceda650cd75d824a6e9301d24e7264234a6892b92333",
+    "counts": {
+      "prompt_tokens": 5875,
+      "completion_tokens": 720,
+      "inputs": 17,
+      "aligned_labels": 11,
+      "aligned_fields": 6,
+      "flagged_control": 1,
+      "flagged_problem": 9
+    },
+    "rows": [
+      {
+        "id": 1,
+        "field": [
+          "r7",
+          "natasha",
+          3,
+          "bullets[2]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 2,
+        "field": [
+          "r2",
+          "graph",
+          3,
+          "bullets[3]"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "field": [
+          "r12",
+          "graph",
+          5,
+          "bullets[3]"
+        ],
+        "expected": [
+          "construction_vs_launch_date"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 4,
+        "field": [
+          "r2",
+          "natasha",
+          5,
+          "body"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "field": [
+          "r2",
+          "natasha",
+          6,
+          "body"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "field": [
+          "r2",
+          "semantic-v2",
+          6,
+          "body"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "field": [
+          "r8",
+          "semantic-v1",
+          6,
+          "bullets[0]"
+        ],
+        "expected": [
+          "future_holding_without_status"
+        ],
+        "matched": [
+          "future_holding_without_status"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "status",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "field": [
+          "r8",
+          "semantic-v1",
+          6,
+          "bullets[1]"
+        ],
+        "expected": [
+          "future_legal_separation_without_status",
+          "future_management_without_status"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 9,
+        "field": [
+          "r8",
+          "graph",
+          6,
+          "bullets[2]"
+        ],
+        "expected": [
+          "future_holding_without_status",
+          "future_legal_separation_without_status",
+          "future_management_without_status"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 10,
+        "field": [
+          "r8",
+          "graph",
+          6,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 11,
+        "field": [
+          "r5",
+          "natasha",
+          3,
+          "body"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 12,
+        "field": [
+          "r2",
+          "semantic-v1",
+          5,
+          "subtitle"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 13,
+        "field": [
+          "r8",
+          "graph",
+          5,
+          "bullets[1]"
+        ],
+        "expected": [
+          "forecast_growth_as_observation",
+          "forecast_level_as_observation"
+        ],
+        "matched": [
+          "forecast_growth_as_observation",
+          "forecast_level_as_observation"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "status",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "field": [
+          "r12",
+          "graph",
+          5,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 15,
+        "field": [
+          "r2",
+          "semantic-v1",
+          4,
+          "subtitle"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 2
+          },
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          },
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "field": [
+          "r2",
+          "graph",
+          3,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "event",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "field": [
+          "r2",
+          "semantic-v2",
+          5,
+          "body"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "scope",
+            "source": 2
+          }
+        ]
+      }
+    ]
+  },
+  "split": {
+    "prompt": "3e543df195da8c3a8fe8ceda650cd75d824a6e9301d24e7264234a6892b92333",
+    "counts": {
+      "prompt_tokens": 7513,
+      "completion_tokens": 826,
+      "inputs": 28,
+      "aligned_labels": 13,
+      "aligned_fields": 8,
+      "flagged_control": 1,
+      "flagged_problem": 9
+    },
+    "rows": [
+      {
+        "id": 1,
+        "field": [
+          "r7",
+          "natasha",
+          3,
+          "bullets[2]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 2,
+        "field": [
+          "r2",
+          "graph",
+          3,
+          "bullets[3]"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "field": [
+          "r12",
+          "graph",
+          5,
+          "bullets[3]"
+        ],
+        "expected": [
+          "construction_vs_launch_date"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 4,
+        "field": [
+          "r2",
+          "natasha",
+          5,
+          "body"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "field": [
+          "r2",
+          "natasha",
+          6,
+          "body"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [
+          "debt_without_net"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          },
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "metric",
+            "source": 3
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "field": [
+          "r2",
+          "semantic-v2",
+          6,
+          "body"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [
+          "debt_without_net"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          },
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "metric",
+            "source": 3
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "field": [
+          "r8",
+          "semantic-v1",
+          6,
+          "bullets[0]"
+        ],
+        "expected": [
+          "future_holding_without_status"
+        ],
+        "matched": [
+          "future_holding_without_status"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "status",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "field": [
+          "r8",
+          "semantic-v1",
+          6,
+          "bullets[1]"
+        ],
+        "expected": [
+          "future_legal_separation_without_status",
+          "future_management_without_status"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 9,
+        "field": [
+          "r8",
+          "graph",
+          6,
+          "bullets[2]"
+        ],
+        "expected": [
+          "future_holding_without_status",
+          "future_legal_separation_without_status",
+          "future_management_without_status"
+        ],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 10,
+        "field": [
+          "r8",
+          "graph",
+          6,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 11,
+        "field": [
+          "r5",
+          "natasha",
+          3,
+          "body"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 12,
+        "field": [
+          "r2",
+          "semantic-v1",
+          5,
+          "subtitle"
+        ],
+        "expected": [
+          "debt_without_net"
+        ],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 13,
+        "field": [
+          "r8",
+          "graph",
+          5,
+          "bullets[1]"
+        ],
+        "expected": [
+          "forecast_growth_as_observation",
+          "forecast_level_as_observation"
+        ],
+        "matched": [
+          "forecast_growth_as_observation",
+          "forecast_level_as_observation"
+        ],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "status",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "field": [
+          "r12",
+          "graph",
+          5,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": []
+      },
+      {
+        "id": 15,
+        "field": [
+          "r2",
+          "semantic-v1",
+          4,
+          "subtitle"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 2
+          },
+          {
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "reason": "other",
+            "source": 1
+          },
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "scope",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "field": [
+          "r2",
+          "graph",
+          3,
+          "bullets[0]"
+        ],
+        "expected": [],
+        "matched": [],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "event",
+            "source": 1
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "field": [
+          "r2",
+          "semantic-v2",
+          5,
+          "body"
+        ],
+        "expected": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "matched": [
+          "expense_exclusions_current",
+          "expense_exclusions_prior"
+        ],
+        "flags": [
+          {
+            "verdict": "CONTRADICTED",
+            "reason": "scope",
+            "source": 2
+          }
+        ]
+      }
+    ]
+  }
+}

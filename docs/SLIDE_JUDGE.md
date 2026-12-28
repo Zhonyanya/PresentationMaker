@@ -1,5 +1,7 @@
 # Пилот проверки полей слайдов
 
+Продолжение — [сверка фрагментов и два новых прогона](JUDGE_ALIGNMENT.md). Метрики ниже описывают наличие сигнала в поле.
+
 [Поиск](RETRIEVAL_TRIAL.md) · [Результаты](metrics/slide-judge.json) · [Код](../backend/tools/slide_judge.py)
 
 ```mermaid
