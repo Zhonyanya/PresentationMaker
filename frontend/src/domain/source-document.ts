@@ -48,6 +48,7 @@ export type PhotoSourceImport = z.infer<typeof photoSourceImportSchema>
 export type PdfSourceImport = z.infer<typeof pdfSourceImportSchema>
 
 export interface SourceAttachment {
+  unreadablePages?: number[]
   pages?: import('./scan').ScanPage[]
   name: string
   document: SourceDocument

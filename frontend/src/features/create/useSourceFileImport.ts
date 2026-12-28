@@ -31,5 +31,11 @@ export function useSourceFileImport(read: (file: File, signal: AbortSignal, rest
     }
   }
 
-  return { importFile, loading }
+  function cancelImport() {
+    active.current?.abort()
+    active.current = null
+    setLoading(false)
+  }
+
+  return { importFile, loading, cancelImport }
 }

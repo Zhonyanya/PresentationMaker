@@ -110,7 +110,8 @@ export function CreatePage({
   const [errors, setErrors] = useState<FieldErrors>({})
   const maxTextLength = serverMode ? SOURCE_TEXT_MAX : LIMITS.sourceTextMax
   const [progress, setProgress] = useState('')
-  const { importFile, loading } = useSourceFileImport(async (file, signal, rest, replace) => {
+  const { importFile, loading, cancelImport } = useSourceFileImport(async (file, signal, rest, replace) => {
+    setProgress('')
     const extension = file.name.split('.').pop()?.toLowerCase()
     const files = [file, ...rest]
     if (rest.length && (!readPhotoSource || !files.every(isPhoto))) {
@@ -154,9 +155,12 @@ export function CreatePage({
     if (readPdfSource && setSourceAttachment && (extension === 'pdf' || extension === 'docx')) {
       if (file.size > 10_000_000) throw new FileImportError('Файл больше 10 МБ.')
       let source: SourceDocument
+      let unreadablePages: number[] | undefined
       if (extension === 'pdf') {
+        setProgress('Читаем PDF и извлекаем текст, таблицы и иллюстрации…')
         const { unreadable_pages: unreadable, ...document } = await readPdfSource(file, signal)
         if (signal.aborted) return
+        unreadablePages = unreadable
         if (unreadable?.length) {
           const pages = unreadable.slice(0, 8).join(', ')
           const remaining = unreadable.length > 8 ? ` и ещё ${unreadable.length - 8}` : ''
@@ -173,7 +177,7 @@ export function CreatePage({
         source = parsed.data
       }
       if (signal.aborted) return
-      setSourceAttachment({ name: file.name, document: source, compare: false })
+      setSourceAttachment({ name: file.name, document: source, compare: false, unreadablePages })
     } else {
       const imported = await readSourceFile(file)
       const text = imported.text.trim()
@@ -426,7 +430,12 @@ export function CreatePage({
                 </div>
               )}
 
-              {loading && progress && <p role="status" className="text-sm">{progress}</p>}
+              {loading && progress && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-input bg-card p-3">
+                  <p role="status" className="text-sm">{progress}</p>
+                  <Button type="button" size="sm" variant="outline" onClick={cancelImport}>Отменить загрузку</Button>
+                </div>
+              )}
               <SourceTextField
                 id={textId}
                 value={draft.text}
@@ -445,6 +454,12 @@ export function CreatePage({
                 attachment={sourceAttachment && (
                   <div className="space-y-3 rounded border border-input bg-card p-4">
                     <p className="break-all text-sm">{sourceAttachment.name}</p>
+                    {!!sourceAttachment.unreadablePages?.length && (
+                      <p className="text-sm font-medium text-destructive">
+                        PDF загружен частично. Проверьте страницы {sourceAttachment.unreadablePages.join(', ')}.
+                        Часть материала могла не попасть в презентацию.
+                      </p>
+                    )}
                     {sourceAttachment.pages && (
                       <ScanPages pages={sourceAttachment.pages} disabled={loading}
                         update={pages => setSourceAttachment?.(pages.length ? scanAttachment(pages, sourceAttachment.compare) : null)}

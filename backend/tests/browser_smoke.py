@@ -15,6 +15,45 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_pdf_import_controls(page):
+    """A cancelled upload must leave the draft intact and allow another upload."""
+    selector = 'input[type="file"][accept*=".txt"]'
+    source = page.get_by_label("Текст доклада или план выступления", exact=True)
+    draft = "Сохранить текст при отмене"
+    source.fill(draft)
+    pending = []
+
+    def handle(route):
+        if not pending:
+            pending.append(route)
+            return
+        route.fulfill(json={
+            "blocks": [{"kind": "text", "id": "p1", "page": 1, "text": draft}],
+            "unreadable_pages": [2, 4],
+        })
+
+    pattern = "**/presentations/pdf-source"
+    page.route(pattern, handle)
+    try:
+        pdf = {"name": "sample.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4"}
+        with page.expect_request(pattern):
+            page.locator(selector).set_input_files(pdf)
+        expect(page.get_by_text("Читаем PDF", exact=False)).to_be_visible()
+        create = page.get_by_role("button", name="Создать презентацию", exact=True)
+        expect(create).to_be_disabled()
+        page.get_by_role("button", name="Отменить загрузку").click()
+        pending[0].abort()
+        expect(source).to_have_value(draft)
+        expect(create).to_be_enabled()
+        page.locator(selector).set_input_files(pdf)
+        expect(page.get_by_text("Проверьте страницы 2, 4", exact=False)).to_be_visible()
+        page.get_by_role("button", name="Убрать файл", exact=True).click()
+        expect(source).to_have_value(draft)
+        source.fill("")
+    finally:
+        page.unroute(pattern, handle)
+
+
 def check_live_generation(page, source_path):
     """Run one generation and inspect the downloaded PowerPoint."""
     expected = os.environ["PM_BROWSER_EXPECTED_TEXT"].casefold()
@@ -215,6 +254,7 @@ def main():
             browser.close()
             return
         expect(page.get_by_text("OLD PRIVATE TITLE", exact=True)).to_have_count(0)
+        check_pdf_import_controls(page)
         source = page.get_by_label("Текст доклада или план выступления", exact=True)
         expect(source).to_have_value("")
         source.fill("Синтетический доклад для проверки API, без настоящей генерации. " * 5)
