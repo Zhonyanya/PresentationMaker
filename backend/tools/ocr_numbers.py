@@ -76,15 +76,21 @@ def score(rows, text):
     }
 
 
-def benchmark(font_path):
+def benchmark(font_path, control=False):
+    cases = CASES
+    sizes = (36, 48)
+    if control:
+        rows = json.loads(Path(__file__).with_name("ocr_control.json").read_bytes())
+        cases = {"powers": rows[:8], "units": rows[8:16], "controls": rows[16:]}
+        sizes = (42,)
     pages = {}
-    for size in (36, 48):
+    for size in sizes:
         font = ImageFont.truetype(str(font_path), size)
         missing = bytes(font.getmask(chr(0xFFFF)))
-        for symbol in set("".join(line for rows in CASES.values() for line in rows)):
+        for symbol in set("".join(line for rows in cases.values() for line in rows)):
             if bytes(font.getmask(symbol)) == missing:
                 raise ValueError(f"Missing test glyph U+{ord(symbol):04X}")
-        for group, rows in CASES.items():
+        for group, rows in cases.items():
             try:
                 source, missing = read_pdf_import(render(rows, font))
                 text = "" if missing else source_text(source)
@@ -104,4 +110,6 @@ def benchmark(font_path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font", type=Path, required=True)
-    print(json.dumps(benchmark(parser.parse_args().font), indent=2))
+    parser.add_argument("--control", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(benchmark(args.font, args.control), indent=2))

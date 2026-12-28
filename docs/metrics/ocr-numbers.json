@@ -1,0 +1,826 @@
+{
+  "base": "2545ad5",
+  "candidate": "770cae3",
+  "synthetic_only": true,
+  "environment": {
+    "tesseract": "5.4.0",
+    "Pillow": "13.0.0",
+    "cv2": "4.14.0",
+    "numpy": "2.5.5",
+    "sha256": {
+      "segoeui.ttf": "704eada12961a27fd271f7d3b09e2066520e758390c1776744eff430fee30f6e",
+      "times.ttf": "0bf1b21b27b370039b60eca23d532c3fe3fb308750d8f13816db70a6cb666804",
+      "calibri.ttf": "57e93ff143572bcc092c1f56202d43ddc07bb119aa104c6d7af163470fb551f6",
+      "tahoma.ttf": "9af03d4ad44a3b413d92f7de48b94aa7cc8a1471a75d498406eae837f62ee1d1",
+      "consola.ttf": "cf00b507b3286870cc5064ebd0633c303f70b491a4af25eec2d32df413db0179",
+      "cambria.ttc": "84e70ccc1664482f4a960442c7a166c91a1b2cf98ff88c33cb73f79403f66d7b",
+      "rus.traineddata": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225",
+      "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "osd.traineddata": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff"
+    }
+  },
+  "geometry_only": {
+    "segoeui.ttf": {
+      "negative": 576,
+      "false_positive": 0,
+      "positive": 192,
+      "correct": 105,
+      "wrong": 0
+    },
+    "times.ttf": {
+      "negative": 576,
+      "false_positive": 0,
+      "positive": 192,
+      "correct": 46,
+      "wrong": 0
+    },
+    "calibri.ttf": {
+      "negative": 576,
+      "false_positive": 0,
+      "positive": 192,
+      "correct": 69,
+      "wrong": 0
+    },
+    "tahoma.ttf": {
+      "negative": 576,
+      "false_positive": 0,
+      "positive": 192,
+      "correct": 107,
+      "wrong": 0
+    }
+  },
+  "development": {
+    "before": {
+      "totals": {
+        "matched": 61,
+        "exact": 29,
+        "rows": 116,
+        "pairs": 96,
+        "adjacent": 94,
+        "median_cer": 0.07857
+      },
+      "groups": {
+        "original": {
+          "matched": 17,
+          "rows": 24
+        },
+        "temperature": {
+          "matched": 17,
+          "rows": 20
+        },
+        "powers": {
+          "matched": 0,
+          "rows": 20
+        },
+        "area": {
+          "matched": 0,
+          "rows": 20
+        },
+        "controls": {
+          "matched": 27,
+          "rows": 32
+        }
+      },
+      "pages": {
+        "segoeui/original_36": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 5,
+          "missed": [
+            6
+          ],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.03738
+        },
+        "segoeui/temperature_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 5,
+          "missed": [],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.07143
+        },
+        "segoeui/powers_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.10976
+        },
+        "segoeui/area_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 3,
+          "pairs": 4,
+          "cer": 0.1125
+        },
+        "segoeui/controls_36": {
+          "rows": 8,
+          "exact": 3,
+          "matched": 7,
+          "missed": [
+            1
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.04167
+        },
+        "segoeui/original_48": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 4,
+          "missed": [
+            5,
+            6
+          ],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.02804
+        },
+        "segoeui/temperature_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 4,
+          "missed": [
+            1
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.07143
+        },
+        "segoeui/powers_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.10976
+        },
+        "segoeui/area_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 3,
+          "pairs": 4,
+          "cer": 0.1125
+        },
+        "segoeui/controls_48": {
+          "rows": 8,
+          "exact": 3,
+          "matched": 7,
+          "missed": [
+            1
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.04167
+        },
+        "times/original_36": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 4,
+          "missed": [
+            5,
+            6
+          ],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.02804
+        },
+        "times/temperature_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 4,
+          "missed": [
+            1
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.08571
+        },
+        "times/powers_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.10976
+        },
+        "times/area_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.0875
+        },
+        "times/controls_36": {
+          "rows": 8,
+          "exact": 3,
+          "matched": 6,
+          "missed": [
+            1,
+            5
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.04167
+        },
+        "times/original_48": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 4,
+          "missed": [
+            5,
+            6
+          ],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.02804
+        },
+        "times/temperature_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 4,
+          "missed": [
+            1
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.08571
+        },
+        "times/powers_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.10976
+        },
+        "times/area_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.0875
+        },
+        "times/controls_48": {
+          "rows": 8,
+          "exact": 4,
+          "matched": 7,
+          "missed": [
+            5
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.03333
+        }
+      }
+    },
+    "after": {
+      "totals": {
+        "matched": 83,
+        "exact": 42,
+        "rows": 116,
+        "pairs": 96,
+        "adjacent": 94,
+        "median_cer": 0.04878
+      },
+      "groups": {
+        "original": {
+          "matched": 21,
+          "rows": 24
+        },
+        "temperature": {
+          "matched": 17,
+          "rows": 20
+        },
+        "powers": {
+          "matched": 12,
+          "rows": 20
+        },
+        "area": {
+          "matched": 6,
+          "rows": 20
+        },
+        "controls": {
+          "matched": 27,
+          "rows": 32
+        }
+      },
+      "pages": {
+        "segoeui/original_36": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 6,
+          "missed": [],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.02804
+        },
+        "segoeui/temperature_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 5,
+          "missed": [],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.07143
+        },
+        "segoeui/powers_36": {
+          "rows": 5,
+          "exact": 2,
+          "matched": 4,
+          "missed": [
+            4
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.04878
+        },
+        "segoeui/area_36": {
+          "rows": 5,
+          "exact": 4,
+          "matched": 4,
+          "missed": [
+            4
+          ],
+          "adjacent": 3,
+          "pairs": 4,
+          "cer": 0.0375
+        },
+        "segoeui/controls_36": {
+          "rows": 8,
+          "exact": 3,
+          "matched": 7,
+          "missed": [
+            1
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.04167
+        },
+        "segoeui/original_48": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 5,
+          "missed": [
+            5
+          ],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.01869
+        },
+        "segoeui/temperature_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 4,
+          "missed": [
+            1
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.07143
+        },
+        "segoeui/powers_48": {
+          "rows": 5,
+          "exact": 1,
+          "matched": 2,
+          "missed": [
+            1,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.07317
+        },
+        "segoeui/area_48": {
+          "rows": 5,
+          "exact": 2,
+          "matched": 2,
+          "missed": [
+            1,
+            3,
+            4
+          ],
+          "adjacent": 3,
+          "pairs": 4,
+          "cer": 0.0625
+        },
+        "segoeui/controls_48": {
+          "rows": 8,
+          "exact": 3,
+          "matched": 7,
+          "missed": [
+            1
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.04167
+        },
+        "times/original_36": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 5,
+          "missed": [
+            5
+          ],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.01869
+        },
+        "times/temperature_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 4,
+          "missed": [
+            1
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.08571
+        },
+        "times/powers_36": {
+          "rows": 5,
+          "exact": 2,
+          "matched": 3,
+          "missed": [
+            1,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.04878
+        },
+        "times/area_36": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.075
+        },
+        "times/controls_36": {
+          "rows": 8,
+          "exact": 3,
+          "matched": 6,
+          "missed": [
+            1,
+            5
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.04167
+        },
+        "times/original_48": {
+          "rows": 6,
+          "exact": 4,
+          "matched": 5,
+          "missed": [
+            5
+          ],
+          "adjacent": 5,
+          "pairs": 5,
+          "cer": 0.01869
+        },
+        "times/temperature_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 4,
+          "missed": [
+            1
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.08571
+        },
+        "times/powers_48": {
+          "rows": 5,
+          "exact": 2,
+          "matched": 3,
+          "missed": [
+            1,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.04878
+        },
+        "times/area_48": {
+          "rows": 5,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "adjacent": 4,
+          "pairs": 4,
+          "cer": 0.075
+        },
+        "times/controls_48": {
+          "rows": 8,
+          "exact": 4,
+          "matched": 7,
+          "missed": [
+            5
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.03333
+        }
+      }
+    },
+    "regressions": 0
+  },
+  "control": {
+    "before": {
+      "totals": {
+        "matched": 16,
+        "exact": 14,
+        "rows": 48,
+        "pairs": 42,
+        "adjacent": 42,
+        "median_cer": 0.079165
+      },
+      "groups": {
+        "powers": {
+          "matched": 0,
+          "rows": 16
+        },
+        "units": {
+          "matched": 0,
+          "rows": 16
+        },
+        "controls": {
+          "matched": 16,
+          "rows": 16
+        }
+      },
+      "pages": {
+        "consola.ttf/powers_42": {
+          "rows": 8,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.15942
+        },
+        "consola.ttf/units_42": {
+          "rows": 8,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.075
+        },
+        "consola.ttf/controls_42": {
+          "rows": 8,
+          "exact": 7,
+          "matched": 8,
+          "missed": [],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.00962
+        },
+        "cambria.ttc/powers_42": {
+          "rows": 8,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.13768
+        },
+        "cambria.ttc/units_42": {
+          "rows": 8,
+          "exact": 0,
+          "matched": 0,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.08333
+        },
+        "cambria.ttc/controls_42": {
+          "rows": 8,
+          "exact": 7,
+          "matched": 8,
+          "missed": [],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.00962
+        }
+      }
+    },
+    "after": {
+      "totals": {
+        "matched": 33,
+        "exact": 27,
+        "rows": 48,
+        "pairs": 42,
+        "adjacent": 42,
+        "median_cer": 0.025
+      },
+      "groups": {
+        "powers": {
+          "matched": 6,
+          "rows": 16
+        },
+        "units": {
+          "matched": 11,
+          "rows": 16
+        },
+        "controls": {
+          "matched": 16,
+          "rows": 16
+        }
+      },
+      "pages": {
+        "consola.ttf/powers_42": {
+          "rows": 8,
+          "exact": 0,
+          "matched": 3,
+          "missed": [
+            1,
+            2,
+            3,
+            4,
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.11594
+        },
+        "consola.ttf/units_42": {
+          "rows": 8,
+          "exact": 4,
+          "matched": 4,
+          "missed": [
+            3,
+            4,
+            7,
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.03333
+        },
+        "consola.ttf/controls_42": {
+          "rows": 8,
+          "exact": 7,
+          "matched": 8,
+          "missed": [],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.00962
+        },
+        "cambria.ttc/powers_42": {
+          "rows": 8,
+          "exact": 2,
+          "matched": 3,
+          "missed": [
+            3,
+            4,
+            6,
+            7,
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.10145
+        },
+        "cambria.ttc/units_42": {
+          "rows": 8,
+          "exact": 7,
+          "matched": 7,
+          "missed": [
+            8
+          ],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.01667
+        },
+        "cambria.ttc/controls_42": {
+          "rows": 8,
+          "exact": 7,
+          "matched": 8,
+          "missed": [],
+          "adjacent": 7,
+          "pairs": 7,
+          "cer": 0.00962
+        }
+      }
+    },
+    "regressions": 0
+  }
+}
