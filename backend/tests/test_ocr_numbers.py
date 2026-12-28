@@ -74,6 +74,39 @@ def test_minus_must_be_visible(monkeypatch):
     assert read(monkeypatch, sample(THREE), "10-3") == "10-3"
 
 
+@pytest.mark.parametrize(("word", "shape", "negative", "expected"), [
+    ("1093", THREE, False, "10³"), ("1082", TWO, False, "10²"),
+    ("107-2", TWO, True, "10⁻²"), ("101-3", THREE, True, "10⁻³"),
+    ("10°?", TWO, True, "10⁻²"), ("107-2", TWO, False, "107-2"),
+    ("1093", TWO, False, "1093"), ("1093", None, False, "1093"),
+    ("10°?", THREE, False, "10°?"), ("1093", THREE, True, "10⁻³"),
+])
+def test_extra_character_needs_visible_evidence(monkeypatch, word, shape, negative, expected):
+    assert read(monkeypatch, sample(shape, negative), word) == expected
+
+
+def test_uncertain_base_requires_same_complete_image_in_same_pass():
+    raw = (HEADER + "5\t1\t1\t1\t1\t1\t10\t10\t56\t26\t90\t192\n"
+           "5\t1\t1\t1\t1\t2\t110\t10\t56\t26\t90\t102\n192 102\n")
+
+    def pair(shape, damage=False, tsv_only=False):
+        image = Image.new("L", (200, 50), 255)
+        image.paste(Image.open(BytesIO(sample(shape))))
+        image.paste(Image.open(BytesIO(sample(TWO))), (100, 0))
+        if damage:
+            ImageDraw.Draw(image).rectangle((27, 16, 29, 22), fill=0)
+        out = BytesIO()
+        image.save(out, format="PNG")
+        data = raw.split("192 102")[0] if tsv_only else raw
+        return recognized_output(out.getvalue(), data, tsv_only=tsv_only)
+
+    assert pair(TWO) == "10² 10²\n"
+    assert pair(THREE) == "192 10²\n"
+    assert pair(None) == "192 10²\n"
+    assert pair(TWO, damage=True) == "192 10²\n"
+    assert pair(TWO, tsv_only=True).count("\t10²\n") == 2
+
+
 def test_repeated_words_use_own_boxes_and_preserve_column_gap():
     raw = (HEADER + "5\t1\t1\t1\t1\t1\t10\t10\t56\t26\t90\t103\n"
            "5\t1\t1\t1\t1\t2\t70\t10\t25\t26\t90\t103\n103       103\n")
@@ -98,6 +131,7 @@ def test_empty_page_is_not_tsv_header():
     ("10?", sample(THREE[:2] + ["  ####### ", "  ####### "] + THREE[4:])),
     ("103", sample(["##########"] * 13)),
     ("10?", b"invalid"),
+    ("192", sample(TWO)), ("1903", sample(THREE)), ("1093", sample(THREE, baseline=True)),
 ])
 def test_do_not_guess(monkeypatch, word, png):
     assert read(monkeypatch, png, word) == word

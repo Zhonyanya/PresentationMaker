@@ -6,9 +6,11 @@ from itertools import pairwise
 import cv2
 import numpy as np
 
-_WORD = re.compile(r"(10|[кмс]?м|[kcm]?m)([23°?]|[0-9`⁻−-][23])")
+_WORD = re.compile(r"(10|[кмс]?м|[kcm]?m)([23°?]|[0-9`⁻−-][23]|[0-9][−-][23]|°\?)")
+_UNCERTAIN_BASE = re.compile(r"1[1-9]0?([23])")
 _HEADER = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\t"
 _MAX_BOXES = 128
+_MAX_COMPARISONS = 256
 
 
 def _digit(mask):
@@ -36,13 +38,38 @@ def _digit(mask):
     return None
 
 
-def _power(image, box, base, suffix):
+def _mask(image, box):
     left, top, width, height = box
     if not (0 <= left <= image.shape[1] - width and 0 <= top <= image.shape[0] - height
             and 16 <= height <= 180 and 16 <= width <= 5 * height):
         return None
     crop = image[top:top+height, left:left+width]
-    mask = cv2.threshold(crop, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+    return cv2.threshold(crop, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+
+
+def _regular_ten(mask, parts):
+    """Extra OCR characters require a common baseline, pitch and a closed zero."""
+    _, y1, _, h1, _ = parts[0]
+    x, y, w, h, _ = parts[1]
+    if abs(y1-y) > 0.1*h or abs(h1-h) > 0.1*h or parts[-1][3] > 0.7*h:
+        return False
+    centers = [left + width/2 for left, _, width, _, _ in parts]
+    pitch = (centers[-1] - centers[0]) / (len(centers) - 1)
+    if any(abs(b-a-pitch) > 0.25*pitch for a, b in pairwise(centers)):
+        return False
+    # A slashed zero can have two holes.
+    contours, _ = cv2.findContours(mask[y:y+h, x:x+w], cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    return len(contours) in (2, 3)
+
+
+def _power(image, box, base, suffix):
+    return _read_power(_mask(image, box), base, suffix)
+
+
+def _read_power(mask, base, suffix):
+    if mask is None:
+        return None
+    height = mask.shape[0]
     stats = cv2.connectedComponentsWithStats(mask)[2][1:]
     if len(stats) not in (len(base)+1, len(base)+2):
         return None
@@ -55,8 +82,13 @@ def _power(image, box, base, suffix):
         if bh < height * 0.5 or by + bh - y - h < height * 0.25 or y > by + 1:
             return None
     negative = len(parts) == len(base) + 2
-    if len(suffix) > 1 and not negative:
-        return None
+    if len(suffix) > 1:
+        # Never erase a written minus or invent a missing one from spelling.
+        extra_digit = len(suffix) == 2 and suffix.isdecimal()
+        if base != "10" or (not negative and not extra_digit):
+            return None
+        if (not negative or len(suffix) > 2 or suffix == "°?") and not _regular_ten(mask, parts):
+            return None
     if negative:
         _, sy, sw, sh, area = parts[-2]
         if (base != "10" or sw < 3 * sh or not 0.45*w <= sw <= 1.5*w
@@ -98,15 +130,49 @@ def recognized_output(png: bytes, raw: str, *, tsv_only: bool) -> str:
         image = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE)
         if image is None:
             return original
+        samples = {}
         for i, match in candidates:
             row, fields = words[i]
-            value = _power(image, tuple(map(int, fields[6:10])), *match.groups())
+            mask = _mask(image, tuple(map(int, fields[6:10])))
+            value = _read_power(mask, *match.groups())
             if value:
+                # Only a plain, correctly segmented reading may serve as a reference.
+                if fields[-1] in ("102", "103") and value in ("10²", "10³"):
+                    samples.setdefault((value, mask.shape), []).append(mask)
                 fields[-1] = value
                 lines[row] = "\t".join(fields)
+        if samples:
+            _match_repeats(image, words, lines, samples)
     except (ValueError, cv2.error):
         return original
     if tsv_only:
         return "\n".join(lines)
     tokens = iter(fields[-1] for _, fields in words)
     return re.sub(r"\S+", lambda _: next(tokens), text)
+
+
+def _match_repeats(image, words, lines, samples):
+    """Compare full words only within this image. Never chain inferred readings."""
+    remaining = _MAX_BOXES
+    comparisons = _MAX_COMPARISONS
+    for row, fields in words:
+        match = _UNCERTAIN_BASE.fullmatch(fields[-1])
+        if not match:
+            continue
+        if not remaining:
+            break
+        remaining -= 1
+        mask = _mask(image, tuple(map(int, fields[6:10])))
+        value = _read_power(mask, "10", match[1])
+        if value not in ("10²", "10³"):
+            continue
+        references = samples.get((value, mask.shape), ())
+        tolerance = np.count_nonzero(mask) * 0.01
+        for other in references:
+            if not comparisons:
+                return
+            comparisons -= 1
+            if np.count_nonzero(mask != other) <= tolerance:
+                fields[-1] = value
+                lines[row] = "\t".join(fields)
+                break
