@@ -12,6 +12,7 @@ from typing import BinaryIO
 from PIL import Image, ImageOps
 from pypdfium2 import PdfDocument, PdfiumError
 
+from .ocr_numbers import recognized_output
 from .pdf_raster_tables import (
     borderless_table,
     paragraphs_outside_tables,
@@ -204,6 +205,10 @@ def _check_languages(data_dir: str | None):
 
 def _run_tesseract(png, segmentation, timeout, *options):
     _check_languages(os.getenv("TESSDATA_PREFIX"))
+    tsv_only = "tsv" in options
+    if not tsv_only:
+        # Tesseract 5 writes TSV then TXT on stdout in a single recognition pass.
+        options += ("-c", "tessedit_create_tsv=1", "-c", "tessedit_create_txt=1")
     result = subprocess.run(
         ["tesseract", "stdin", "stdout", "-l", "rus+eng", "--psm", segmentation, *options],
         input=png,
@@ -215,4 +220,5 @@ def _run_tesseract(png, segmentation, timeout, *options):
     # Tesseract can exit successfully after loading only one of two languages.
     if b"Failed loading language" in result.stderr or b"Error opening data file" in result.stderr:
         raise OCRUnavailable()
-    return result.stdout.decode("utf-8", errors="replace")
+    raw = result.stdout.decode("utf-8", errors="replace")
+    return recognized_output(png, raw, tsv_only=tsv_only)
