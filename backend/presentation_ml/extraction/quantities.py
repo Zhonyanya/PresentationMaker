@@ -114,6 +114,7 @@ NUMBER_LITERAL = re.compile(_NUMBER)
 _NOTATION = re.compile(rf'({_SIGN})(?:({_MANTISSA})(?:[eE]({_EXPONENT})'
                          rf'|{_OP}({_POWER}))|({_POWER}))')
 _SUPERSCRIPTS = str.maketrans(_SUPER, '0123456789+-')
+_RAISED_END = re.compile(rf'\d[⁺⁻]?[{_SUPER[:10]}]{{1,3}}\Z')
 _AMOUNT = re.compile(
     rf'(?<![\w+−/–^⁺⁻-])(?<!\d[.,:])(?<!\d{_SPACE})'
     rf'(?:(?i:от){_SPACE}+(?P<from_value>{_NUMBER}){_SPACE}+(?i:до){_SPACE}+'
@@ -146,6 +147,10 @@ def _fragment(text: str, start: int) -> bool:
         i -= 1
     if not i:
         return False
+    # Superscripts are not matched by \d. Do not start a second amount inside
+    # a chain of powers, but allow a preceding unit such as м².
+    if _RAISED_END.search(text[max(0, i-5):i]):
+        return True
     if text[i-1] in '+−-':
         # If a sign was a valid part of this match, it would be inside it.
         i -= 1

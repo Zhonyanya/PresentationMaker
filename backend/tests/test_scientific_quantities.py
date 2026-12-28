@@ -47,6 +47,7 @@ def test_literal_and_exact_decimal(raw, value, unit, kind):
     '10^3e2 м', '10^3⁴ кг', '1,2 × 10⁻³', '5 ⋅ 10^', '10³ км²/ч', '2–4 × 10³ м',
     '2 × 10^- 3 м', '10^+ 3 кг', '1/ 3e4 кг', '1,2 ± 0,1 × 10³ м', '3,0 × 10³3 м',
     '1,0 × 103–2,0 × 103 м', '3e- 2 кг', '2,5 × 103 м',
+    '5 × 10² 10³ км', '10⁻⁴  7 Гц', '10⁺⁵\u202f3e4 м',
 ])
 def test_no_tail_as_independent_measure(bad):
     assert not parse(bad)
@@ -90,6 +91,7 @@ def test_graph_compares_scale_not_spelling(other, conflict):
 
 
 def test_detached_sign_and_prose_survive():
+    assert parse('На 1 м² 5 кг')[1].value == 5
     assert [q.value for q in parse('* 3 кг\n  · 2e3 м')] == [3, 2000]
     assert [q.value for q in parse('На 3 кг, с − 3 кг, 1 кг, 2 кг. В 2024 году — 3 кг.')] == [
         3, -3, 1, 2, 3,
