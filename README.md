@@ -31,6 +31,7 @@
 - [Заморозка v3 и диагностика готовых слайдов](docs/SLIDE_DIAGNOSTICS.md) · [Схема 34](docs/diagrams/34-slide-diagnostics.md)
 - [Поиск доказательств на готовых слайдах](docs/RETRIEVAL_TRIAL.md) · [Схема 35](docs/diagrams/35-retrieval.md)
 - [Проверка замечаний DeepSeek](docs/JUDGE_ALIGNMENT.md) · [Схема 36](docs/diagrams/36-judge-alignment.md)
+- [Независимый резерв проверки тезисов](docs/JUDGE_HOLDOUT.md) · [Схема 37](docs/diagrams/37-judge-holdout.md)
 - [Семь направлений работы команды](docs/TEAM_WORKSTREAMS.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 
