@@ -3,10 +3,11 @@
 import argparse
 import json
 from collections import Counter
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
-from PIL import ImageFont
+from PIL import Image, ImageFont
 
 from app.presentations import pdf_ocr
 from app.presentations.ocr_numbers import _WORD, _power, recognized_output
@@ -22,6 +23,40 @@ NEGATIVE = (
     "10³⁰", "10⁺²", "10⁺³", "10⁻⁵", "10⁻⁸", "10²³", "10⁻²³",
 )
 POSITIVE = {"10²": "1082", "10³": "1053", "10⁻²": "106-2", "10⁻³": "101-3"}
+
+# Unique non-targets from a separate QA batch, opened after the algorithm was frozen.
+DISTRACTORS = (
+    "1024", "132", "1,2", "12–13", "1-2", "12²", "13²", "14²", "15²", "16²", "17²",
+    "18²", "19²", "11²", "112", "122", "142", "152", "10^2", "1,02", "12.3", "1 2",
+)
+
+
+def repeats(font_path):
+    """Force an uncertain OCR base beside a correctly segmented reference."""
+    counts = Counter(positive=0, correct=0, negative=0, false_positive=0)
+    header = ("level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\t"
+              "left\ttop\twidth\theight\tconf\ttext\n")
+    for size in (32, 42, 52):
+        font = ImageFont.truetype(str(font_path), size)
+        for word in (*DISTRACTORS, "10²"):
+            for ref, test in zip(variants("10²", font), variants(word, font), strict=True):
+                image = Image.new("L", (640, 320), 255)
+                raw = header
+                for index, (pixels, (x, y, w, h)), token in ((1, ref, "102"), (2, test, "192")):
+                    offset = (index-1)*320
+                    image.paste(Image.fromarray(pixels), (offset, 0))
+                    raw += f"5\t1\t1\t1\t1\t{index}\t{x+offset}\t{y}\t{w}\t{h}\t90\t{token}\n"
+                stream = BytesIO()
+                image.save(stream, format="PNG")
+                output = recognized_output(stream.getvalue(), raw + "102 192\n", tsv_only=False)
+                changed = output.split()[1] != "192"
+                if word == "10²":
+                    counts["positive"] += 1
+                    counts["correct"] += int(output.split()[1] == "10²")
+                else:
+                    counts["negative"] += 1
+                    counts["false_positive"] += int(changed)
+    return dict(counts)
 
 
 def stress(font_path):
@@ -64,7 +99,7 @@ def trial(font, folder, capture):
     png, raw = image_path.read_bytes(), words_path.read_bytes().decode()
     text = recognized_output(png, raw, tsv_only=False)
     lines = pdf_ocr._page_reading_order(text).splitlines()
-    return {"scan": scanned(rows, lines), "stress": stress(font)}
+    return {"scan": scanned(rows, lines), "stress": stress(font), "repeats": repeats(font)}
 
 
 if __name__ == "__main__":
