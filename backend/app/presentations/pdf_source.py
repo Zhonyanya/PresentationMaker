@@ -5,7 +5,9 @@ from base64 import b64encode
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Iterator
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from io import BytesIO
 from itertools import pairwise
 from statistics import median
@@ -15,6 +17,7 @@ from typing import BinaryIO
 from uuid import uuid4
 
 import pdfplumber
+from pdfplumber.display import PageImage
 from pdfplumber.utils import cluster_objects, extract_text
 
 from .pdf_equations import numbered_equations
@@ -346,6 +349,33 @@ def _page_illustrations(page, seen_images):
     return tuple(figures), tuple(images)
 
 
+@lru_cache(maxsize=1)
+def _russian_dictionary():
+    from pymorphy3 import MorphAnalyzer
+
+    return MorphAnalyzer()
+
+
+def _wrapped_text(group):
+    parts = []
+    for line in group:
+        text = line['text']
+        if parts:
+            left = re.search(r'\b([А-Яа-яЁё]+)([-\u00ad])$', parts[-1])
+            right = re.match(r'[а-яё]+\b', text)
+            if left and right:
+                # Only collapse a printed hyphen for a known unhyphenated word.
+                word = left[1] + right[0]
+                if left[2] == '\u00ad' or (
+                    len(word) <= 64 and _russian_dictionary().word_is_known(word.lower())
+                ):
+                    parts[-1] = parts[-1][:-1]
+            else:
+                parts.append(' ')
+        parts.append(text)
+    return ''.join(parts)
+
+
 def _prose_paragraphs(lines) -> tuple[SourceParagraph, ...]:
     """Join visual line wraps while retaining spacing and type-size breaks."""
     paragraphs = []
@@ -368,19 +398,20 @@ def _prose_paragraphs(lines) -> tuple[SourceParagraph, ...]:
         paragraphs.append(group)
     return tuple(SourceParagraph(
         group[0]['top'], min(line['x0'] for line in group),
-        ' '.join(line['text'] for line in group), max(line['x1'] for line in group),
+        _wrapped_text(group), max(line['x1'] for line in group),
         group[0].get('starts_band', False),
     ) for group in paragraphs)
 
 
-def _line_gaps(line, *, min_glyphs=4):
+def _line_gaps(line, *, min_glyphs=4, narrow=False):
     chars = line['chars']
     if any(not char['upright'] for char in chars):
         return []
     glyphs = [(index, char) for index, char in enumerate(chars) if char['text'].strip()]
     if len(glyphs) < 2 * min_glyphs:
         return []
-    min_gap = max(_MIN_COLUMN_GAP, 2.5 * median(char['height'] for _, char in glyphs))
+    height = median(char['height'] for _, char in glyphs)
+    min_gap = max(8, 0.85 * height) if narrow else max(_MIN_COLUMN_GAP, 2.5 * height)
     return [
         (index, left['x1'], right['x0'])
         for position, ((_, left), (index, right)) in enumerate(pairwise(glyphs), 1)
@@ -454,6 +485,18 @@ def _staggered_gaps(lines):
     return pairs
 
 
+def _narrow_gutter(lines):
+    """Require repeated, aligned edges of two substantial text runs."""
+    votes = defaultdict(list)
+    for line in lines:
+        for _, left, right in _line_gaps(line, min_glyphs=8, narrow=True):
+            if (right - left < _MIN_COLUMN_GAP and left - line['x0'] >= 90
+                    and line['x1'] - right >= 90):
+                votes[round(right / 2)].append((left + right) / 2)
+    candidates = [median(group) for group in votes.values() if len(group) >= 5]
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def _positioned_lines(prose):
     lines = prose.extract_text_lines()
     # Text maps can attribute several letters of a ligature to one glyph.
@@ -462,6 +505,9 @@ def _positioned_lines(prose):
         line['chars'] = list({id(char): char for char in line['chars']}.values())
     gaps_by_line = [_line_gaps(line) for line in lines]
     breaks = _column_breaks(gaps_by_line)
+    gutter = _narrow_gutter(lines) if len(breaks) <= 1 else None
+    if gutter is not None:
+        breaks = (gutter,)
     if not breaks:
         pairs = _staggered_gaps(lines)
         if len(pairs) >= 3:
@@ -471,9 +517,11 @@ def _positioned_lines(prose):
 
     positioned = []
     for line in lines:
-        gaps = _line_gaps(line, min_glyphs=1)
+        gaps = _line_gaps(line, min_glyphs=1, narrow=gutter is not None)
         splits = [index for index, left, right in gaps if any(left < x < right for x in breaks)]
         if not splits:
+            if gutter is not None and line['chars']:
+                line['text'] = extract_text(line['chars'], x_tolerance_ratio=0.13).strip()
             positioned.append((line['top'], line['x0'], line['x1'], line))
             continue
         chars = line['chars']
@@ -489,7 +537,8 @@ def _positioned_lines(prose):
                 'top': min(char['top'] for char in visible),
                 'bottom': max(char['bottom'] for char in visible),
             }
-            text = extract_text(segment).strip()
+            text = (extract_text(segment, x_tolerance_ratio=0.13) if gutter is not None
+                    else extract_text(segment)).strip()
             positioned.append((bounds['top'], bounds['x0'], bounds['x1'], dict(bounds, text=text)))
     positioned.sort(key=lambda item: item[:2])
     for previous, current, following in zip(
@@ -582,13 +631,20 @@ def read_pdf(source: BinaryIO, *, max_pages: int = 250) -> tuple[SourcePage, ...
     return tuple(result)
 
 
-def render_pdf_region(
-    source: BinaryIO,
-    page_number: int,
-    bounds: tuple[float, float, float, float],
-) -> bytes:
-    """Render a source area as PNG, preserving its appearance for slide placement."""
-    with pdfplumber.open(source) as pdf:
+class PdfRegionRenderer(ExitStack):
+    """Lazy, import-local PDF handle and at most one rasterized page."""
+
+    def __init__(self, source: BinaryIO):
+        super().__init__()
+        self.source = source
+        self.pdf = None
+        self.cached = None
+
+    def render(self, page_number, bounds):
+        if self.pdf is None:
+            self.source.seek(0)
+            self.pdf = self.enter_context(pdfplumber.open(self.source))
+        pdf = self.pdf
         if not 1 <= page_number <= len(pdf.pages):
             raise ValueError('PDF page does not exist')
         page = pdf.pages[page_number - 1]
@@ -596,13 +652,33 @@ def render_pdf_region(
         px0, ptop, px1, pbottom = page.bbox
         if not (px0 <= x0 < x1 <= px1 and ptop <= top < bottom <= pbottom):
             raise ValueError('PDF region is outside the page')
-        # Limit the longest rendered edge to bound memory use for oversized pages.
         resolution = min(144, 72 * 1800 / max(page.width, page.height))
-        with PDF_RENDER_LOCK:
-            image = page.crop(bounds).to_image(resolution=resolution)
+        crop = page.crop(bounds)
+        if page.bbox != page.cropbox:
+            # A shifted crop box needs pdfplumber's original coordinate transform.
+            with PDF_RENDER_LOCK:
+                image = crop.to_image(resolution=resolution)
+        else:
+            if self.cached is None or self.cached.page is not page:
+                self.cached = None
+                with PDF_RENDER_LOCK:
+                    self.cached = page.to_image(resolution=resolution)
+            image = PageImage(crop, original=self.cached.original, resolution=resolution)
         output = BytesIO()
         image.save(output, format='PNG', quantize=False)
         return output.getvalue()
+
+
+def render_pdf_region(
+    source: BinaryIO | PdfRegionRenderer,
+    page_number: int,
+    bounds: tuple[float, float, float, float],
+) -> bytes:
+    """Render a source area as PNG, preserving its appearance for slide placement."""
+    if isinstance(source, PdfRegionRenderer):
+        return source.render(page_number, bounds)
+    with PdfRegionRenderer(source) as renderer:
+        return renderer.render(page_number, bounds)
 
 
 def source_material_slide(

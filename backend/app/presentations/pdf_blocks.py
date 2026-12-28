@@ -22,6 +22,7 @@ from .pdf_ocr import (
     recognize_pdf_tables,
 )
 from .pdf_source import (
+    PdfRegionRenderer,
     SourcePage,
     SourceParagraph,
     _contains,
@@ -115,6 +116,13 @@ def read_pdf_import(source: BinaryIO) -> tuple[SourceDocument, tuple[int, ...]]:
 
 def _build_pdf_source(source: BinaryIO, pages: tuple[SourcePage, ...],
                       regions=(), regional_text=None) -> SourceDocument:
+    with PdfRegionRenderer(source) as renderer:
+        images = _render_images(renderer, pages, regions)
+    document = with_parallel_tables(pdf_blocks(pages, images, regional_text))
+    return SOURCE_ADAPTER.validate_python(document)
+
+
+def _render_images(renderer, pages, regions):
     images = {}
     remaining = 512_000
     # Give equations first use of the image budget. Figures with extracted data
@@ -136,18 +144,16 @@ def _build_pdf_source(source: BinaryIO, pages: tuple[SourcePage, ...],
             if (page_number, bounds) in seen:
                 continue
             seen.add((page_number, bounds))
-            source.seek(0)
             try:
                 data = _fit_png(
-                    render_pdf_region(source, page_number, bounds), min(120_000, remaining)
+                    render_pdf_region(renderer, page_number, bounds), min(120_000, remaining)
                 )
             except (ValueError, OSError):
                 continue
             if data is not None:
                 images[page_number, bounds] = data
                 remaining -= len(data)
-    document = with_parallel_tables(pdf_blocks(pages, images, regional_text))
-    return SOURCE_ADAPTER.validate_python(document)
+    return images
 
 
 def pdf_blocks(pages: tuple[SourcePage, ...], images=None, regional_text=None) -> SourceDocument:

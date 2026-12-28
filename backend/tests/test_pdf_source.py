@@ -9,6 +9,7 @@ import pytest
 from app.presentations.pdf_blocks import pdf_blocks, read_pdf_source
 from app.presentations.pdf_document import build_pdf_document
 from app.presentations.pdf_source import (
+    PdfRegionRenderer,
     SourceFigure,
     SourcePage,
     SourceTable,
@@ -16,12 +17,62 @@ from app.presentations.pdf_source import (
     _column_breaks,
     _framed_figures,
     _page_illustrations,
+    _prose_paragraphs,
     read_pdf,
     reading_regions,
     source_material_slide,
 )
 from app.presentations.schemas import GenerateRequest
 from app.presentations.source_blocks import SOURCE_ADAPTER, TextBlock, source_text
+
+
+def test_narrow_gutter_separates_aligned_prose_but_not_a_spanning_heading():
+    commands = ["BT /F1 14 Tf 95 180 Td (One heading for both sides) Tj ET"]
+    for y in range(150, 79, -14):
+        commands.extend([
+            f"BT /F1 10 Tf 20 {y} Td (Left column sample text) Tj ET",
+            f"BT /F1 10 Tf 139 {y} Td (Right column sample text) Tj ET",
+        ])
+    page, = read_pdf(positioned_pdf(commands, 300, 210))
+    assert len(page.column_breaks) == 1
+    assert [p.text for p in page.paragraphs] == [
+        "One heading for both sides",
+        " ".join(["Left column sample text"] * 6),
+        " ".join(["Right column sample text"] * 6),
+    ]
+
+
+def test_hyphenation_stays_inside_paragraphs_and_preserves_compounds():
+    lines = [
+        dict(x0=10, x1=160, top=y, bottom=y + 10, text=text)
+        for y, text in [(0, "Прикладная матема-"), (12, "тика и научно-"),
+                        (24, "технический отчёт."), (66, "Новый раздел")]
+    ]
+    assert [p.text for p in _prose_paragraphs(lines)] == [
+        "Прикладная математика и научно-технический отчёт.", "Новый раздел",
+    ]
+
+
+def test_region_renderer_reuses_one_page_and_preserves_pixels():
+    import pdfplumber
+
+    source = grid_pdf(("One", "Two"))
+    bounds = [(10, 50, 130, 110), (150, 100, 280, 155)]
+    with pdfplumber.open(source) as pdf:
+        expected = []
+        for box in bounds:
+            output = BytesIO()
+            pdf.pages[0].crop(box).to_image(resolution=144).save(
+                output, format="PNG", quantize=False,
+            )
+            expected.append(output.getvalue())
+    with PdfRegionRenderer(source) as renderer:
+        assert renderer.render(1, bounds[0]) == expected[0]
+        cached = renderer.cached
+        assert renderer.render(1, bounds[1]) == expected[1]
+        assert cached is not None and renderer.cached is cached
+        with pytest.raises(ValueError):
+            renderer.render(1, (-1, 0, 50, 50))
 
 
 def grid_pdf(
