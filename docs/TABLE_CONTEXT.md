@@ -1,5 +1,7 @@
 # Передача сложных таблиц в запрос генератору
 
+Продолжение — [независимая приёмка на пяти новых таблицах](TABLE_HOLDOUT.md). На этой странице оставлены результаты разработки.
+
 [Схема](diagrams/52-table-context.md) · [До](metrics/long-context.json) · [После](metrics/table-context.json) · [Извлечение](../backend/presentation_ml/extraction/table_context.py)
 
 ## Что проверили
