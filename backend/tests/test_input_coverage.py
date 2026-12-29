@@ -114,13 +114,18 @@ def test_fragment_map_matches_real_selection_without_changing_request(count):
     coverage = []
     packet = plan_evidence(source, [], coverage=coverage)
     assert packet == plan_evidence(source, [])
-    text, anchors, _, _ = packet
+    text, anchors, refs, _ = packet
     assert [item.page for item in coverage] == list(range(1, count + 1))
     for item in coverage:
         included = f"[{item.fragment}]\n" in text
         sampled = any(anchor["id"] == item.fragment for anchor in anchors)
-        assert item.status == ("full" if included else "anchor_only" if sampled else "omitted")
-        assert item.reason == (None if included else "budget")
+        if included:
+            ref = refs[item.fragment]
+            full = (ref.start, ref.end) == (item.start, item.end)
+            assert item.status == ("full" if full else "partial")
+        else:
+            assert item.status == ("anchor_only" if sampled else "omitted")
+        assert item.reason == (None if item.status == "full" else "budget")
 
 
 def test_coverage_never_copies_source_strings_or_misses_an_empty_block():

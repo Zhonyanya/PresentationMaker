@@ -71,7 +71,7 @@ def document(stream):
     coverage = []
     result = audit_source(source, coverage)
     pages = {b.page for b in source.blocks if b.page is not None}
-    visible = {c.page for c in coverage if c.status in ("full", "anchor_only")}
+    visible = {c.page for c in coverage if c.status in ("full", "partial", "anchor_only")}
     return dict(result, pages=len(pages), flagged=len(missing),
                 tables=sum(b.kind == "table" for b in source.blocks),
                 coverage=dict(Counter(c.status for c in coverage)),

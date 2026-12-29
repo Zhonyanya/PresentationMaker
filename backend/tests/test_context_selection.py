@@ -41,7 +41,9 @@ def test_references_without_visible_support_cannot_be_used_in_plan():
     from presentation_ml.deck_plan import read_intents
 
     coverage = []
-    _, _, refs, verbatim = plan_evidence(synthetic_source(200), [], coverage=coverage)
+    # These unsplittable tokens cannot be shortened to cover every page.
+    source = SourceDocument(tuple(TextBlock(str(i), 'я'*990, i) for i in range(1, 201)))
+    _, _, refs, verbatim = plan_evidence(source, [], coverage=coverage)
     hidden = next(row.fragment for row in coverage if row.status == 'omitted')
     intent = {'goal': 'Проверка', 'takeaway': 'Тезис', 'visual_intent': 'Пример',
               'visual_kind': 'text', 'evidence_ids': [hidden]}
@@ -84,12 +86,69 @@ def test_fact_with_owner_period_and_limitation_survives_table_pressure():
     assert text == plan_evidence(source, [fact], limitations={source.blocks[-1].text})[0]
 
 
+def test_page_excerpts_are_bounded_and_only_visible_spans_can_be_cited():
+    source = synthetic_source(200)
+    coverage = []
+    text, anchors, refs, verbatim = plan_evidence(source, [], coverage=coverage)
+    assert len(text.encode("utf-16-le")) // 2 <= LARGE_SOURCE_PROMPT_LIMIT
+    assert len(anchors) <= 32
+    assert {ref.page for ref in refs.values()} == set(range(1, 201))
+    partial = [c for c in coverage if c.status == "partial"]
+    assert partial
+    for item in partial:
+        ref = refs[item.fragment]
+        assert item.fragment not in verbatim
+        raw = source.blocks[ref.page-1].text
+        shown = text.split(f"[{item.fragment}]\n", 1)[1].split("\n\n", 1)[0]
+        assert shown.strip("… ") == raw[ref.start:ref.end]
+        assert ref.start == 0 or raw[ref.start-1].isspace()
+        assert ref.end == len(raw) or raw[ref.end].isspace()
+        assert ref.end-ref.start < len(raw)
+
+
 def test_unrenderable_document_cannot_prompt_generation_without_evidence():
     import pytest
 
     source = SourceDocument((TextBlock('huge', 'x' * 125000, 1),))
     with pytest.raises(ValueError, match='context budget'):
         plan_evidence(source, [])
+
+
+def test_shortened_blocks_keep_utf16_budget_and_source_offsets():
+    blocks = tuple(TextBlock(str(i), f"Тема{chr(1040+i%20)}.  " + "🌿 итог " * 120, i)
+                   for i in range(1, 200))
+    report = []
+    text, anchors, refs, _ = plan_evidence(SourceDocument(blocks), [], coverage=report)
+    assert len(text.encode("utf-16-le")) // 2 <= LARGE_SOURCE_PROMPT_LIMIT
+    shortened = [c for c in report if c.status == "partial"]
+    assert shortened
+    for item in shortened:
+        ref = refs[item.fragment]
+        assert not any(a["id"] == item.fragment for a in anchors)
+        span = blocks[item.page-1].text[ref.start:ref.end]
+        assert " ".join(span.split()) in text.split(f"[{item.fragment}]\n")[1].split("\n\n")[0]
+
+
+def test_qualifier_or_unfinished_amount_is_not_used_as_a_page_preview():
+    phrases = ("Расходы не включают НДС. ", "Только для частных клиентов. ", "Сумма 45 млн ")
+    source = SourceDocument(tuple(
+        TextBlock(str(i), (phrases[i % 3] * 100)[:1000], i) for i in range(1, 201)
+    ))
+    report = []
+    plan_evidence(source, [], coverage=report)
+    assert not any(item.status == "partial" for item in report)
+
+
+def test_page_summaries_do_not_displace_protected_facts_or_limitations():
+    source = synthetic_source(200)
+    fact = {"id": "fact-1", "source": {"block_id": "p57"},
+            "period_source": {"block_id": "p61"}, "reference": {"block_id": "p62"}}
+    limitation = source.blocks[187].text
+    text, _, refs, _ = plan_evidence(source, [fact], limitations={limitation})
+    for page in (57, 61, 62, 188):
+        body = source.blocks[page-1].text
+        assert body in text
+        assert refs[f"block-{page}"].end == len(body)
 
 
 def test_qualified_context_trial_is_reproducible():

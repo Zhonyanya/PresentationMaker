@@ -218,7 +218,7 @@ class FragmentCoverage:
     page: int | None
     start: int | None
     end: int | None
-    status: Literal['full', 'anchor_only', 'omitted', 'empty']
+    status: Literal['full', 'partial', 'anchor_only', 'omitted', 'empty']
     reason: Literal['budget', 'no_text'] | None
 
 
@@ -247,6 +247,7 @@ def plan_evidence(
     sizes = [len(part.encode('utf-16-le')) // 2 + 2 for part in parts]
     total_size = sum(sizes)
     included_ids = None
+    partial_ids = set()
     # Keep the original evenly sampled openings available. Use spare slots for
     # endings not otherwise represented, before duplicating text in the body.
     sample = candidates
@@ -255,17 +256,36 @@ def plan_evidence(
         sample = [candidates[i * last // (ANCHOR_LIMIT - 1)] for i in range(ANCHOR_LIMIT)]
     openings = {ref.id for ref, _, _ in sample}
     if total_size > MAX_SOURCE_TEXT:
-        selected = select_fragments(
-            candidates, sizes, LARGE_SOURCE_PROMPT_LIMIT, facts, limitations,
+        selected, previews = select_fragments(
+            candidates, sizes, LARGE_SOURCE_PROMPT_LIMIT, facts, limitations, openings,
         )
-        parts = [parts[i] for i in sorted(selected)]
-        included_ids = {candidates[i][0].id for i in selected}
+        for i, preview in previews.items():
+            ref = candidates[i][0]
+            partial_ids.add(ref.id)
+            references[ref.id] = replace(
+                ref, start=ref.start + preview.start, end=ref.start + preview.end,
+            )
+            parts[i] = f'[{ref.id}]\n{preview.text}'
+        parts = [parts[i] for i in sorted(selected | previews.keys())]
+        included_ids = {candidates[i][0].id for i in selected} | partial_ids
         represented = included_ids | openings
         missing = [c for c in candidates if c[0].id not in represented]
+        outside = [c for c in sample if c[0].id not in included_ids]
+        # Avoid spending the last slots on pages that already have support.
+        covered = {c[0].page for c in candidates if c[0].id in included_ids}
+        first, rest = [], []
+        for candidate in (*outside, *spread(missing)):
+            ref, kind, value = candidate
+            if len(first) < ANCHOR_LIMIT and ref.page is not None and ref.page not in covered:
+                span = excerpt(value, tail=ref.id not in openings and kind == 'text')
+                if span and (kind == 'text' or not span[3]):
+                    first.append(candidate)
+                    covered.add(ref.page)
+                    continue
+            rest.append(candidate)
         candidates = [
-            *(c for c in sample if c[0].id not in included_ids),
-            *spread(missing),
-            *(c for c in sample if c[0].id in included_ids),
+            *first, *rest,
+            *(c for c in sample if c[0].id in included_ids and c[0].id not in partial_ids),
         ]
     else:
         candidates = sample
@@ -298,6 +318,8 @@ def plan_evidence(
         for ref in addresses:
             if ref.id not in references:
                 status, reason = 'empty', 'no_text'
+            elif ref.id in partial_ids:
+                status, reason = 'partial', 'budget'
             elif included_ids is None or ref.id in included_ids:
                 status, reason = 'full', None
             else:
@@ -324,7 +346,8 @@ def plan_evidence(
                                       or (size >= 30 and STANDALONE_NUMBER.search(paragraph))):
                 verbatim[f'block-{index}'] = paragraph
     if included_ids is not None:
-        eligible = [(key, text) for key, text in verbatim.items() if key in included_ids]
+        eligible = [(key, text) for key, text in verbatim.items()
+                    if key in included_ids and key not in partial_ids]
         priority = [(key, text) for key, text in eligible if text in limitations]
         routine = [(key, text) for key, text in eligible if text not in limitations]
         slots = max(0, LARGE_SOURCE_VERBATIM_LIMIT - len(priority))

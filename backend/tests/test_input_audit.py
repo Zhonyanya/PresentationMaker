@@ -29,8 +29,9 @@ def test_one_transcript_per_attempt_for_simulated_success():
     assert result == {"regions": 2, "attempts": 2, "transcripts": 2, "pages_flagged": 0}
 
 
-def test_hidden_references_still_count_as_omissions():
+def test_long_pages_are_accounted_without_calling_excerpts_full_pages():
     result = boundary_case(200)
-    assert result["unseen_in_text_and_anchors"] > 0
-    assert (result["full_pages"] + result["anchors_only"]
+    assert result["unseen_in_text_and_anchors"] == 0
+    assert 0 < result["partial_pages"] < result["pages"]
+    assert (result["full_pages"] + result["partial_pages"] + result["anchors_only"]
             + result["unseen_in_text_and_anchors"]) == result["pages"]

@@ -1,0 +1,226 @@
+{
+  "scan": {
+    "tables": 1,
+    "flagged": 0,
+    "preserved": true,
+    "comparable": true,
+    "edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "checks": [
+      {
+        "row": 4,
+        "column": 2,
+        "imported": true,
+        "text": true,
+        "anchor": true,
+        "graph": false,
+        "selected": false,
+        "fact": false
+      },
+      {
+        "row": 5,
+        "column": 3,
+        "imported": true,
+        "text": true,
+        "anchor": true,
+        "graph": false,
+        "selected": false,
+        "fact": false
+      }
+    ]
+  },
+  "razv_bs_25_01.pdf": {
+    "input_blocks": 593,
+    "planned_blocks": 593,
+    "input_chars": 43644,
+    "plan_chars": 51481,
+    "plan_utf16": 51481,
+    "full_tables": 17,
+    "anchors": 32,
+    "anchors_cut_inside_word": 0,
+    "text_anchor_address_mismatches": 0,
+    "verbatim_options": 33,
+    "entities": 16,
+    "graph_edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "facts_with_known_block": 0,
+    "conflict_groups": 0,
+    "pages": 23,
+    "flagged": 0,
+    "tables": 17,
+    "coverage": {
+      "full": 593
+    },
+    "absent_pages": [],
+    "last": {
+      "full": 15
+    }
+  },
+  "stat_bulletin_lending_24-12_55.pdf": {
+    "input_blocks": 305,
+    "planned_blocks": 305,
+    "input_chars": 42664,
+    "plan_chars": 48896,
+    "plan_utf16": 48896,
+    "full_tables": 15,
+    "anchors": 32,
+    "anchors_cut_inside_word": 0,
+    "text_anchor_address_mismatches": 0,
+    "verbatim_options": 5,
+    "entities": 16,
+    "graph_edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "facts_with_known_block": 0,
+    "conflict_groups": 0,
+    "pages": 17,
+    "flagged": 0,
+    "tables": 15,
+    "coverage": {
+      "full": 307
+    },
+    "absent_pages": [],
+    "last": {
+      "full": 9
+    }
+  },
+  "collection": {
+    "input_blocks": 1946,
+    "planned_blocks": 1946,
+    "input_chars": 149379,
+    "plan_chars": 59993,
+    "plan_utf16": 59993,
+    "full_tables": 28,
+    "anchors": 32,
+    "anchors_cut_inside_word": 0,
+    "text_anchor_address_mismatches": 0,
+    "verbatim_options": 20,
+    "entities": 20,
+    "graph_edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "facts_with_known_block": 0,
+    "conflict_groups": 0,
+    "pages": 62,
+    "flagged": 0,
+    "tables": 39,
+    "coverage": {
+      "full": 158,
+      "anchor_only": 32,
+      "omitted": 1749,
+      "empty": 11
+    },
+    "absent_pages": [],
+    "last": {
+      "omitted": 5,
+      "full": 4,
+      "anchor_only": 1
+    }
+  },
+  "controls": {
+    "0": {
+      "preserved": true,
+      "comparable": true,
+      "edges": 4,
+      "selected": 4,
+      "facts": 4,
+      "checks": [
+        {
+          "row": 2,
+          "column": 3,
+          "imported": true,
+          "text": true,
+          "anchor": true,
+          "graph": true,
+          "selected": true,
+          "fact": true
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "imported": true,
+          "text": true,
+          "anchor": true,
+          "graph": true,
+          "selected": true,
+          "fact": true
+        }
+      ]
+    },
+    "200": {
+      "preserved": true,
+      "comparable": true,
+      "edges": 4,
+      "selected": 4,
+      "facts": 4,
+      "checks": [
+        {
+          "row": 2,
+          "column": 3,
+          "imported": true,
+          "text": true,
+          "anchor": false,
+          "graph": true,
+          "selected": true,
+          "fact": true
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "imported": true,
+          "text": true,
+          "anchor": false,
+          "graph": true,
+          "selected": true,
+          "fact": true
+        }
+      ]
+    }
+  },
+  "boundaries": [
+    {
+      "pages": 119,
+      "input_chars": 118046,
+      "plan_chars": 119366,
+      "full_pages": 119,
+      "partial_pages": 0,
+      "anchors_only": 0,
+      "unseen_in_text_and_anchors": 0,
+      "conclusions_in_text": 119,
+      "accounted": 119,
+      "reported_budget_exclusions": 0,
+      "starts_in_payload": 119,
+      "ends_in_payload": 119
+    },
+    {
+      "pages": 120,
+      "input_chars": 119038,
+      "plan_chars": 59925,
+      "full_pages": 52,
+      "partial_pages": 36,
+      "anchors_only": 32,
+      "unseen_in_text_and_anchors": 0,
+      "conclusions_in_text": 69,
+      "accounted": 120,
+      "reported_budget_exclusions": 68,
+      "starts_in_payload": 90,
+      "ends_in_payload": 82
+    },
+    {
+      "pages": 200,
+      "input_chars": 198398,
+      "plan_chars": 59312,
+      "full_pages": 46,
+      "partial_pages": 122,
+      "anchors_only": 32,
+      "unseen_in_text_and_anchors": 0,
+      "conclusions_in_text": 108,
+      "accounted": 200,
+      "reported_budget_exclusions": 154,
+      "starts_in_payload": 130,
+      "ends_in_payload": 116
+    }
+  ]
+}

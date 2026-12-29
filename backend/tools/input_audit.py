@@ -47,6 +47,7 @@ def boundary_case(count: int, *, full: bool = False) -> dict:
         "input_chars": len(source_text(source)),
         "plan_chars": len(text),
         "full_pages": sum(b.text in text for b in blocks),
+        "partial_pages": sum(item.status == "partial" for item in coverage),
         "anchors_only": len(sampled - visible),
         "unseen_in_text_and_anchors": len(expected - visible - sampled),
         "conclusions_in_text": sum(f"Вывод{i:03d}." in text for i in range(1, count + 1)),
@@ -112,10 +113,14 @@ def capture(source: SourceDocument, coverage=None):
 
 
 def audit_source(source: SourceDocument, coverage=None) -> dict:
+    if coverage is None:
+        coverage = []
     payload, (planned, graph, selected) = capture(source, coverage)
     facts = payload.get("source_facts", [])
     anchors = payload["source_anchors"]
     by_id = {b.id: b for b in planned.blocks}
+    tables = {f"block-{index}" for index, block in enumerate(planned.blocks, 1)
+              if block.kind == "table"}
     cut_words = 0
     address_mismatches = 0
     for anchor in anchors:
@@ -136,6 +141,9 @@ def audit_source(source: SourceDocument, coverage=None) -> dict:
         "planned_blocks": len(planned.blocks),
         "input_chars": len(source_text(source)),
         "plan_chars": len(payload["text"]),
+        "plan_utf16": len(payload["text"].encode("utf-16-le")) // 2,
+        "full_tables": sum(item.fragment in tables and item.status == "full"
+                           for item in coverage),
         "anchors": len(anchors),
         "anchors_cut_inside_word": cut_words,
         "text_anchor_address_mismatches": address_mismatches,

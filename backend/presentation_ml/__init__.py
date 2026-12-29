@@ -501,8 +501,9 @@ def _generate(
         counts = Counter(item.status for item in coverage)
         if counts['full'] < len(coverage):
             logging.getLogger(__name__).info(
-                "source_coverage full=%d anchor_only=%d omitted=%d empty=%d",
-                counts['full'], counts['anchor_only'], counts['omitted'], counts['empty'],
+                "source_coverage full=%d partial=%d anchor_only=%d omitted=%d empty=%d",
+                counts['full'], counts['partial'], counts['anchor_only'],
+                counts['omitted'], counts['empty'],
             )
         payload['text'] = annotated_text
         payload['source_anchors'] = anchors

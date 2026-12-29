@@ -1,6 +1,7 @@
 """Deterministic extractive selection for oversized v4 inputs. Never rewrite claims."""
 import re
 from collections import Counter, defaultdict, deque
+from dataclasses import dataclass
 
 WORD = re.compile(r"[^\W\d_]{3,}", re.UNICODE)
 TOKEN = re.compile(r"\S+")
@@ -53,9 +54,43 @@ def _fact_groups(candidates, facts):
     return groups.values()
 
 
-def select_fragments(candidates, sizes, budget, facts, limitations):
+@dataclass(frozen=True)
+class Preview:
+    cost: int
+    text: str
+    start: int
+    end: int
+
+
+def _preview(ref, value, share, prefer_tail):
+    # Label, newlines, separators, and an explicit omission marker.
+    overhead = len(ref.id) + 7
+    limit = min(280, share - overhead)
+    if limit < 48 or QUALIFIER.search(value) or re.search(r"\b(не|нет|not|never)\b", value, re.I):
+        return None
+    fallback = None
+    for tail in (prefer_tail, not prefer_tail):
+        span = excerpt(value, tail=tail, limit=limit)
+        if not span or not span[3]:
+            continue
+        literal, start, end, _ = span
+        cost = overhead + len(literal.encode("utf-16-le")) // 2
+        text = "… " + literal if tail else literal + " …"
+        preview = Preview(cost, text, start, end)
+        if tail and BOUNDARY.search(value[:start].rstrip()):
+            return preview
+        if not tail and BOUNDARY.search(literal):
+            return preview
+        # A partial sentence must not imply a number without its scope or unit.
+        if not re.search(r"\b\d", value):
+            fallback = fallback or preview
+    return fallback
+
+
+def select_fragments(candidates, sizes, budget, facts, limitations, openings):
     """Reserve literal evidence, then balance tables, varied prose and its context."""
     selected = set()
+    previews = {}
     remaining = budget
     prose = [i for i, (_, kind, _) in enumerate(candidates) if kind == "text"]
     visual = [i for i, (_, kind, _) in enumerate(candidates) if kind != "text"]
@@ -63,8 +98,10 @@ def select_fragments(candidates, sizes, budget, facts, limitations):
     def take(indices, reserve=0):
         nonlocal remaining
         extra = set(indices) - selected
-        cost = sum(sizes[i] for i in extra)
+        cost = sum(sizes[i] - (previews[i].cost if i in previews else 0) for i in extra)
         if cost <= remaining - reserve:
+            for i in extra:
+                previews.pop(i, None)
             selected.update(extra)
             remaining -= cost
             return True
@@ -80,10 +117,13 @@ def select_fragments(candidates, sizes, budget, facts, limitations):
                 if len(value) <= 280 or QUALIFIER.search(value):
                     yield j
 
+    protected = set()
     for group in _fact_groups(candidates, facts):
+        protected.update(group)
         take(group)
     for i in prose:
         if " ".join(candidates[i][2].split()) in limitations:
+            protected.add(i)
             take([i])
     for i in sorted(selected):
         take(context(i))
@@ -103,6 +143,36 @@ def select_fragments(candidates, sizes, budget, facts, limitations):
     if prose:
         for i in (prose[0], prose[-1]):
             take([i, *context(i)])
+    # Reserve at most one third of the remaining space for breadth. Keep the rest for
+    # complete high-value passages and their qualifiers, upgrading previews in place.
+    covered = {candidates[i][0].page for i in selected}
+    pages = defaultdict(list)
+    for i in priority:
+        page = candidates[i][0].page
+        if page is not None and page not in covered and i not in protected:
+            pages[page].append(i)
+    if sum(min(sizes[i] for i in ids) for ids in pages.values()) > remaining // 3:
+        # A sampled opening can carry a page without charging the main text twice.
+        for i in prose:
+            ref, _, value = candidates[i]
+            if ref.id in openings and excerpt(value):
+                pages.pop(ref.page, None)
+    share = remaining // (3 * max(1, len(pages)))
+    for position, page in enumerate(sorted(pages)):
+        ids = pages[page]
+        whole = next((i for i in ids if sizes[i] <= share and terms[i]), None)
+        if whole is not None:
+            take([whole])
+            continue
+        i = ids[0]
+        ref, _, value = candidates[i]
+        if sizes[i] <= share:
+            take([i])
+            continue
+        preview = _preview(ref, value, share, prefer_tail=bool(position % 2))
+        if preview:
+            previews[i] = preview
+            remaining -= preview.cost
     seen = set()
     for i in priority:
         value = " ".join(candidates[i][2].split())
@@ -113,7 +183,21 @@ def select_fragments(candidates, sizes, budget, facts, limitations):
     # Return unused reservations to the common budget.
     for i in (*spread(visual), *priority):
         take([i])
-    return selected
+    # If all other fragments fit in the anchor list, use free slots for
+    # excerpts instead of repeating full text, then buy back whole passages.
+    spare = len(openings) - (len(candidates) - len(selected) - len(previews))
+    if spare > 0 and previews:
+        for i in spread(list(previews)):
+            if not excerpt(candidates[i][2], tail=True):
+                continue
+            remaining += previews.pop(i).cost
+            spare -= 1
+            if spare == 0:
+                break
+        for i in priority:
+            if i in previews:
+                take([i])
+    return selected, previews
 
 
 def excerpt(value, *, tail=False, limit=280):
