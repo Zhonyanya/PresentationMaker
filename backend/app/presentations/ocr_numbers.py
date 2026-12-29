@@ -102,7 +102,10 @@ def _read_power(mask, base, suffix):
     return base + ("⁻" if negative else "") + digit
 
 
-def recognized_output(png: bytes, raw: str, *, tsv_only: bool, columns: bool = False) -> str:
+def recognized_output(
+    png: bytes, raw: str, *, tsv_only: bool, columns: bool = False,
+    page_words: list[Word] | None = None,
+) -> str:
     """Keep TXT whitespace and TSV coordinates. Only map exactly aligned words."""
     if not raw.startswith(_HEADER):
         if "level\tpage_num\t" in raw or re.match(r"[1-5]\t\d+\t\d+\t", raw):
@@ -132,6 +135,8 @@ def recognized_output(png: bytes, raw: str, *, tsv_only: bool, columns: bool = F
     if columns:
         try:
             boxes = [Word(f[-1], *map(int, f[6:10])) for _, f in words]
+            if page_words is not None and 8 <= len(boxes) <= 1000:
+                page_words.extend(boxes)
             ordered = column_text(boxes)
         except ValueError:
             ordered = None

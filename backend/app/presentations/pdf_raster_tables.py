@@ -1,14 +1,15 @@
-"""Detect closed raster table grids before assigning OCR words to cells."""
+"""Assign OCR words to ruled grids or isolated, consistently aligned tables."""
 
 import re
 from bisect import bisect_right
 from collections import defaultdict
 from csv import QUOTE_NONE, DictReader
 from itertools import groupby, pairwise
+from statistics import median
 
 from PIL import Image
 
-from .ocr_columns import Word, column_text
+from .ocr_columns import Word, column_text, visual_rows
 from .pdf_source import SourceParagraph
 
 Grid = tuple[tuple[int, ...], tuple[int, ...]]
@@ -160,26 +161,113 @@ def raster_cells(tsv: str, grid: Grid, image=None, merged=False):
     return tuple(tuple(" ".join(cell) or None for cell in row) for row in cells)
 
 
+_NUMBER = re.compile(r"[+−-]?\d+(?:[.,]\d+)?%?")
+
+
+def _word_box(fields, text, offset=0):
+    return Word(text, int(fields["left"])+offset, int(fields["top"]),
+                int(fields["width"]), int(fields["height"]))
+
+
 def borderless_table(tsv):
-    """Accept an isolated aligned label/value table with a textual header."""
-    words = sorted(_words(tsv), key=lambda item: item[3])
-    if len(words) < 8 or len(words) % 2:
+    return aligned_table([_word_box(f, text) for f, text, _, _ in _words(tsv)])
+
+
+def _row_cells(line, height):
+    """Keep normal spaces in labels. Reject gaps of ambiguous width."""
+    cells = []
+    for word in line:
+        if not cells or word.left - cells[-1].right >= 2*height:
+            cells.append(word)
+            continue
+        old = cells[-1]
+        if not 0 <= word.left - old.right <= height or old.text.count(" ") >= 3:
+            return []
+        cells[-1] = Word(f"{old.text} {word.text}", old.left, old.top,
+                         word.right-old.left, old.height)
+    return cells
+
+
+def _aligned(column, height):
+    left = [c.left for c in column]
+    right = [c.right for c in column]
+    return min(max(left)-min(left), max(right)-min(right)) <= height
+
+
+def _label(text, *, header=False):
+    if header:
+        text = text.removesuffix(".")
+    return (text[:1].isalpha() and all(c.isalnum() or c in " -‑–" for c in text)
+            and not any(part.isdecimal() for part in text.split()))
+
+
+def _missing_column(rows, height, read_strip):
+    """Probe only a single empty interior column in an otherwise complete table."""
+    head, *body = rows
+    if not all(len(row) == len(head)-1 for row in body):
+        return None
+    for j in range(1, len(head)-1):
+        remaining = head[:j] + head[j+1:]
+        if not all(_aligned(col, height) for col in zip(remaining, *body, strict=True)):
+            continue
+        if not all(_NUMBER.fullmatch(row[j].text) for row in body):
+            return None
+        anchor = head[j]
+        left = max(head[j-1].right, *(r[j-1].right for r in body))
+        right = min(head[j+1].left, *(r[j].left for r in body))
+        if min(anchor.left-left, right-anchor.right) < 2*height:
+            return None
+        start, end = (left+anchor.left)//2, (right+anchor.right)//2
+        found = []
+        for f, text, _, _ in _words(read_strip(start, end)):
+            if not 80 <= float(f.get("conf", -1)) <= 100:
+                return None
+            box = _word_box(f, text, start)
+            if not start < box.left < box.right < end or box.height <= 0:
+                return None
+            found.append(box)
+        found.sort(key=lambda w: w.center)
+        if (len(found) != len(rows) or found[0].text != anchor.text
+                or abs(found[0].left-anchor.left) > height/2):
+            return None
+        if any(abs(w.center-row[0].center) > height/2
+               for w, row in zip(found, rows, strict=True)):
+            return None
+        if not all(_NUMBER.fullmatch(w.text) for w in found[1:]):
+            return None
+        return [head, *(row[:j] + [w] + row[j:] for row, w in zip(body, found[1:], strict=True))]
+    return None
+
+
+def aligned_table(words: list[Word], read_strip=None):
+    """Consume the entire page or abstain. Never pad, truncate or infer a value."""
+    if not 8 <= len(words) <= 1000 or any(
+        min(w.left, w.top) < 0 or min(w.width, w.height) <= 0 for w in words
+    ):
         return ()
-    rows = []
-    for left, right in zip(words[::2], words[1::2], strict=True):
-        a, b = sorted((left, right), key=lambda item: item[2])
-        h = max(int(w[0]["height"]) for w in (a, b))
-        x, y = int(a[0]["left"]), int(b[0]["left"])
-        if abs(a[3]-b[3]) > h/2 or y-x-int(a[0]["width"]) < 2*h:
+    height = median(w.height for w in words)
+    rows = [_row_cells(line, height) for line in visual_rows(words, height)]
+    if len(rows) < 4 or not all(rows) or not 2 <= len(rows[0]) <= 5:
+        return ()
+    if any(b[0].center-a[0].center < height for a, b in pairwise(rows)):
+        return ()
+    if not all(_label(c.text, header=True) for c in rows[0]):
+        return ()
+    if not all(_label(row[0].text) for row in rows[1:]):
+        return ()
+    if any(len(row) != len(rows[0]) for row in rows):
+        if not read_strip or not (rows := _missing_column(rows, height, read_strip)):
             return ()
-        if not rows:
-            anchors = x, y
-            if not b[1].isalpha():
-                return ()
-        elif (abs(x-anchors[0]) > h or abs(y-anchors[1]) > h
-              or not re.fullmatch(r"[+−-]?\d+(?:[.,]\d+)?%?", b[1])):
+    numeric = False
+    previous = None
+    for column in zip(*rows, strict=True):
+        if not _aligned(column, height):
             return ()
-        if not a[1].isalpha():
+        if previous is not None and min(c.left for c in column)-previous < height:
             return ()
-        rows.append((a[1], b[1]))
-    return tuple(rows)
+        previous = max(c.right for c in column)
+        if all(_NUMBER.fullmatch(c.text) for c in column[1:]):
+            numeric = True
+        elif not all(_label(c.text) for c in column[1:]):
+            return ()
+    return tuple(tuple(c.text for c in row) for row in rows) if numeric else ()

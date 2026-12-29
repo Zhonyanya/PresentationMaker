@@ -24,7 +24,7 @@ def test_full_page_limit_preserves_page_identity(monkeypatch):
     monkeypatch.setattr(pdf_blocks, "read_pdf", lambda _: pages)
     monkeypatch.setattr(pdf_blocks, "recognize_pdf_tables", lambda *_: ({}, {}))
     monkeypatch.setattr(pdf_ocr, "_render_page", lambda *_: (b"png", 1))
-    monkeypatch.setattr(pdf_ocr, "_run_tesseract", lambda *_: "private text")
+    monkeypatch.setattr(pdf_ocr, "_run_tesseract", lambda *_, **kw: "private text")
     doc, missing, report = pdf_blocks.read_pdf_report(BytesIO())
     assert len(doc.blocks) == 12
     assert missing == (13,)
@@ -48,7 +48,7 @@ def test_mixed_page_outcomes(monkeypatch, response, code, missing):
     )
     monkeypatch.setattr(pdf_blocks, "render_pdf_region", lambda *_: png)
 
-    def read(*_):
+    def read(*_, **kwargs):
         if isinstance(response, Exception):
             raise response
         return response

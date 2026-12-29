@@ -12,8 +12,10 @@ from typing import BinaryIO
 from PIL import Image, ImageOps
 from pypdfium2 import PdfDocument, PdfiumError
 
+from .ocr_columns import Word
 from .ocr_numbers import recognized_output
 from .pdf_raster_tables import (
+    aligned_table,
     borderless_table,
     paragraphs_outside_tables,
     raster_cells,
@@ -37,6 +39,7 @@ class Recognition[K](dict[K, str]):
     def __init__(self):
         super().__init__()
         self.failures: dict[K, str] = {}
+        self.page_words: dict[K, list[Word]] = {}
 
 
 def _render_page(source: BinaryIO, number: int) -> tuple[bytes, float]:
@@ -66,17 +69,27 @@ def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dic
 def recognize_pdf_tables(
     source: BinaryIO, numbers: Iterable[int], page_text: dict[int, str] | None = None,
 ) -> tuple[dict[int, tuple[SourceTable, ...]], dict[int, tuple[SourceParagraph, ...]]]:
-    """Recognize ruled grids and isolated two-column numeric tables."""
+    """Prefer ruled grids. Only an isolated table can consume the whole page."""
     deadline = monotonic() + 25
     recovered = {}
     cleaned = {}
+    coordinates = page_text.page_words if isinstance(page_text, Recognition) else {}
     for number in numbers:
         if monotonic() >= deadline:
             break
         try:
             png, scale = _render_page(source, number)
             with Image.open(BytesIO(png)) as image:
-                tables = _recognize_grids(image, deadline, scale, (page_text or {}).get(number, ""))
+                tables = _recognize_grids(image, deadline, scale)
+                if tables is None:
+                    text = (page_text or {}).get(number, "")
+                    words = coordinates.get(number) if text else None
+                    rows = _isolated_rows(image, deadline, words, text)
+                    if rows:
+                        bounds = (0, 0, image.width/scale, image.height/scale)
+                        recovered[number] = (SourceTable(bounds, rows),)
+                        cleaned[number] = ()
+                    continue
         except (FileNotFoundError, OCRUnavailable):
             break
         except (PdfiumError, OSError, subprocess.SubprocessError, ValueError):
@@ -97,10 +110,12 @@ def recognize_pdf_tables(
     return recovered, cleaned
 
 
-def _recognize_grids(image, deadline, scale, text=""):
+def _recognize_grids(image, deadline, scale):
     tables = []
     headers = {}
     grids = raster_grids(image, headers)
+    if not grids:
+        return None
     for xs, ys in grids:
         header = headers.get((xs, ys))
         if header is not None:
@@ -126,18 +141,30 @@ def _recognize_grids(image, deadline, scale, text=""):
         if rows := raster_cells(tsv, grid, padded, header is not None):
             bounds = (left / scale, top / scale, right / scale, bottom / scale)
             tables.append(SourceTable(bounds, rows))
-    # Only retry pages that look like an isolated list of label/value pairs.
-    words = text.split()
-    if (not grids and len(words) >= 8 and len(words) % 2 == 0
-            and all(any(c.isdigit() for c in value) for value in words[3::2])
-            and (remaining := deadline - monotonic()) > 0):
-        with BytesIO() as buffer:
-            image.save(buffer, format="PNG")
-            tsv = _run_tesseract(buffer.getvalue(), "6", min(remaining, 8), "tsv")
-        rows = borderless_table(tsv)
-        if rows and [cell for row in rows for cell in row] == words:
-            tables.append(SourceTable((0, 0, image.width/scale, image.height/scale), rows))
     return tuple(tables)
+
+
+def _isolated_rows(image, deadline, boxes, text):
+    def read_strip(left, right):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            return ""
+        with BytesIO() as buffer:
+            image.crop((left, 0, right, image.height)).save(buffer, format="PNG")
+            return _run_tesseract(buffer.getvalue(), "6", min(remaining, 8), "tsv")
+
+    if boxes:
+        if any(w.right > image.width or w.top+w.height > image.height for w in boxes):
+            return ()
+        return aligned_table(boxes, read_strip)
+    # Older text-only renderers can still supply an exact two-column match.
+    words = text.split()
+    if (8 <= len(words) <= 1000 and len(words) % 2 == 0
+            and all(any(c.isdigit() for c in value) for value in words[3::2])):
+        rows = borderless_table(read_strip(0, image.width))
+        if rows and len(rows[0]) == 2 and [cell for row in rows for cell in row] == words:
+            return rows
+    return ()
 
 
 def _page_reading_order(text: str) -> str:
@@ -170,7 +197,12 @@ def _recognize(targets, render, seconds, limit, segmentation):
                 recognized.failures[target] = stopped = "timeout"
                 continue
             options = ("-c", "preserve_interword_spaces=1") if segmentation == "1" else ()
-            text = _run_tesseract(png, segmentation, min(remaining, 12), *options).strip()
+            boxes = []
+            text = _run_tesseract(
+                png, segmentation, min(remaining, 12), *options, page_words=boxes,
+            ).strip()
+            if boxes:
+                recognized.page_words[target] = boxes
             if options:
                 # Do not retry rejected geometric splits based only on spaces.
                 text = re.sub(r" {2,}", " ", text)
@@ -204,7 +236,7 @@ def _check_languages(data_dir: str | None):
         raise OCRUnavailable()
 
 
-def _run_tesseract(png, segmentation, timeout, *options):
+def _run_tesseract(png, segmentation, timeout, *options, page_words=None):
     _check_languages(os.getenv("TESSDATA_PREFIX"))
     tsv_only = "tsv" in options
     if not tsv_only:
@@ -225,4 +257,6 @@ def _run_tesseract(png, segmentation, timeout, *options):
     if not tsv_only and segmentation == "1" and "level\tpage_num\t" not in raw:
         # Older renderers may supply only plain text without word coordinates.
         return _page_reading_order(recognized_output(png, raw, tsv_only=False))
-    return recognized_output(png, raw, tsv_only=tsv_only, columns=segmentation == "1")
+    return recognized_output(
+        png, raw, tsv_only=tsv_only, columns=segmentation == "1", page_words=page_words,
+    )

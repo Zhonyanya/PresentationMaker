@@ -26,7 +26,7 @@ class Word:
         return self.top + self.height / 2
 
 
-def _rows(words, height):
+def visual_rows(words, height):
     rows = []
     for word in sorted(words, key=lambda w: w.center):
         if not rows or word.center - rows[-1][0].center > height * 0.55:
@@ -92,7 +92,7 @@ def column_order(words: list[Word]) -> list[list[list[Word]]] | None:
     ):
         return None
     height = median(w.height for w in words)
-    rows = _rows(words, height)
+    rows = visual_rows(words, height)
     for first, last in ((0, 0), (1, 0), (0, 1), (1, 1)):
         body = rows[first:len(rows)-last]
         if len(body) < 2:
@@ -108,7 +108,7 @@ def column_order(words: list[Word]) -> list[list[list[Word]]] | None:
         for row in body:
             for word in row:
                 buckets[bisect_right(cuts, word.left)].append(word)
-        columns = [_rows(bucket, height) for bucket in buckets]
+        columns = [visual_rows(bucket, height) for bucket in buckets]
         if not all(_prose(column, height) for column in columns):
             continue
         if max(c[0][0].center for c in columns) >= min(c[-1][0].center for c in columns):

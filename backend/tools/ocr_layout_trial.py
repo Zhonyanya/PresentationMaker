@@ -127,7 +127,7 @@ def control_pages(font):
         for i, row in enumerate(rows):
             for j, phrase in enumerate(row):
                 draw.text((50+j*(1900//n), 90+i*145), phrase, font=font, fill="black")
-        yield name, image, None, expected
+        yield name, image, rows if name == "table" else None, expected
 
 
 def trial(font, control=False):
@@ -152,6 +152,10 @@ def trial(font, control=False):
                 raise
             text, tables, missing = "", [], (1,)
         score = cells(rows, tables, text) if rows else order(expected, text)
+        if control and rows:
+            score.update(order(expected, text))
+        if not rows:
+            score["tables"] = len(tables)
         tokens = json.dumps(sorted(text.split())).encode()
         result[name] = dict(score, grids=grids, unreadable=bool(missing),
                             tokens_sha256=hashlib.sha256(tokens).hexdigest())
@@ -164,7 +168,7 @@ def paired_trial(font, control, folder, capture):
     if capture:
         folder.mkdir(parents=True, exist_ok=True)
 
-    def cached(png, segmentation, timeout, *options):
+    def cached(png, segmentation, timeout, *options, **kwargs):
         key = hashlib.sha256(png + str((segmentation, options)).encode()).hexdigest()
         path = folder / (key + ".txt")
         if capture:
@@ -175,13 +179,13 @@ def paired_trial(font, control, folder, capture):
                 return original(image, raw, **kwargs)
 
             with patch.object(pdf_ocr, "recognized_output", save):
-                return run(png, segmentation, timeout, *options)
+                return run(png, segmentation, timeout, *options, **kwargs)
         if not path.is_file():
             raise RuntimeError(f"No matching OCR capture for {key}")
         output = subprocess.CompletedProcess([], 0, stdout=path.read_bytes(), stderr=b"")
         with (patch.object(pdf_ocr, "_check_languages"),
               patch.object(subprocess, "run", return_value=output)):
-            return run(png, segmentation, timeout, *options)
+            return run(png, segmentation, timeout, *options, **kwargs)
 
     with patch.object(pdf_ocr, "_run_tesseract", cached):
         return trial(font, control)
