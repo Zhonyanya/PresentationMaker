@@ -1,0 +1,696 @@
+{
+  "3ad40b1": {
+    "control": {
+      "two": {
+        "words": {
+          "found": 59,
+          "expected": 59,
+          "extra": 0
+        },
+        "intact": 12,
+        "neighbors": 11,
+        "pairs": 11,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "490e84803c48ef2fdea1673155f89b0946503fb742bd9501f88058764495ece7"
+      },
+      "three": {
+        "words": {
+          "found": 59,
+          "expected": 59,
+          "extra": 0
+        },
+        "intact": 12,
+        "neighbors": 0,
+        "pairs": 11,
+        "order": [
+          1,
+          5,
+          9,
+          2,
+          6,
+          10,
+          3,
+          7,
+          11,
+          4,
+          8,
+          12
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "490e84803c48ef2fdea1673155f89b0946503fb742bd9501f88058764495ece7"
+      },
+      "table": {
+        "words": {
+          "found": 11,
+          "expected": 15,
+          "extra": 0
+        },
+        "intact": 0,
+        "neighbors": 0,
+        "pairs": 4,
+        "order": [],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "a8402b5a1a7f26c66f91aa9f83cef3352908867701bbf1bbf4da42c720130bca"
+      },
+      "lists": {
+        "words": {
+          "found": 30,
+          "expected": 30,
+          "extra": 0
+        },
+        "intact": 0,
+        "neighbors": 0,
+        "pairs": 2,
+        "order": [],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "0da01fd23ac2484d29a7dcc99451dc5b30efa33e77be26a16b4f42955efed46a"
+      },
+      "single": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 3,
+        "neighbors": 2,
+        "pairs": 2,
+        "order": [
+          1,
+          2,
+          3
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "e69f377b22b5656b4a323bd126654ba5cabda967bbc8b16827b0a26a2a7d7a32"
+      }
+    },
+    "development": {
+      "closed": {
+        "words": {
+          "found": 12,
+          "expected": 12,
+          "extra": 0
+        },
+        "tables": 1,
+        "shape": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 12,
+        "total": 12,
+        "complete": true,
+        "grids": 1,
+        "unreadable": false,
+        "tokens_sha256": "11793d95b96f682e97eaceb17eb182db8183a828f4925c73ea3976d0b92ccf8b"
+      },
+      "merged_blank": {
+        "words": {
+          "found": 11,
+          "expected": 12,
+          "extra": 1
+        },
+        "tables": 1,
+        "shape": [
+          1,
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 11,
+        "total": 12,
+        "complete": false,
+        "grids": 1,
+        "unreadable": false,
+        "tokens_sha256": "16fb752f3283cdf476a33ce112a89de32b2831824d4e52abbddfc2fbb2ac0b7d"
+      },
+      "wrapped": {
+        "words": {
+          "found": 13,
+          "expected": 13,
+          "extra": 0
+        },
+        "tables": 1,
+        "shape": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 12,
+        "total": 12,
+        "complete": true,
+        "grids": 1,
+        "unreadable": false,
+        "tokens_sha256": "847808bdf947e0c0fb531a2a19a7f0bc14d46750c81f84c3c9a8917473260b9b"
+      },
+      "horizontal": {
+        "words": {
+          "found": 12,
+          "expected": 12,
+          "extra": 0
+        },
+        "tables": 0,
+        "shape": [],
+        "cells": 0,
+        "total": 12,
+        "complete": false,
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "11793d95b96f682e97eaceb17eb182db8183a828f4925c73ea3976d0b92ccf8b"
+      },
+      "borderless": {
+        "words": {
+          "found": 12,
+          "expected": 12,
+          "extra": 0
+        },
+        "tables": 0,
+        "shape": [],
+        "cells": 0,
+        "total": 12,
+        "complete": false,
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "11793d95b96f682e97eaceb17eb182db8183a828f4925c73ea3976d0b92ccf8b"
+      },
+      "single": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 5,
+        "pairs": 5,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "two": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 5,
+        "pairs": 5,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "narrow": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 0,
+        "pairs": 5,
+        "order": [
+          1,
+          4,
+          2,
+          5,
+          3,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "three": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 0,
+        "pairs": 5,
+        "order": [
+          1,
+          3,
+          5,
+          2,
+          4,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "fixed_narrow": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 0,
+        "pairs": 5,
+        "order": [
+          1,
+          4,
+          2,
+          5,
+          3,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "staggered": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 0,
+        "pairs": 5,
+        "order": [
+          1,
+          3,
+          5,
+          2,
+          4,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "heading": {
+        "words": {
+          "found": 23,
+          "expected": 23,
+          "extra": 0
+        },
+        "intact": 7,
+        "neighbors": 1,
+        "pairs": 6,
+        "order": [
+          1,
+          2,
+          4,
+          6,
+          3,
+          5,
+          7
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "e205e0200a5481b7487405e8eed420d4f369ca27c8c164e0991309e52750f6f9"
+      }
+    }
+  },
+  "48c4dc7": {
+    "control": {
+      "two": {
+        "words": {
+          "found": 59,
+          "expected": 59,
+          "extra": 0
+        },
+        "intact": 12,
+        "neighbors": 11,
+        "pairs": 11,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "490e84803c48ef2fdea1673155f89b0946503fb742bd9501f88058764495ece7"
+      },
+      "three": {
+        "words": {
+          "found": 59,
+          "expected": 59,
+          "extra": 0
+        },
+        "intact": 12,
+        "neighbors": 11,
+        "pairs": 11,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "490e84803c48ef2fdea1673155f89b0946503fb742bd9501f88058764495ece7"
+      },
+      "table": {
+        "words": {
+          "found": 11,
+          "expected": 15,
+          "extra": 0
+        },
+        "intact": 0,
+        "neighbors": 0,
+        "pairs": 4,
+        "order": [],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "a8402b5a1a7f26c66f91aa9f83cef3352908867701bbf1bbf4da42c720130bca"
+      },
+      "lists": {
+        "words": {
+          "found": 30,
+          "expected": 30,
+          "extra": 0
+        },
+        "intact": 3,
+        "neighbors": 2,
+        "pairs": 2,
+        "order": [
+          1,
+          2,
+          3
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "0da01fd23ac2484d29a7dcc99451dc5b30efa33e77be26a16b4f42955efed46a"
+      },
+      "single": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 3,
+        "neighbors": 2,
+        "pairs": 2,
+        "order": [
+          1,
+          2,
+          3
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "e69f377b22b5656b4a323bd126654ba5cabda967bbc8b16827b0a26a2a7d7a32"
+      }
+    },
+    "development": {
+      "closed": {
+        "words": {
+          "found": 12,
+          "expected": 12,
+          "extra": 0
+        },
+        "tables": 1,
+        "shape": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 12,
+        "total": 12,
+        "complete": true,
+        "grids": 1,
+        "unreadable": false,
+        "tokens_sha256": "11793d95b96f682e97eaceb17eb182db8183a828f4925c73ea3976d0b92ccf8b"
+      },
+      "merged_blank": {
+        "words": {
+          "found": 11,
+          "expected": 12,
+          "extra": 1
+        },
+        "tables": 1,
+        "shape": [
+          1,
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 11,
+        "total": 12,
+        "complete": false,
+        "grids": 1,
+        "unreadable": false,
+        "tokens_sha256": "16fb752f3283cdf476a33ce112a89de32b2831824d4e52abbddfc2fbb2ac0b7d"
+      },
+      "wrapped": {
+        "words": {
+          "found": 13,
+          "expected": 13,
+          "extra": 0
+        },
+        "tables": 1,
+        "shape": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 12,
+        "total": 12,
+        "complete": true,
+        "grids": 1,
+        "unreadable": false,
+        "tokens_sha256": "847808bdf947e0c0fb531a2a19a7f0bc14d46750c81f84c3c9a8917473260b9b"
+      },
+      "horizontal": {
+        "words": {
+          "found": 12,
+          "expected": 12,
+          "extra": 0
+        },
+        "tables": 0,
+        "shape": [],
+        "cells": 0,
+        "total": 12,
+        "complete": false,
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "11793d95b96f682e97eaceb17eb182db8183a828f4925c73ea3976d0b92ccf8b"
+      },
+      "borderless": {
+        "words": {
+          "found": 12,
+          "expected": 12,
+          "extra": 0
+        },
+        "tables": 0,
+        "shape": [],
+        "cells": 0,
+        "total": 12,
+        "complete": false,
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "11793d95b96f682e97eaceb17eb182db8183a828f4925c73ea3976d0b92ccf8b"
+      },
+      "single": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 5,
+        "pairs": 5,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "two": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 5,
+        "pairs": 5,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "narrow": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 0,
+        "pairs": 5,
+        "order": [
+          1,
+          4,
+          2,
+          5,
+          3,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "three": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 5,
+        "pairs": 5,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "fixed_narrow": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 5,
+        "pairs": 5,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "staggered": {
+        "words": {
+          "found": 18,
+          "expected": 18,
+          "extra": 0
+        },
+        "intact": 6,
+        "neighbors": 5,
+        "pairs": 5,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "3be4583743637afabc96fbea2882e45821912c586544a99f08adee697402858e"
+      },
+      "heading": {
+        "words": {
+          "found": 23,
+          "expected": 23,
+          "extra": 0
+        },
+        "intact": 7,
+        "neighbors": 6,
+        "pairs": 6,
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "grids": 0,
+        "unreadable": false,
+        "tokens_sha256": "e205e0200a5481b7487405e8eed420d4f369ca27c8c164e0991309e52750f6f9"
+      }
+    }
+  }
+}

@@ -1,14 +1,19 @@
 """Synthetic raster layout diagnostics. No user documents or model calls."""
 
 import argparse
+import hashlib
 import json
+import subprocess
 from collections import Counter
 from io import BytesIO
 from itertools import pairwise
+from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont
 from pydantic import ValidationError
 
+from app.presentations import pdf_ocr
 from app.presentations.pdf_blocks import read_pdf_import
 from app.presentations.pdf_ocr import _render_page
 from app.presentations.pdf_raster_tables import raster_grids
@@ -85,22 +90,53 @@ def layouts(font):
                 if value:
                     draw.multiline_text((180+j*440, 138+i*170), value, font=font, fill="black")
         yield name, image, rows
-    for name, count in (("single", 1), ("two", 2), ("narrow", 2), ("three", 3)):
+    for name, count in (("single", 1), ("two", 2), ("narrow", 2), ("three", 3),
+                        ("fixed_narrow", 2), ("staggered", 3), ("heading", 3)):
         image = Image.new("RGB", (1600, 1100), "white")
         draw = ImageDraw.Draw(image)
         per = len(LINES)//count
+        if name == "heading":
+            draw.text((385, 25), "Обзор природы и окружающего мира", font=font, fill="black")
         for i, line in enumerate(LINES):
             col, row = divmod(i, per)
             x = 70 + col * (1460//count)
             if name == "narrow" and col:
                 x = 76 + round(draw.textlength(LINES[row], font))
-            draw.text((x, 110+row*140), line, font=font, fill="black")
+            if name == "fixed_narrow" and col:
+                x = 76 + round(max(draw.textlength(s, font) for s in LINES[:per]))
+            offset = 12 * col if name == "staggered" else 0
+            draw.text((x, 110+row*140+offset), line, font=font, fill="black")
         yield name, image, None
 
 
-def trial(font):
+def control_pages(font):
+    data = json.loads(Path(__file__).with_name("ocr_column_control.json").read_bytes())
+    for name in ("two", "three", "table", "lists", "single"):
+        image = Image.new("RGB", (2000, 1150), "white")
+        draw = ImageDraw.Draw(image)
+        if name in ("two", "three"):
+            expected = data["text"]
+            n = 2 if name == "two" else 3
+            length = len(expected)//n
+            columns = [expected[i:i+length] for i in range(0, len(expected), length)]
+            rows = zip(*columns, strict=True)
+        else:
+            rows = [s.split("|") for s in data[name]]
+            n = len(rows[0])
+            expected = [" ".join(row) for row in rows]
+        for i, row in enumerate(rows):
+            for j, phrase in enumerate(row):
+                draw.text((50+j*(1900//n), 90+i*145), phrase, font=font, fill="black")
+        yield name, image, None, expected
+
+
+def trial(font, control=False):
     result = {}
-    for name, image, rows in layouts(font):
+    pages = control_pages(font) if control else (
+        (name, image, rows, ("Обзор природы и окружающего мира", *LINES)
+         if name == "heading" else LINES) for name, image, rows in layouts(font)
+    )
+    for name, image, rows, expected in pages:
         pdf = BytesIO()
         image.save(pdf, "PDF", resolution=216, quality=94)
         png, _ = _render_page(pdf, 1)
@@ -115,12 +151,52 @@ def trial(font):
             if error.errors()[0]["type"] != "too_short":
                 raise
             text, tables, missing = "", [], (1,)
-        score = cells(rows, tables, text) if rows else order(LINES, text)
-        result[name] = dict(score, grids=grids, unreadable=bool(missing))
+        score = cells(rows, tables, text) if rows else order(expected, text)
+        tokens = json.dumps(sorted(text.split())).encode()
+        result[name] = dict(score, grids=grids, unreadable=bool(missing),
+                            tokens_sha256=hashlib.sha256(tokens).hexdigest())
     return result
+
+
+def paired_trial(font, control, folder, capture):
+    """Only substitute the OCR engine, leaving both versions' import paths intact."""
+    run = pdf_ocr._run_tesseract
+    if capture:
+        folder.mkdir(parents=True, exist_ok=True)
+
+    def cached(png, segmentation, timeout, *options):
+        key = hashlib.sha256(png + str((segmentation, options)).encode()).hexdigest()
+        path = folder / (key + ".txt")
+        if capture:
+            original = pdf_ocr.recognized_output
+
+            def save(image, raw, **kwargs):
+                path.write_bytes(raw.encode())
+                return original(image, raw, **kwargs)
+
+            with patch.object(pdf_ocr, "recognized_output", save):
+                return run(png, segmentation, timeout, *options)
+        if not path.is_file():
+            raise RuntimeError(f"No matching OCR capture for {key}")
+        output = subprocess.CompletedProcess([], 0, stdout=path.read_bytes(), stderr=b"")
+        with (patch.object(pdf_ocr, "_check_languages"),
+              patch.object(subprocess, "run", return_value=output)):
+            return run(png, segmentation, timeout, *options)
+
+    with patch.object(pdf_ocr, "_run_tesseract", cached):
+        return trial(font, control)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font", required=True)
-    print(json.dumps(trial(ImageFont.truetype(parser.parse_args().font, 38)), indent=2))
+    parser.add_argument("--control", action="store_true")
+    cache = parser.add_mutually_exclusive_group()
+    cache.add_argument("--capture", type=Path)
+    cache.add_argument("--replay", type=Path)
+    args = parser.parse_args()
+    font = ImageFont.truetype(args.font, 32 if args.control else 38)
+    folder = args.capture or args.replay
+    report = (paired_trial(font, args.control, folder, bool(args.capture)) if folder
+              else trial(font, args.control))
+    print(json.dumps(report, indent=2))
