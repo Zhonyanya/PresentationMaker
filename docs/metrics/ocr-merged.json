@@ -1,0 +1,154 @@
+{
+  "baseline": "c072189",
+  "scope": "4 previously studied raster pages; grid is [columns, rows]",
+  "cases": {
+    "stat_bulletin_lending_24-12_55.pdf#3": {
+      "before": {
+        "tables": 0,
+        "words_sha256": "98e95da1af7e19a5320aef7319b1e88cfc8b1dbed24342cd222b04caad824041",
+        "rows": 0,
+        "widths": [],
+        "width_ok": false,
+        "hits": 0,
+        "pairs": 2,
+        "before": false,
+        "after": false,
+        "flagged": false,
+        "grid": []
+      },
+      "after": {
+        "tables": 1,
+        "words_sha256": "b4fdf51a10972d17fce6d70faeb8916364e3f4d707e8fd783c08cd7343808119",
+        "rows": 5,
+        "widths": [
+          5
+        ],
+        "width_ok": true,
+        "hits": 2,
+        "pairs": 2,
+        "before": false,
+        "after": true,
+        "grid": [
+          [
+            5,
+            5
+          ]
+        ],
+        "flagged": false
+      }
+    },
+    "stat_bulletin_lending_24-12_55.pdf#8": {
+      "before": {
+        "tables": 0,
+        "words_sha256": "379b75167c024d6687e31568270ca21f32ff5839f682ac44eac84deee7f78702",
+        "rows": 0,
+        "widths": [],
+        "width_ok": false,
+        "hits": 0,
+        "pairs": 2,
+        "before": false,
+        "flagged": false,
+        "grid": []
+      },
+      "after": {
+        "tables": 1,
+        "words_sha256": "f6115b050365f87667ce6e5d86355cb88b0ad6682325d2fd5c3a1d3a53454a43",
+        "rows": 38,
+        "widths": [
+          7
+        ],
+        "width_ok": true,
+        "hits": 2,
+        "pairs": 2,
+        "before": true,
+        "grid": [
+          [
+            7,
+            38
+          ]
+        ],
+        "flagged": false
+      }
+    },
+    "column_span_1.pdf#1": {
+      "before": {
+        "tables": 1,
+        "words_sha256": "5b9792315c66e51fadc49deb3cfb3017e44b847ecb694ab3359a713527f421c7",
+        "rows": 47,
+        "widths": [
+          8
+        ],
+        "width_ok": true,
+        "hits": 2,
+        "pairs": 2,
+        "flagged": false,
+        "grid": [
+          [
+            8,
+            47
+          ]
+        ]
+      },
+      "after": {
+        "tables": 1,
+        "words_sha256": "da61570e78294f18a00dba01bddf9e099261d8440d799d7d9b6c3db26ce263d7",
+        "rows": 50,
+        "widths": [
+          8
+        ],
+        "width_ok": true,
+        "hits": 2,
+        "pairs": 2,
+        "grid": [
+          [
+            8,
+            50
+          ]
+        ],
+        "flagged": false
+      }
+    },
+    "column_span_2.pdf#1": {
+      "before": {
+        "tables": 1,
+        "words_sha256": "4da1449d9244546be5dcf09920e4be5ae1ef9dcebd7b2527d4db50fe67124bcc",
+        "rows": 2,
+        "widths": [
+          3
+        ],
+        "width_ok": false,
+        "hits": 0,
+        "pairs": 2,
+        "before": false,
+        "after": true,
+        "flagged": false,
+        "grid": [
+          [
+            3,
+            2
+          ]
+        ]
+      },
+      "after": {
+        "tables": 1,
+        "words_sha256": "69f83b497113552eeb7e76fedaeb01d55fdb2d4a0f16a1c27b64b58c551fca74",
+        "rows": 11,
+        "widths": [
+          7
+        ],
+        "width_ok": true,
+        "hits": 2,
+        "pairs": 2,
+        "before": false,
+        "after": true,
+        "grid": [
+          [
+            7,
+            11
+          ]
+        ],
+        "flagged": false
+      }
+    }
+  }
+}

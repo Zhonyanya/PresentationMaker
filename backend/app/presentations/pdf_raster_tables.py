@@ -8,6 +8,7 @@ from statistics import median
 
 from PIL import Image
 
+from .merged_grids import merged_frames
 from .ocr_columns import Word, column_text, visual_rows
 from .pdf_source import SourceParagraph, SourceTable
 from .table_layout import NUMBER, aligned_edges, aligned_table, table_bands
@@ -66,7 +67,25 @@ def _runs(values):
         offset += size
 
 
-def raster_grids(image: Image.Image, headers: dict[Grid, int] | None = None) -> list[Grid]:
+def raster_grids(image: Image.Image, headers: dict[Grid, int] | None = None,
+                 spans=None) -> list[Grid]:
+    grids = _simple_grids(image, headers)
+    for grid, owners in merged_frames(image):
+        xs, ys = grid
+        grids = [(x, y) for x, y in grids if not (
+            xs[0]-6 <= x[0] and x[-1] <= xs[-1]+6 and
+            ys[0]-6 <= y[0] and y[-1] <= ys[-1]+6
+        )]
+        if owners:
+            grids.append(grid)
+            if headers is not None:
+                headers.pop(grid, None)
+            if spans is not None:
+                spans[grid] = owners
+    return sorted(grids, key=lambda g: (g[1][0], g[0][0]))
+
+
+def _simple_grids(image, headers):
     """Return column and row boundaries for rectangular grids with continuous rules."""
     binary = image.convert("L")
     binary.thumbnail((1200, 1200))
@@ -133,8 +152,8 @@ def raster_grids(image: Image.Image, headers: dict[Grid, int] | None = None) -> 
     return result
 
 
-def raster_cells(tsv: str, grid: Grid, image=None, merged=False):
-    """Use None only for visibly blank cells. Reject missed ink and empty rows."""
+def raster_cells(tsv: str, grid: Grid, image=None, merged=False, owners=None):
+    """Use None for a covered slot or visible blank. Reject missed ink and empty rows."""
     xs, ys = grid
     cells = [[[] for _ in xs[1:]] for _ in ys[1:]]
     if merged:
@@ -144,6 +163,8 @@ def raster_cells(tsv: str, grid: Grid, image=None, merged=False):
         if merged and row == 0 and xs[0] <= x < xs[-1]:
             column = 0
         if 0 <= row < len(cells) and 0 <= column < len(cells[row]):
+            if owners:
+                row, column = owners[row, column]
             cells[row][column].append(text)
     if any(not any(row) for row in cells):
         return ()
@@ -153,6 +174,10 @@ def raster_cells(tsv: str, grid: Grid, image=None, merged=False):
         for j, cell in enumerate(row):
             if cell:
                 continue
+            if owners:
+                r, c = owners[i, j]
+                if cells[r][c]:
+                    continue
             if image is None:
                 return ()
             box = (xs[j]+5, ys[i]+5, xs[j+1]-5, ys[i+1]-5)

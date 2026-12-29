@@ -116,11 +116,13 @@ def recognize_pdf_tables(
 def _recognize_grids(image, deadline, scale):
     tables = []
     headers = {}
-    grids = raster_grids(image, headers)
+    spans = {}
+    grids = raster_grids(image, headers, spans)
     if not grids:
         return None
     for xs, ys in grids:
         header = headers.get((xs, ys))
+        owners = spans.get((xs, ys))
         if header is not None:
             ys = (header, *ys)
         remaining = deadline - monotonic()
@@ -128,23 +130,38 @@ def _recognize_grids(image, deadline, scale):
             break
         left, top, right, bottom = xs[0], ys[0], xs[-1], ys[-1]
         crop = image.crop((left, top, right + 1, bottom + 1)).convert("L")
-        # Erase only the detected ruling lines before word recognition.
-        for x in xs:
-            column = x - left
-            start = ys[1] - top if header is not None and x not in (left, right) else 0
-            crop.paste(255, (max(0, column - 4), start, min(crop.width, column + 5), crop.height))
-        for y in ys:
-            row = y - top
-            crop.paste(255, (0, max(0, row - 4), crop.width, min(crop.height, row + 5)))
+        if owners:
+            _erase_segments(crop, xs, ys, owners)
+        else:
+            for x in xs:
+                column = x - left
+                start = ys[1] - top if header is not None and x not in (left, right) else 0
+                crop.paste(255, (max(0, column-4), start, min(crop.width, column+5), crop.height))
+            for y in ys:
+                row = y - top
+                crop.paste(255, (0, max(0, row-4), crop.width, min(crop.height, row+5)))
         with BytesIO() as buffer:
             padded = ImageOps.expand(crop, border=10, fill=255)
             padded.save(buffer, format="PNG")
             tsv = _run_tesseract(buffer.getvalue(), "6", min(remaining, 8), "tsv")
         grid = (tuple(x - left + 10 for x in xs), tuple(y - top + 10 for y in ys))
-        if rows := raster_cells(tsv, grid, padded, header is not None):
+        if rows := raster_cells(tsv, grid, padded, header is not None, owners):
             bounds = (left / scale, top / scale, right / scale, bottom / scale)
             tables.append(SourceTable(bounds, rows))
     return tuple(tables)
+
+
+def _erase_segments(crop, xs, ys, owners):
+    """Do not erase text where an internal line stops at a merged cell."""
+    for i, j in owners:
+        x, y = xs[j]-xs[0], ys[i]-ys[0]
+        right, bottom = xs[j+1]-xs[0], ys[i+1]-ys[0]
+        if owners[i, j] != owners.get((i-1, j)):
+            crop.paste(255, (x, max(0, y-2), right+1, y+3))
+        if owners[i, j] != owners.get((i, j-1)):
+            crop.paste(255, (max(0, x-2), y, x+3, bottom+1))
+    crop.paste(255, (0, crop.height-3, crop.width, crop.height))
+    crop.paste(255, (crop.width-3, 0, crop.width, crop.height))
 
 
 def _isolated_rows(image, deadline, boxes, text):
