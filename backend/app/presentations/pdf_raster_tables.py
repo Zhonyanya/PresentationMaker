@@ -8,6 +8,7 @@ from itertools import groupby, pairwise
 
 from PIL import Image
 
+from .ocr_columns import Word, column_text
 from .pdf_source import SourceParagraph
 
 Grid = tuple[tuple[int, ...], tuple[int, ...]]
@@ -34,7 +35,7 @@ def paragraphs_outside_tables(tsv, bounds, scale):
         line = (word["block_num"], word["par_num"], word["line_num"])
         left = int(word["left"])
         bands[bisect_right(starts, y)].append(
-            (line, text, left, int(word["top"]), left + int(word["width"]))
+            (line, text, left, int(word["top"]), left + int(word["width"]), int(word["height"]))
         )
     if not seen:
         return None  # Missing coordinates must not erase the first OCR pass.
@@ -43,12 +44,13 @@ def paragraphs_outside_tables(tsv, bounds, scale):
         lines = defaultdict(list)
         for line, text, *_ in words:
             lines[line].append(text)
+        ordered = column_text([Word(s, x, y, right-x, h) for _, s, x, y, right, h in words])
         top = min(w[3] for w in words)
         if band:
             top = max(top, starts[band - 1])
         paragraphs.append(SourceParagraph(
             top / scale, min(w[2] for w in words) / scale,
-            "\n".join(" ".join(parts) for parts in lines.values()),
+            ordered or "\n".join(" ".join(parts) for parts in lines.values()),
             max(w[4] for w in words) / scale,
         ))
     return tuple(paragraphs)

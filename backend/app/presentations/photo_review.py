@@ -7,6 +7,7 @@ from io import BytesIO
 
 from PIL import Image
 
+from .ocr_columns import Word, column_order
 from .pdf_ocr import _render_page, _run_tesseract
 from .pdf_raster_tables import _words
 
@@ -25,10 +26,20 @@ def tokens(source):
 def review_items(source, image, tsv):
     fields = list(tokens(source))
     words = [(word, text) for word, text, _, _ in _words(tsv)]
+    expected = [text for _, text in fields]
+    aligned = expected == [text for _, text in words]
+    if not aligned and len(fields) == len(words) and all(b.kind == "text" for b in source.blocks):
+        boxes = [Word(text, *(int(item[k]) for k in ("left", "top", "width", "height")))
+                 for item, text in words]
+        # Repeated strings are safe only if the entire reordered sequence aligns.
+        by_box = dict(zip(boxes, words, strict=True))
+        if len(by_box) == len(words) and (sections := column_order(boxes)):
+            ordered = [by_box[w] for section in sections for row in section for w in row]
+            if expected == [text for _, text in ordered]:
+                words, aligned = ordered, True
     counts = Counter(text for _, text in words)
     unique = {text: word for word, text in words if counts[text] == 1}
     occurrences = Counter(text for _, text in fields)
-    aligned = [text for _, text in fields] == [text for _, text in words]
     items = []
     remaining = 400_000
     for i, (key, text) in enumerate(fields):

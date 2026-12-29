@@ -172,7 +172,8 @@ def _recognize(targets, render, seconds, limit, segmentation):
             options = ("-c", "preserve_interword_spaces=1") if segmentation == "1" else ()
             text = _run_tesseract(png, segmentation, min(remaining, 12), *options).strip()
             if options:
-                text = _page_reading_order(text)
+                # Do not retry rejected geometric splits based only on spaces.
+                text = re.sub(r" {2,}", " ", text)
         except OCRUnavailable:
             recognized.failures[target] = stopped = "missing_language"
             continue
@@ -221,4 +222,7 @@ def _run_tesseract(png, segmentation, timeout, *options):
     if b"Failed loading language" in result.stderr or b"Error opening data file" in result.stderr:
         raise OCRUnavailable()
     raw = result.stdout.decode("utf-8", errors="replace")
-    return recognized_output(png, raw, tsv_only=tsv_only)
+    if not tsv_only and segmentation == "1" and "level\tpage_num\t" not in raw:
+        # Older renderers may supply only plain text without word coordinates.
+        return _page_reading_order(recognized_output(png, raw, tsv_only=False))
+    return recognized_output(png, raw, tsv_only=tsv_only, columns=segmentation == "1")

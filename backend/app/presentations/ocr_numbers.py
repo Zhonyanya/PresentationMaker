@@ -6,6 +6,8 @@ from itertools import pairwise
 import cv2
 import numpy as np
 
+from .ocr_columns import Word, column_text
+
 _WORD = re.compile(r"(10|[кмс]?м|[kcm]?m)([23°?]|[0-9`⁻−-][23]|[0-9][−-][23]|°\?)")
 _UNCERTAIN_BASE = re.compile(r"1[1-9]0?([23])")
 _HEADER = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\t"
@@ -100,7 +102,7 @@ def _read_power(mask, base, suffix):
     return base + ("⁻" if negative else "") + digit
 
 
-def recognized_output(png: bytes, raw: str, *, tsv_only: bool) -> str:
+def recognized_output(png: bytes, raw: str, *, tsv_only: bool, columns: bool = False) -> str:
     """Keep TXT whitespace and TSV coordinates. Only map exactly aligned words."""
     if not raw.startswith(_HEADER):
         if "level\tpage_num\t" in raw or re.match(r"[1-5]\t\d+\t\d+\t", raw):
@@ -119,17 +121,33 @@ def recognized_output(png: bytes, raw: str, *, tsv_only: bool) -> str:
     text = "\n".join(lines[index:])
     if re.search(r"(?m)^[1-5]\t\d+\t\d+\t\d+\t\d+\t\d+\t", text):
         raise ValueError("Malformed Tesseract word data")
-    original = raw if tsv_only else text
+    if not tsv_only and text.split() != [fields[-1] for _, fields in words]:
+        return text
     candidates = [(i, match) for i, (_, fields) in enumerate(words)
                   if (match := _WORD.fullmatch(fields[-1]))]
+    if 0 < len(candidates) <= _MAX_BOXES:
+        _correct_numbers(png, lines, words, candidates)
+    if tsv_only:
+        return "\n".join(lines)
+    if columns:
+        try:
+            boxes = [Word(f[-1], *map(int, f[6:10])) for _, f in words]
+            ordered = column_text(boxes)
+        except ValueError:
+            ordered = None
+        if ordered:
+            return ordered
     if not candidates or len(candidates) > _MAX_BOXES:
-        return original
-    if not tsv_only and text.split() != [fields[-1] for _, fields in words]:
-        return original
+        return text
+    tokens = iter(fields[-1] for _, fields in words)
+    return re.sub(r"\S+", lambda _: next(tokens), text)
+
+
+def _correct_numbers(png, lines, words, candidates):
     try:
         image = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE)
         if image is None:
-            return original
+            return
         samples = {}
         for i, match in candidates:
             row, fields = words[i]
@@ -144,11 +162,7 @@ def recognized_output(png: bytes, raw: str, *, tsv_only: bool) -> str:
         if samples:
             _match_repeats(image, words, lines, samples)
     except (ValueError, cv2.error):
-        return original
-    if tsv_only:
-        return "\n".join(lines)
-    tokens = iter(fields[-1] for _, fields in words)
-    return re.sub(r"\S+", lambda _: next(tokens), text)
+        return
 
 
 def _match_repeats(image, words, lines, samples):
