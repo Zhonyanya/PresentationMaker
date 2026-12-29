@@ -186,6 +186,22 @@ def trial(folder):
     freeze_check()
     spec = json.loads(GOLD.read_bytes())
     report = {"revision": spec["revision"], "protocol": PROTOCOL}
+    return _measure(folder, spec, report)
+
+
+def regression(folder):
+    """Re-use the labelled pages for development, never as independent acceptance."""
+    root = GOLD.parents[1]
+    subprocess.run(
+        ["git", "diff", "--quiet", PROTOCOL, "--", "tools/table_holdout.json",
+         "../docs/TABLE_HOLDOUT_PROTOCOL.md"], cwd=root, check=True,
+    )
+    spec = json.loads(GOLD.read_bytes())
+    report = {"mode": "regression", "baseline": spec["revision"], "protocol": PROTOCOL}
+    return _measure(folder, spec, report)
+
+
+def _measure(folder, spec, report):
     for mode in ("native", "scan"):
         results = {}
         for key, case in spec["cases"].items():
@@ -203,4 +219,7 @@ def trial(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    print(json.dumps(trial(parser.parse_args().folder), indent=2))
+    parser.add_argument("--regression", action="store_true", help=regression.__doc__)
+    args = parser.parse_args()
+    run = regression if args.regression else trial
+    print(json.dumps(run(args.folder), indent=2))

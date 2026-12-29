@@ -15,7 +15,7 @@ from app.presentations.source_blocks import (
 
 from .extraction.conflicts import event_scope
 from .extraction.context import period_anchors
-from .extraction.table_context import changes, columns
+from .extraction.table_context import changes, prompt_columns
 from .knowledge_graph import (
     KnowledgeGraph,
     RelationEdge,
@@ -257,15 +257,27 @@ def table_headers(source, visible):
     """Bound auxiliary structure to full tables already visible to the planner."""
     result = []
     budget = 32
-    for block in source.blocks:
+    for index, block in enumerate(source.blocks, 1):
         if not isinstance(block, TableBlock) or not block.comparable or block.id not in visible:
             continue
-        paths = columns(block.rows)
+        paths = prompt_columns(block.rows)
         if not paths or len(paths) > budget:
             continue
-        result.append(dict(block_id=block.id, columns=[
-            dict(column=col.column, path=[asdict(h) for h in col.path]) for col in paths
-        ]))
+        fields = []
+        for col in paths:
+            field = dict(column=col.column, path=[asdict(h) for h in col.path])
+            if col.role:
+                field["role"] = col.role
+            fields.append(field)
+        result.append(dict(
+            block_id=block.id, fragment=f"block-{index}", page=block.page,
+            leading_columns=[
+                dict(row=paths[0].path[0].row, column=i,
+                     text=block.rows[paths[0].path[0].row - 1][i - 1])
+                for i in range(1, paths[0].column)
+            ],
+            first_data_row=paths[0].path[0].row + 2, columns=fields,
+        ))
         budget -= len(paths)
     return result
 

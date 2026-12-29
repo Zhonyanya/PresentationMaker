@@ -26,6 +26,48 @@ class Header:
 class Column:
     column: int
     path: tuple[Header, ...]
+    role: str | None = None
+
+
+def prompt_columns(rows) -> tuple[Column, ...]:
+    """Expose complete plan groups to the planner without changing fact eligibility."""
+    if len(rows) < 3 or not 2 <= len(rows[0]) <= 24:
+        return ()
+    if any(len(row) != len(rows[0]) for row in rows):
+        return ()
+    # A single cell above Plan/Actual is their common title, not a preamble.
+    start = int(bool(rows[0][0] and not any(rows[0][1:]) and _clean(rows[1][0]) != "план"))
+    if len(rows) < start + 3:
+        return ()
+    top, sub = rows[start : start + 2]
+    labels = [_clean(s) for s in sub]
+    if "план" not in labels:
+        return columns(rows)
+    if any(len(v or "") > 160 for v in (*top, *sub)):
+        return ()
+    first = labels.index("план")
+    if any(labels[:first]) or any(not _clean(v) for v in top[1:first]):
+        return ()
+    # Only explicit parent cells may start a group. Require the whole group
+    # to match so that an unlabelled sibling cannot inherit a guessed role.
+    groups = [i for i in range(first, len(top)) if _clean(top[i])]
+    if not groups or groups[0] != first or len({_clean(top[i]) for i in groups}) != len(groups):
+        return ()
+    result = []
+    for left, end in zip(groups, [*groups[1:], len(top)], strict=True):
+        children = labels[left:end]
+        if children[:2] != ["план", "факт"]:
+            return ()
+        if len(children) != 2 and not (
+            len(children) == 3 and children[2] in {"%", "% исполнения", "% выполнения"}
+        ):
+            return ()
+        parent = Header(start + 1, left + 1, top[left])
+        for i in range(left, end):
+            role = ("plan", "actual", "percent")[i - left]
+            child = Header(start + 2, i + 1, sub[i])
+            result.append(Column(i + 1, (parent, child), role))
+    return tuple(result)
 
 
 def columns(rows) -> tuple[Column, ...]:

@@ -119,6 +119,7 @@ def test_plan_and_actual_keep_their_own_parent_without_inventing_facts():
     assert context["block_id"] == "budget"
     assert context["columns"][-1] == dict(
         column=5,
+        role="actual",
         path=[
             dict(row=1, column=4, text="2025"),
             dict(row=2, column=5, text="Факт"),
@@ -126,6 +127,61 @@ def test_plan_and_actual_keep_their_own_parent_without_inventing_facts():
     )
     broken = replace(table, rows=(table.rows[0], (None, "План", None, "План", None), table.rows[2]))
     assert not capture(SourceDocument((broken,)))[0].get("table_headers")
+
+
+def test_common_heading_preserves_scale_sign_and_both_column_addresses():
+    table = TableBlock("pair", (("Баланс,\nтыс. евро", None), ("План", "Факт"),
+                                ("−51,3", "-6,2")), 4)
+    payload, _ = capture(SourceDocument((TextBlock("lead", "Данные.", 4), table)))
+    header, = payload["table_headers"]
+    assert header["fragment"] == "block-2" and header["page"] == 4
+    assert header["leading_columns"] == [] and header["first_data_row"] == 3
+    assert [c["role"] for c in header["columns"]] == ["plan", "actual"]
+    assert header["columns"][1]["path"][0] == dict(row=1, column=1, text=table.rows[0][0])
+    assert "−51,3\t-6,2" in payload["text"]
+    assert not payload.get("source_facts")
+
+
+def test_multiple_identifiers_and_percentage_are_distinct_from_actual():
+    table = TableBlock("activity", (
+        ("Код", "Показатель", "II квартал", None, None),
+        (None, None, "План", "Факт", "% выполнения"),
+        ("07", "Охват, %", "≥80", "88", "110%"),
+    ), 8)
+    payload, _ = capture(SourceDocument((table,)))
+    header, = payload["table_headers"]
+    assert header["leading_columns"] == [
+        dict(row=1, column=1, text="Код"), dict(row=1, column=2, text="Показатель"),
+    ]
+    assert [c["role"] for c in header["columns"]] == ["plan", "actual", "percent"]
+    assert header["columns"][-1]["path"] == [
+        dict(row=1, column=3, text="II квартал"), dict(row=2, column=5, text="% выполнения"),
+    ]
+    assert "07\tОхват, %\t≥80\t88\t110%" in payload["text"]
+    assert not payload.get("source_facts")
+
+
+@pytest.mark.parametrize("sub", [
+    ("План", None, "%"), ("Факт", "План", "%"), ("План", "Факт", "Отклонение"),
+    ("План", "Факт", "Ставка, %"), ("План", "Факт", None),
+])
+def test_uncertain_column_owner_is_not_guessed(sub):
+    table = TableBlock("bad", (("Статья", "Год", None, None),
+                               (None, *sub), ("А", "4", "5", "6")), 1)
+    assert not capture(SourceDocument((table,)))[0].get("table_headers")
+
+
+def test_prior_period_remains_a_separate_column_after_intro():
+    table = TableBlock("annual", (
+        ("Приложение", None, None, None),
+        ("Показатель", "2023, шт.", "2024", None),
+        (None, None, "План", "Факт"),
+        ("Заказы", "84", "90", "91"),
+    ), 1)
+    header, = capture(SourceDocument((table,)))[0]["table_headers"]
+    assert header["first_data_row"] == 4
+    assert header["leading_columns"][1] == dict(row=2, column=2, text="2023, шт.")
+    assert header["columns"][0]["path"][0] == dict(row=2, column=3, text="2024")
 
 
 def test_one_sentence_cannot_choose_between_years():
