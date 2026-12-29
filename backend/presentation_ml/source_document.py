@@ -3,7 +3,7 @@
 import hashlib
 import re
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from itertools import islice, zip_longest
 
 from app.presentations.source_blocks import (
@@ -15,6 +15,7 @@ from app.presentations.source_blocks import (
 
 from .extraction.conflicts import event_scope
 from .extraction.context import period_anchors
+from .extraction.table_context import changes, columns
 from .knowledge_graph import (
     KnowledgeGraph,
     RelationEdge,
@@ -252,6 +253,31 @@ def source_digest(source: SourceDocument) -> bytes:
     return hashlib.sha256(SOURCE_ADAPTER.dump_json(source)).digest()
 
 
+def table_headers(source, visible):
+    """Bound auxiliary structure to full tables already visible to the planner."""
+    result = []
+    budget = 32
+    for block in source.blocks:
+        if not isinstance(block, TableBlock) or not block.comparable or block.id not in visible:
+            continue
+        paths = columns(block.rows)
+        if not paths or len(paths) > budget:
+            continue
+        result.append(dict(block_id=block.id, columns=[
+            dict(column=col.column, path=[asdict(h) for h in col.path]) for col in paths
+        ]))
+        budget -= len(paths)
+    return result
+
+
+def _report_tables(blocks):
+    previous = None
+    for block in blocks:
+        if isinstance(block, TableBlock) and block.comparable:
+            yield ReportTable(block.page, block.id, block.rows, tuple(changes(block, previous)))
+        previous = block if isinstance(block, TextBlock) else None
+
+
 def prepare_evidence(
     source: SourceDocument, *, limit: int | None, relations: frozenset[str] | None = None,
     topic: str | None = None,
@@ -266,9 +292,7 @@ def prepare_evidence(
     graph = build_knowledge_graph(
         (ReportText(block.page, block.text, block.id) for block in texts),
         periods=period_anchors(source.blocks),
-        tables=(
-            ReportTable(block.page, block.id, block.rows) for block in tables if block.comparable
-        ),
+        tables=_report_tables(source.blocks),
     )
     graph = replace(graph, source_digest=source_digest(source))
     candidates = []
@@ -374,7 +398,19 @@ def evidence_payload(source: SourceDocument, graph: KnowledgeGraph, evidence: tu
             fact['source_row'] = list(edge.table_row)
             if edge.table_column is not None:
                 address['column'] = edge.table_column
-                fact['source_header'] = list(tables[item.block_id].rows[0])
+                header = 0
+                if change := edge.table_change:
+                    header = change.column.path[0].row - 1
+                    fact['header_path'] = [asdict(h) for h in change.column.path]
+                    fact['support'] = {
+                        k: v for k, v in asdict(change.support).items() if v is not None
+                    }
+                    # Preserve one-based indexing without promoting unverified neighbours.
+                    fact['source_row'] = [
+                        cell if i in (1, edge.table_column) else None
+                        for i, cell in enumerate(edge.table_row, 1)
+                    ]
+                fact['source_header'] = list(tables[item.block_id].rows[header])
         if item.related_block_id is not None:
             fact['related_block_id'] = item.related_block_id
         facts.append(fact)

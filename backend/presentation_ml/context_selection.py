@@ -37,7 +37,7 @@ def _fact_groups(candidates, facts):
     groups = defaultdict(set)
     for fact in facts:
         group = groups[fact.get("conflict_id") or fact["id"]]
-        for key in ("source", "period_source", "reference"):
+        for key in ("source", "period_source", "reference", "support"):
             address = fact.get(key)
             if not address:
                 continue
@@ -128,7 +128,10 @@ def select_fragments(candidates, sizes, budget, facts, limitations, openings):
     for i in sorted(selected):
         take(context(i))
     # Reserve space for prose even when structured material alone exceeds the limit.
-    reserve = remaining // 2 if prose else 0
+    # Charge protected fragments to their own share. Otherwise citing a table
+    # already in the visual sample silently increases the total visual allocation.
+    prose_used = sum(sizes[i] for i in prose if i in selected)
+    reserve = max(0, budget // 2 - prose_used) if prose else 0
     for i in spread(visual):
         take([i], reserve)
 

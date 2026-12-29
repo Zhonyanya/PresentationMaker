@@ -15,6 +15,26 @@ from tools.embedded_holdout import page_pdf
 from tools.input_audit import audit_source, boundary_case, capture, synthetic_source
 
 
+def _matches_source(source, table, fact, cells, col):
+    if "header_path" not in fact:
+        return (fact.get("source_row") == list(cells)
+                and fact.get("source_header") == list(table.rows[0]))
+    path = fact["header_path"]
+    expected = [c if i in (1, col) else None for i, c in enumerate(cells, 1)]
+    if (not path or fact.get("source_row") != expected or path[-1]["column"] != col
+            or fact.get("source_header") != list(table.rows[path[0]["row"] - 1])):
+        return False
+    for cell in path:
+        if table.rows[cell["row"] - 1][cell["column"] - 1] != cell["text"]:
+            return False
+    proof = fact["support"]
+    block = next(b for b in source.blocks if b.id == proof["block_id"])
+    text = (block.rows[proof["row"] - 1][proof["column"] - 1]
+            if block.kind == "table" else block.text)
+    return (block.page == proof["page"] == table.page and 0 <= proof["start"] < proof["stop"]
+            and proof["stop"] <= len(text) and text[proof["start"]:proof["stop"]] == proof["quote"])
+
+
 def trace(source, table, probes):
     """Probes use one-based addresses, exact OCR spelling and optional semantic qualifiers."""
     payload, (planned, graph, selected) = capture(source)
@@ -36,8 +56,7 @@ def trace(source, table, probes):
 
         facts = [fact for fact in payload.get("source_facts", [])
                  if address.items() <= fact["source"].items()
-                 and fact.get("source_row") == list(cells)
-                 and fact.get("source_header") == list(table.rows[0])
+                 and _matches_source(source, table, fact, cells, col)
                  and qualifiers.items() <= fact["qualifiers"].items()]
         checks.append(dict(
             row=row, column=col, imported=valid,
@@ -48,7 +67,13 @@ def trace(source, table, probes):
             selected=valid and any(matches(item.edge) for item in selected),
             fact=valid and len(facts) == 1,
         ))
-    return dict(preserved=table in planned.blocks, comparable=table.comparable,
+    columns = sum(len(h["columns"]) for h in payload.get("table_headers", [])
+                  if h["block_id"] == table.id)
+    addresses = [[f["source"]["row"], f["source"]["column"]]
+                 for f in payload.get("source_facts", [])
+                 if f["source"]["block_id"] == table.id and "column" in f["source"]]
+    return dict(preserved=table in planned.blocks, comparable=table.comparable, columns=columns,
+                fact_cells=addresses,
                 edges=len(graph.edges), selected=len(selected),
                 facts=len(payload.get("source_facts", [])), checks=checks)
 
@@ -88,14 +113,21 @@ def trial(folder):
         if hashlib.sha256(path.read_bytes()).hexdigest() != specs[name]["sha256"]:
             raise ValueError(f"Different PDF: {name}")
         inputs.append(path)
+    result = {}
     with pdf.PdfDocument(inputs[1]) as doc:
-        scan, missing = read_pdf_import(page_pdf(doc, 2, "scan"))
-    tables = [b for b in scan.blocks if b.kind == "table"]
-    result = {"scan": {"tables": len(tables), "flagged": len(missing)}}
-    if len(tables) == 1:
-        result["scan"].update(trace(scan, tables[0], [
-            (4, 2, "Прирост, м/м", "15,9%", {}), (5, 3, "Прирост, г/г", "16,6%", {}),
-        ]))
+        for mode, shift in (("scan", 0), ("native", 1)):
+            source, missing = read_pdf_import(page_pdf(doc, 2, mode))
+            tables = [b for b in source.blocks if b.kind == "table"]
+            result[mode] = {"tables": len(tables), "flagged": len(missing)}
+            if len(tables) == 1:
+                result[mode].update(trace(source, tables[0], [
+                    (4 + shift, 2, "Прирост, м/м", "15,9%", dict(
+                        basis="м/м", period="за декабрь 2024 г.", delta="15,9",
+                        unit="%", direction="increase")),
+                    (5 + shift, 3, "Прирост, г/г", "16,6%", dict(
+                        basis="г/г", period="на 01.01.2025", delta="16,6",
+                        unit="%", direction="increase")),
+                ]))
     for path in inputs[:2]:
         with path.open("rb") as stream:
             result[path.name] = document(stream)

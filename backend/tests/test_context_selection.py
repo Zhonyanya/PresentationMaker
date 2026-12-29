@@ -3,6 +3,21 @@ from presentation_ml.deck_plan import LARGE_SOURCE_PROMPT_LIMIT, plan_evidence
 from tools.input_audit import synthetic_source
 
 
+def test_citing_a_selected_table_does_not_consume_the_prose_reservation():
+    from presentation_ml.context_selection import select_fragments
+    from presentation_ml.deck_plan import EvidenceAddress
+
+    candidates = [
+        (EvidenceAddress("a", "a", 1), "table", "a" * 300),
+        (EvidenceAddress("b", "b", 2), "table", "b" * 100),
+        (EvidenceAddress("c", "c", 3), "table", "c" * 200),
+        (EvidenceAddress("d", "d", 4), "text", "Важная оговорка. " * 28),
+    ]
+    for facts in ([], [{"id": "fact-1", "source": {"block_id": "a"}}]):
+        selected, _ = select_fragments(candidates, [300, 100, 200, 500], 1000, facts, set(), set())
+        assert selected == {0, 2, 3}
+
+
 def test_anchor_stops_at_a_word_and_addresses_only_visible_text():
     intro = 'Наблюдения проводились зимой. '
     value = '  ' + intro * 8 + 'Длительность исследования ограничена двумя месяцами.'

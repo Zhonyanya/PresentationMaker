@@ -23,6 +23,7 @@ from .extraction.quantities import bound_kind, product_count
 from .extraction.relations import _CANDIDATE, Assertion, extract_relations
 from .extraction.report_relations import ReportContext, report_assertions
 from .extraction.roles import extract_roles
+from .extraction.table_context import Change
 from .grounding import recognize_entities
 
 _SENTENCES = re.compile(
@@ -148,6 +149,7 @@ class RelationEdge:
     partial_sentence: bool = False
     period_anchor: Anchor | None = None
     disputed_periods: frozenset[str] = frozenset()
+    table_change: Change | None = None
 
     @property
     def is_output(self) -> bool:
@@ -172,6 +174,7 @@ class ReportTable:
     page: int | None
     number: str
     rows: tuple[tuple[str | None, ...], ...]
+    changes: tuple[Change, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -737,6 +740,16 @@ def build_knowledge_graph(
         edges.extend(_table_relations(table, node))
     for table in tables:
         edges.extend(_table_observations(table, node))
+        for change in table.changes:
+            metric = node('metric', change.metric)
+            fields = dict(table=table.number, row=str(change.row), period=change.period,
+                          basis=change.basis, delta=change.delta, unit='%',
+                          direction=change.direction)
+            edges.append(RelationEdge(
+                metric, 'metric_change', metric, 'reported', table.page, None,
+                tuple(fields.items()), table.rows[change.row - 1],
+                table_column=change.column.column, table_change=change,
+            ))
     # Detect conflicts in the original product representation before aligning
     # any explicit output series. Each result still has exactly one edge.
     annotated = annotate(edges)
