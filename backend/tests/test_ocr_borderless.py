@@ -13,7 +13,7 @@ ROWS = (("Город", "План", "Факт"), ("Нижний Новгород"
         ("Омск", "0", "24"), ("Сочи", "18", "24"))
 
 
-def capture(rows, xs=(10, 300, 600)):
+def capture(rows, xs=(10, 300, 600), top=20, step=60):
     # Column-major blocks, with no useful line numbers.
     entries = []
     for j, x in enumerate(xs):
@@ -21,7 +21,8 @@ def capture(rows, xs=(10, 300, 600)):
             left = x
             for token in row[j].split():
                 width = len(token)*10
-                entries.append(f"5\t1\t1\t1\t1\t1\t{left}\t{20+60*i+j}\t{width}\t20\t96\t{token}\n")
+                y = top + step*i + j
+                entries.append(f"5\t1\t1\t1\t1\t1\t{left}\t{y}\t{width}\t20\t96\t{token}\n")
                 left += width+8
     return HEADER + "".join(entries)
 
@@ -88,6 +89,63 @@ def test_reuse_one_pass_only_with_complete_alignment(monkeypatch):
     assert len(calls) == 1
     tables, cleaned, _ = recognize(monkeypatch, capture(ROWS), extra=" пропуск")
     assert not tables and not cleaned
+
+
+def line(text, y, x=10):
+    result = ""
+    for token in text.split():
+        width = 8*len(token)
+        result += f"5\t1\t1\t1\t1\t1\t{x}\t{y}\t{width}\t20\t96\t{token}\n"
+        x += width+6
+    return result
+
+
+def middle():
+    return capture(ROWS, top=50, step=55)
+
+
+@pytest.mark.parametrize(("above", "below"), [(True, True), (True, False), (False, True)])
+def test_embedded_keeps_prose_once_and_preserves_page_positions(monkeypatch, above, below):
+    before = "План и факт за 2024 год."
+    after = "В отчёте повторяется число 24."
+    raw = middle() + (line(before, 0) if above else "") + (line(after, 270) if below else "")
+    tables, cleaned, calls = recognize(monkeypatch, raw)
+    table, = tables[1]
+    assert table.rows == ROWS
+    assert table.bounds == (5, 25, 320, 118.5)
+    assert [p.text for p in cleaned[1]] == ([before] if above else []) + ([after] if below else [])
+    assert [p.top for p in cleaned[1]] == ([0] if above else []) + ([135] if below else [])
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("extra", [
+    line("Итого", 250) + line("18", 250, 600),
+    line("34", 250, 300),
+    line("Казань", 250),
+    line("Текст сбоку", 105, 680),
+])
+def test_do_not_silently_truncate_or_consume_side_text(monkeypatch, extra):
+    tables, cleaned, _ = recognize(monkeypatch, middle() + extra + line("Обзор.", 0))
+    assert not tables and not cleaned
+
+
+def test_no_salvage_of_table_prefix_after_damaged_last_row(monkeypatch):
+    raw = middle() + line("Обзор.", 0) + line("Тула", 260) + line("4", 260, 302)
+    tables, cleaned, _ = recognize(monkeypatch, raw)
+    assert not tables and not cleaned
+
+
+def test_two_tables_separated_by_prose():
+    from app.presentations.pdf_raster_tables import embedded_tables
+
+    boxes = []
+    raw = capture(ROWS) + line("Подробности ниже.", 260)
+    raw += capture(ROWS, top=330).removeprefix(HEADER)
+    text = " ".join(entry.split("\t")[-1] for entry in raw.splitlines()[1:])
+    pdf_ocr.recognized_output(b"", raw+text, tsv_only=False, columns=True, page_words=boxes)
+    tables, prose = embedded_tables(boxes, 1, (800, 600))
+    assert [t.rows for t in tables] == [ROWS, ROWS]
+    assert [p.text for p in prose] == ["Подробности ниже."]
 
 
 @pytest.mark.parametrize("change", [

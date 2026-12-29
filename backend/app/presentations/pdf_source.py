@@ -20,8 +20,10 @@ import pdfplumber
 from pdfplumber.display import PageImage
 from pdfplumber.utils import cluster_objects, extract_text
 
+from .ocr_columns import Word
 from .pdf_equations import numbered_equations
 from .pdf_vector_charts import read_vector_bar_charts
+from .table_layout import table_bands
 
 _MIN_COLUMN_GAP = 24
 PDF_RENDER_LOCK = Lock()
@@ -576,6 +578,28 @@ def _scan_body_top(page) -> float | None:
     return top
 
 
+def _native_bands(page):
+    """Keep the text layer and let the existing prose path handle its typography."""
+    if not 9 <= len(page.chars) <= 12000:
+        return ()
+    if sum(c["text"].isdecimal() for c in page.chars) < 3:
+        return ()
+    items = page.extract_words()
+    if any(not item["upright"] for item in items):
+        return ()
+    words = [Word(item["text"], item["x0"], item["top"], item["width"], item["height"])
+             for item in items]
+    result = []
+    for bounds, rows in table_bands(words, (page.width, page.height)):
+        left, top, right, bottom = bounds
+        # A ruled region is owned by the grid and caption checks above.
+        if any(edge["x0"] < right and edge["x1"] > left and
+               edge["top"] < bottom and edge["bottom"] > top for edge in page.edges):
+            continue
+        result.append(SourceTable(bounds, rows))
+    return tuple(result)
+
+
 def read_pdf(source: BinaryIO, *, max_pages: int = 250) -> tuple[SourcePage, ...]:
     """Extract positioned materials without flattening table cells into prose."""
     result = []
@@ -599,6 +623,8 @@ def read_pdf(source: BinaryIO, *, max_pages: int = 250) -> tuple[SourcePage, ...
             tables = (*tables, *_captioned_ruled_tables(page, tables))
             tables = (*tables, *charts)
             figures, images = _page_illustrations(page, seen_images)
+            if not tables and not figures and not page.images:
+                tables = _native_bands(page)
             raster_regions = tuple(dict.fromkeys(
                 bounds for image in page.images
                 if min(image['width'], image['height']) >= 96

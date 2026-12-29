@@ -26,6 +26,21 @@ from app.presentations.schemas import GenerateRequest
 from app.presentations.source_blocks import SOURCE_ADAPTER, TextBlock, source_text
 
 
+@pytest.mark.parametrize("header", [("Item", "Plan", "Actual"), ("Item", "2024", "2025")])
+def test_native_table_between_paragraphs_has_no_repeated_cells(header):
+    rows = (header, ("Blue", "4", "3"),
+            ("Red", "5", "3"), ("Black", "8", "9"))
+    commands = ["BT /F1 10 Tf 20 180 Td (Results for this year.) Tj ET"]
+    for i, row in enumerate(rows):
+        for j, text in enumerate(row):
+            commands.append(f"BT /F1 10 Tf {20+100*j} {150-20*i} Td ({text}) Tj ET")
+    commands.append("BT /F1 10 Tf 20 55 Td (Sales increased.) Tj ET")
+    doc = read_pdf_source(positioned_pdf(commands, 300, 210))
+    assert [b.kind for b in doc.blocks] == ["text", "table", "text"]
+    assert doc.blocks[1].rows == rows
+    assert [doc.blocks[i].text for i in (0, 2)] == ["Results for this year.", "Sales increased."]
+
+
 def test_narrow_gutter_separates_aligned_prose_but_not_a_spanning_heading():
     commands = ["BT /F1 14 Tf 95 180 Td (One heading for both sides) Tj ET"]
     for y in range(150, 79, -14):

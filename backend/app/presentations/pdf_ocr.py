@@ -15,8 +15,9 @@ from pypdfium2 import PdfDocument, PdfiumError
 from .ocr_columns import Word
 from .ocr_numbers import recognized_output
 from .pdf_raster_tables import (
-    aligned_table,
     borderless_table,
+    embedded_tables,
+    isolated_table,
     paragraphs_outside_tables,
     raster_cells,
     raster_grids,
@@ -69,7 +70,7 @@ def recognize_pdf_regions(source: BinaryIO, regions: Iterable[PdfRegion]) -> dic
 def recognize_pdf_tables(
     source: BinaryIO, numbers: Iterable[int], page_text: dict[int, str] | None = None,
 ) -> tuple[dict[int, tuple[SourceTable, ...]], dict[int, tuple[SourceParagraph, ...]]]:
-    """Prefer ruled grids. Only an isolated table can consume the whole page."""
+    """Prefer ruled grids, then isolated tables, then complete bands inside text."""
     deadline = monotonic() + 25
     recovered = {}
     cleaned = {}
@@ -89,6 +90,8 @@ def recognize_pdf_tables(
                         bounds = (0, 0, image.width/scale, image.height/scale)
                         recovered[number] = (SourceTable(bounds, rows),)
                         cleaned[number] = ()
+                    elif words and (parts := embedded_tables(words, scale, image.size)):
+                        recovered[number], cleaned[number] = parts
                     continue
         except (FileNotFoundError, OCRUnavailable):
             break
@@ -156,7 +159,7 @@ def _isolated_rows(image, deadline, boxes, text):
     if boxes:
         if any(w.right > image.width or w.top+w.height > image.height for w in boxes):
             return ()
-        return aligned_table(boxes, read_strip)
+        return isolated_table(boxes, read_strip)
     # Older text-only renderers can still supply an exact two-column match.
     words = text.split()
     if (8 <= len(words) <= 1000 and len(words) % 2 == 0
