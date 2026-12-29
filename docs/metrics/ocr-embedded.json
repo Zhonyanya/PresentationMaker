@@ -1,0 +1,437 @@
+{
+  "engine": [
+    "7a7e3fa",
+    "158f3e9"
+  ],
+  "runtime": "Windows Tesseract 5.4.0.20240606 rus+eng, 216 dpi",
+  "synthetic": {
+    "7a7e3fa": {
+      "both": {
+        "words": {
+          "found": 22,
+          "expected": 22,
+          "extra": 0
+        },
+        "tables": 0,
+        "shape": [],
+        "cells": 0,
+        "total": 12,
+        "complete": false,
+        "unreadable": false,
+        "blocks": [
+          "text"
+        ],
+        "exact_text": false
+      },
+      "above": {
+        "words": {
+          "found": 16,
+          "expected": 17,
+          "extra": 1
+        },
+        "tables": 0,
+        "shape": [],
+        "cells": 0,
+        "total": 12,
+        "complete": false,
+        "unreadable": false,
+        "blocks": [
+          "text"
+        ],
+        "exact_text": false
+      },
+      "below": {
+        "words": {
+          "found": 17,
+          "expected": 17,
+          "extra": 0
+        },
+        "tables": 0,
+        "shape": [],
+        "cells": 0,
+        "total": 12,
+        "complete": false,
+        "unreadable": false,
+        "blocks": [
+          "text"
+        ],
+        "exact_text": false
+      }
+    },
+    "158f3e9": {
+      "both": {
+        "words": {
+          "found": 22,
+          "expected": 22,
+          "extra": 0
+        },
+        "tables": 1,
+        "shape": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 12,
+        "total": 12,
+        "complete": true,
+        "unreadable": false,
+        "blocks": [
+          "text",
+          "table",
+          "text"
+        ],
+        "exact_text": true
+      },
+      "above": {
+        "words": {
+          "found": 16,
+          "expected": 17,
+          "extra": 1
+        },
+        "tables": 1,
+        "shape": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 11,
+        "total": 12,
+        "complete": false,
+        "unreadable": false,
+        "blocks": [
+          "text",
+          "table"
+        ],
+        "exact_text": false
+      },
+      "below": {
+        "words": {
+          "found": 17,
+          "expected": 17,
+          "extra": 0
+        },
+        "tables": 1,
+        "shape": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "cells": 12,
+        "total": 12,
+        "complete": true,
+        "unreadable": false,
+        "blocks": [
+          "table",
+          "text"
+        ],
+        "exact_text": true
+      }
+    }
+  },
+  "public": {
+    "identical_both_versions": {
+      "stat_bulletin_lending_24-12_55.pdf#2": {
+        "expected_tables": 0,
+        "native": {
+          "tables": 0,
+          "words_sha256": "480f8fdd211e3831a2853f9de6eb2431a73071dd3e6240a67690aad5ebb3f8f7",
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "b78118011ad57dd53e2e14c88b22d1c5ce0d1bc98c1dae8aedd63c2f6137ba6f",
+          "flagged": false
+        }
+      },
+      "stat_bulletin_lending_24-12_55.pdf#3": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 1,
+          "words_sha256": "5ab9b1fc729f9f020bd363e3954925b29a52e0dec701ea5c408ea9ee2d5dee9f",
+          "rows": 9,
+          "widths": [
+            5
+          ],
+          "width_ok": true,
+          "hits": 2,
+          "pairs": 2,
+          "before": false,
+          "after": false,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "98e95da1af7e19a5320aef7319b1e88cfc8b1dbed24342cd222b04caad824041",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": false,
+          "after": false,
+          "flagged": false
+        }
+      },
+      "stat_bulletin_lending_24-12_55.pdf#8": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 1,
+          "words_sha256": "1693047174813845e7ec4559148cfb0572806817002cf5b399716b7644cfc47a",
+          "rows": 38,
+          "widths": [
+            7
+          ],
+          "width_ok": true,
+          "hits": 2,
+          "pairs": 2,
+          "before": true,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "379b75167c024d6687e31568270ca21f32ff5839f682ac44eac84deee7f78702",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": false,
+          "flagged": false
+        }
+      },
+      "razv_bs_25_01.pdf#14": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 1,
+          "words_sha256": "a8a3c5f5e271a34205247efcfaf973eb19df9d02957404f1721e14ce97b49cd5",
+          "rows": 47,
+          "widths": [
+            8
+          ],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": true,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "1374f3d92b057d6d6f9c5f7f37316afea93c9f8d1988a6734a20b18b3582de5a",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": false,
+          "flagged": false
+        }
+      },
+      "razv_bs_25_01.pdf#19": {
+        "expected_tables": 0,
+        "native": {
+          "tables": 1,
+          "words_sha256": "1f79b5fa5ee7ec911df4302bb2ed2995e7e9a3faa929a2760fd771cafaf9276d",
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "35aa03f4afde7ca257795c930e4d607daaf750706256f1c168ae3e137cfda8bd",
+          "flagged": false
+        }
+      },
+      "column_span_1.pdf#1": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 1,
+          "words_sha256": "80e878ec6bb12fc886067cf64264ecd308fa01786b28ae0cea92d33b513d9e04",
+          "rows": 51,
+          "widths": [
+            8
+          ],
+          "width_ok": true,
+          "hits": 2,
+          "pairs": 2,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 1,
+          "words_sha256": "5b9792315c66e51fadc49deb3cfb3017e44b847ecb694ab3359a713527f421c7",
+          "rows": 47,
+          "widths": [
+            8
+          ],
+          "width_ok": true,
+          "hits": 2,
+          "pairs": 2,
+          "flagged": false
+        }
+      },
+      "column_span_2.pdf#1": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 1,
+          "words_sha256": "0ff5a672e37ba3a09150118f00034519e68e12021780e18bde4ca75549a9a340",
+          "rows": 11,
+          "widths": [
+            7
+          ],
+          "width_ok": true,
+          "hits": 2,
+          "pairs": 2,
+          "before": false,
+          "after": true,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 1,
+          "words_sha256": "4da1449d9244546be5dcf09920e4be5ae1ef9dcebd7b2527d4db50fe67124bcc",
+          "rows": 2,
+          "widths": [
+            3
+          ],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": false,
+          "after": true,
+          "flagged": false
+        }
+      },
+      "edge_tol.pdf#1": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 0,
+          "words_sha256": "2a517757e104f676b18a57411c7b54925dd9d523eb5417408d2dbb904226a832",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": false,
+          "after": false,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "cae3b20bfd192f98109dd5c658452ca55443eccc8a935c61867ca52f823cad3e",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": false,
+          "after": false,
+          "flagged": false
+        }
+      },
+      "1706.03762.pdf#1": {
+        "expected_tables": 0,
+        "native": {
+          "tables": 0,
+          "words_sha256": "e3adf7f139ebf183fbbe923eeac89a2c5ea77a5cbdc25a0839fbf3c0de91d742",
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "b6544fd55a1465e754e7f59c7a28b2d94ba38fe26156aa57588fc4dc648aae83",
+          "flagged": false
+        }
+      },
+      "1706.03762.pdf#6": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 1,
+          "words_sha256": "60216b168f43e8543790c22f124a034895fe93e4c5ad5207d0976562b402f098",
+          "rows": 5,
+          "widths": [
+            4
+          ],
+          "width_ok": true,
+          "hits": 2,
+          "pairs": 2,
+          "before": false,
+          "after": false,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "04a0b5e33b47040bf233376acc13a3ce3fb71c0f4387b24ad32e304f8fbb6a72",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "before": false,
+          "after": false,
+          "flagged": false
+        }
+      },
+      "1810.04805.pdf#1": {
+        "expected_tables": 0,
+        "native": {
+          "tables": 0,
+          "words_sha256": "5bcd8cc5d24c53a02746699fe12f2dbc447c4509754dce693c048f1ef9fdd69a",
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "fdec196c03e69acaaecddd056aa04b0ad50df69a526d16ec4c3df0e3b210a580",
+          "flagged": false
+        }
+      },
+      "1810.04805.pdf#6": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 0,
+          "words_sha256": "81bd9a1d24d630b3ecb54d557f60ba0fa90334531f6ed1f3594cda755e7b600c",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "after": false,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "a5575e0ea35ae6f66ddf7040026cc961ed8d61f972e80c8ff896438f4dcb73f4",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "after": false,
+          "flagged": false
+        }
+      },
+      "2010.11929.pdf#5": {
+        "expected_tables": 1,
+        "native": {
+          "tables": 0,
+          "words_sha256": "e434021f47d84c89bbe16bfb65e315253e3ce9ecde64f8d82076915598fd28d7",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "after": false,
+          "flagged": false
+        },
+        "scan": {
+          "tables": 0,
+          "words_sha256": "372c7944cb361687d845aa4eeea6d0512142432d3102f8d28b2a610aaa139f53",
+          "rows": 0,
+          "widths": [],
+          "width_ok": false,
+          "hits": 0,
+          "pairs": 2,
+          "after": false,
+          "flagged": false
+        }
+      }
+    }
+  }
+}

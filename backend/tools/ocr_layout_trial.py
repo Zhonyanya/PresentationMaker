@@ -109,6 +109,36 @@ def layouts(font):
         yield name, image, None
 
 
+def embedded_trial(font):
+    results = {}
+    for name in ("both", "above", "below"):
+        image = Image.new("RGB", (1600, 1300), "white")
+        draw = ImageDraw.Draw(image)
+        for i, row in enumerate(ROWS):
+            for j, word in enumerate(row):
+                draw.text((180+j*440, 300+i*170), word, font=font, fill="black")
+        expected = [" ".join(row) for row in ROWS]
+        if name != "below":
+            expected.insert(0, "Данные о продажах за год.")
+            draw.text((150, 90), expected[0], font=font, fill="black")
+        if name != "above":
+            expected.append("В отчёте представлены три города.")
+            draw.text((150, 1040), expected[-1], font=font, fill="black")
+        pdf = BytesIO()
+        image.save(pdf, "PDF", resolution=216, quality=94)
+        pdf.seek(0)
+        doc, missing = read_pdf_import(pdf)
+        text = source_text(doc)
+        tables = [block.rows for block in doc.blocks if block.kind == "table"]
+        results[name] = dict(
+            cells(ROWS, tables, text), unreadable=bool(missing),
+            words=words(" ".join(expected), text),
+            blocks=[b.kind for b in doc.blocks if b.kind in ("text", "table")],
+            exact_text=text.split() == " ".join(expected).split(),
+        )
+    return results
+
+
 def control_pages(font):
     data = json.loads(Path(__file__).with_name("ocr_column_control.json").read_bytes())
     for name in ("two", "three", "table", "lists", "single"):
@@ -194,6 +224,7 @@ def paired_trial(font, control, folder, capture):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font", required=True)
+    parser.add_argument("--embedded", action="store_true")
     parser.add_argument("--control", action="store_true")
     cache = parser.add_mutually_exclusive_group()
     cache.add_argument("--capture", type=Path)
@@ -201,6 +232,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     font = ImageFont.truetype(args.font, 32 if args.control else 38)
     folder = args.capture or args.replay
+    if args.embedded:
+        if args.control or folder:
+            parser.error("--embedded requires only --font")
+        print(json.dumps(embedded_trial(font), indent=2))
+        raise SystemExit
     report = (paired_trial(font, args.control, folder, bool(args.capture)) if folder
               else trial(font, args.control))
     print(json.dumps(report, indent=2))
