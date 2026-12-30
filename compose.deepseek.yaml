@@ -1,0 +1,15 @@
+# Explicit local opt-in. The worker receives only the model key and settings.
+services:
+  api:
+    environment:
+      PM_ML_ADAPTER: module
+      PM_ML_MODULE: presentation_ml
+  worker:
+    environment:
+      PM_ML_ADAPTER: module
+      PM_ML_MODULE: presentation_ml
+      PM_ML_PROVIDER: deepseek
+      PM_ML_PROMPT_VERSION: v4
+      PM_ML_SEMANTIC: "on"
+      TEAMOROUTER_API_KEY: ${TEAMOROUTER_API_KEY:?Set the DeepSeek key}
+      OPENBLAS_NUM_THREADS: "1"

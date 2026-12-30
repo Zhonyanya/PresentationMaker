@@ -94,7 +94,7 @@ def capture(source: SourceDocument, coverage=None):
         pass
 
     with (
-        patch.dict(os.environ, {"PM_ML_PROMPT_VERSION": "v4"}),
+        patch.dict(os.environ, {"PM_ML_PROMPT_VERSION": "v4", "PM_ML_SEMANTIC": "off"}),
         patch.object(ml, "plan_evidence", wraps=ml.plan_evidence) as plan,
         patch.object(ml, "evidence_payload", wraps=ml.evidence_payload) as serialize,
         patch.object(ml, "request_document", side_effect=StopBeforeNetwork) as send,

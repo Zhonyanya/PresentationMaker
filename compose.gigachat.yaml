@@ -10,6 +10,7 @@ services:
     environment:
       PM_ML_ADAPTER: module
       PM_ML_MODULE: presentation_ml
+      PM_ML_PROVIDER: gigachat
       GIGACHAT_CA_BUNDLE: /app/certs/gigachat-root.crt
     volumes:
       - ./backend/certs/gigachat-root.crt:/app/certs/gigachat-root.crt:ro

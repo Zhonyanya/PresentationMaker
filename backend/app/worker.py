@@ -289,7 +289,7 @@ def call_ml(identifier, attempt, kind, snapshot, deadline):
         reply = json.loads(stdout)
         timings = reply.get("provider_timings_ms")
         if isinstance(timings, dict):
-            for phase in PROVIDER_PHASES:
+            for phase in ("semantic", *PROVIDER_PHASES):
                 elapsed = timings.get(phase)
                 if type(elapsed) is int and 0 <= elapsed <= settings.job_deadline_seconds * 1000:
                     logger.info(

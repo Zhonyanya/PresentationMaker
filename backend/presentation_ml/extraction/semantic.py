@@ -149,16 +149,26 @@ _INDEXED_INSTRUCTION = """Верни JSON semantic-v2 с массивом facts,
 "period":"2020 году","comparison_period":null,"bound":null}. Допускается пустой массив."""
 
 
-def _catalog(source):
+def catalog_entries(source):
+    """Keep offsets for the application while retaining the original v2 numbering."""
     context = ReportContext()
-    result = []
     for block in source.blocks:
         if not isinstance(block, TextBlock):
             continue
-        for _, quote in _sentences(ReportText(block.page, block.text, block.id)):
+        for start, quote in _sentences(ReportText(block.page, block.text, block.id)):
             if context.allows(quote) and '?' not in quote and 0 < len(quote) <= 1500:
-                result.append(Citation(block_id=block.id, quote=quote))
-    return result
+                yield start, Citation(block_id=block.id, quote=quote)
+
+
+def _catalog(source):
+    return [citation for _, citation in catalog_entries(source)]
+
+
+def indexed_request(items):
+    if not items:
+        raise ValueError('No eligible sentences')
+    return dict(system=_INDEXED_INSTRUCTION, payload={'sentences': items},
+                schema=IndexedEnvelope.model_json_schema())
 
 
 def extraction_request(source: SourceDocument, *, indexed=False) -> dict:
@@ -166,10 +176,7 @@ def extraction_request(source: SourceDocument, *, indexed=False) -> dict:
     if indexed:
         items = [{'id': i, 'text': item.quote}
                  for i, item in enumerate(_catalog(checked), 1)]
-        if not items:
-            raise ValueError('No eligible sentences')
-        return dict(system=_INDEXED_INSTRUCTION, payload={'sentences': items},
-                    schema=IndexedEnvelope.model_json_schema())
+        return indexed_request(items)
     blocks = [{'block_id': b.id, 'text': b.text} for b in checked.blocks
               if isinstance(b, TextBlock) and b.text.strip()]
     if not blocks:
@@ -262,9 +269,9 @@ def _matches(fact, edge, names):
 
 
 def validate_extraction(source: SourceDocument, response: dict | str | bytes, *,
-                        indexed=False) -> Assessment:
+                        indexed=False, graph: KnowledgeGraph | None = None) -> Assessment:
     """Reject malformed envelopes. Preserve valid siblings of individual bad rows."""
-    return _validate(source, response, indexed=indexed, normalize_fields=False)
+    return _validate(source, response, indexed=indexed, normalize_fields=False, graph=graph)
 
 
 def validate_v3(source: SourceDocument, response: dict | str | bytes) -> Assessment:
@@ -292,10 +299,13 @@ def validate_arguments(source, response, *, explicit=False):
                      arguments=True, explicit=explicit)
 
 
-def _validate(source, response, *, indexed, normalize_fields, arguments=False, explicit=False):
+def _validate(source, response, *, indexed, normalize_fields, arguments=False, explicit=False,
+              graph=None):
     rows = _rows(response, indexed=indexed, explicit=explicit)
     source = SOURCE_ADAPTER.validate_python(source)
     digest = source_digest(source).hex()
+    if graph is not None and graph.source_digest != bytes.fromhex(digest):
+        raise ValueError('Evidence graph does not match the source')
     if not rows:
         return Assessment(digest, ())
     catalog = _catalog(source) if indexed else []
@@ -311,7 +321,8 @@ def _validate(source, response, *, indexed, normalize_fields, arguments=False, e
                     segments[block.id, q] = Segment(block.id, block.page, start, q, index, ordinal)
                 locations[block.id, q].append((block.page, start, context.allows(q)))
 
-    graph, _ = prepare_evidence(source, limit=None)
+    if graph is None:
+        graph, _ = prepare_evidence(source, limit=None)
     names = {node.id: node.name for node in graph.nodes}
     by_address = defaultdict(list)
     for edge in graph.edges:

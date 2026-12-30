@@ -1,0 +1,76 @@
+{
+  "model": "deepseek-flash-1214",
+  "contract": "semantic-v2",
+  "generation": "v4",
+  "replay": [
+    {
+      "id": "r2",
+      "original_facts": 4,
+      "fact_links": 2,
+      "literal_passages": 4
+    },
+    {
+      "id": "r5",
+      "original_facts": 2,
+      "fact_links": 0,
+      "literal_passages": 3
+    },
+    {
+      "id": "r7",
+      "original_facts": 0,
+      "fact_links": 0,
+      "literal_passages": 3
+    },
+    {
+      "id": "r8",
+      "original_facts": 0,
+      "fact_links": 0,
+      "literal_passages": 3
+    },
+    {
+      "id": "r12",
+      "original_facts": 2,
+      "fact_links": 1,
+      "literal_passages": 5
+    }
+  ],
+  "synthetic": {
+    "state": "passed",
+    "model": "deepseek-flash-1214",
+    "calls": [
+      "semantic",
+      "completion"
+    ],
+    "times_ms": {
+      "semantic": 3467,
+      "completion": 8576
+    },
+    "sentences": 8,
+    "verdicts": {
+      "corroborated": 2,
+      "rejected": 6
+    },
+    "fact_links": 2,
+    "passages": 0,
+    "tables": 1,
+    "slides": 5,
+    "layouts": [
+      "title",
+      "text",
+      "text",
+      "text",
+      "closing"
+    ]
+  },
+  "revision": {
+    "times_ms": {
+      "completion": 2932
+    },
+    "code": null,
+    "exact": true,
+    "count": 3,
+    "ids": true,
+    "target": true,
+    "other": true
+  }
+}

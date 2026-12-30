@@ -7,6 +7,7 @@ import pytest
 
 os.environ["PM_ENVIRONMENT"] = "test"
 os.environ["PM_ML_ADAPTER"] = "fixture"
+os.environ["PM_ML_SEMANTIC"] = "off"
 os.environ["PM_AUTH_REQUESTS_PER_MINUTE"] = "1000"
 os.environ["PM_CSRF_REQUESTS_PER_MINUTE"] = "1000"
 os.environ["PM_GLOBAL_AUTH_REQUESTS_PER_MINUTE"] = "10000"

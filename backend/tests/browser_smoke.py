@@ -196,8 +196,8 @@ def check_provider_failures(page):
     create = page.get_by_role("button", name="Создать презентацию", exact=True)
     for index, (scenario, code, message) in enumerate(
         (
-            ("timeout", "ML_PROVIDER_TIMEOUT", "GigaChat не успел ответить."),
-            ("quota", "ML_PROVIDER_BUSY", "GigaChat отклонил запрос из-за лимита."),
+            ("timeout", "ML_PROVIDER_TIMEOUT", "Модель не успела ответить."),
+            ("quota", "ML_PROVIDER_BUSY", "Сервис генерации отклонил запрос из-за лимита."),
         ),
         start=1,
     ):

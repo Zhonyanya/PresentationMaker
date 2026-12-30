@@ -31,6 +31,7 @@ from .deck_plan import (
 )
 from .grounding import attach_source_quotes, restore_percentage_scopes, select_source_passages
 from .prompts import build_generation_prompt, build_revision_prompt, get_prompt_version
+from .semantic_focus import FOCUS_INSTRUCTION, semantic_focus
 from .source_document import (
     evidence_payload,
     prepare_evidence,
@@ -530,6 +531,14 @@ def _generate(
         if verbatim:
             payload['verbatim_blocks'] = list(verbatim)
         plan_schema(schema, target_count, verbatim)
+    if version == 'v4':
+        focus = semantic_focus(
+            report, graph, selected, references if planned else None,
+            remaining=lambda: remaining_seconds(deadline),
+        )
+        if focus:
+            payload['semantic_focus'] = focus
+            system += FOCUS_INSTRUCTION
     result = request_document(
         system=system,
         payload=payload, schema=schema, timeout=remaining_seconds(deadline),

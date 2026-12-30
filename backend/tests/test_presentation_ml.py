@@ -532,6 +532,7 @@ def test_sdk_transport_disables_retries_and_validates_payload(monkeypatch, docum
             return SimpleNamespace(choices=[SimpleNamespace(
                 finish_reason="stop", message=SimpleNamespace(content=json.dumps(document)))])
 
+    monkeypatch.setenv("PM_ML_PROVIDER", "gigachat")
     monkeypatch.setenv("GIGACHAT_CREDENTIALS", "synthetic-test-key")
     monkeypatch.setenv("GIGACHAT_MODEL", "test-model")
     monkeypatch.setattr(gigachat, "GigaChat", FakeClient)
@@ -560,6 +561,7 @@ def test_transport_rejects_incomplete_or_invalid_output(monkeypatch, reason, con
     client.chat.return_value = SimpleNamespace(choices=[SimpleNamespace(
         finish_reason=reason, message=SimpleNamespace(content=content))])
     monkeypatch.setattr(gigachat, "GigaChat", lambda **_: client)
+    monkeypatch.setenv("PM_ML_PROVIDER", "gigachat")
     monkeypatch.setenv("GIGACHAT_CREDENTIALS", "synthetic-test-key")
     monkeypatch.setenv("GIGACHAT_MODEL", "test-model")
     with pytest.raises(error) as caught:
