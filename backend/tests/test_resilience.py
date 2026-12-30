@@ -142,6 +142,10 @@ def test_full_regeneration_can_replace_slide_ids(client, monkeypatch):
     )
     assert response.status_code == 202
     output = copy.deepcopy(before["document"])
+    output["slides"][-1:-1] = [
+        {"layout": "text", "title": f"Extra {i}", "body": "Additional content"}
+        for i in range(2)
+    ]
     for index, slide in enumerate(output["slides"]):
         slide["id"] = f"regenerated-{index}"
     monkeypatch.setattr(worker, "call_ml", lambda *args: output)
@@ -150,6 +154,27 @@ def test_full_regeneration_can_replace_slide_ids(client, monkeypatch):
     assert after["document"] == output
     assert after["document_token"] != before["document_token"]
     assert after["requested_slide_count"] == 10
+    assert after["slide_count"] == 10
+
+
+def test_impossible_slide_count_preserves_current_document(client, monkeypatch, document):
+    _, token = register(client)
+    accepted = generate(client, token).json()
+    assert execute(client, accepted)["status"] == "succeeded"
+    before = read(client, accepted)
+    response = client.post(
+        f"/api/v1/presentations/{accepted['presentation_id']}/generations",
+        json={
+            "text": "Новый доклад " * 20,
+            "slideCount": 10,
+            "base_document_token": before["document_token"],
+        },
+        headers=headers(token, "bad-size"),
+    )
+    assert response.status_code == 202
+    monkeypatch.setattr(worker, "call_ml", lambda *args: document)
+    assert execute(client, response.json())["error"]["code"] == "INVALID_ML_RESPONSE"
+    assert read(client, accepted) == before
 
 
 def test_regeneration_failure_keeps_source_and_requested_count(client, database, monkeypatch):

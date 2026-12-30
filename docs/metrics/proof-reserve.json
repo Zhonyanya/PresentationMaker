@@ -1,0 +1,226 @@
+{
+  "baseline": "583290d99bbfcf29041fc7e8bd6f78ee19323d7d",
+  "candidate": "bde7d1dba824d44b34e05e6024deb23d38cc1934",
+  "cases": {
+    "tcsg": {
+      "sentences": 50,
+      "proposed": 8,
+      "decisions": {
+        "unconfirmed": 3,
+        "schema": 3,
+        "measurement": 2
+      },
+      "response": "8bb2fc7d9cbaa9b991fa79f4cbe0af57f6be63fb5928ecf8399335f6dda31b41",
+      "existing": 0,
+      "original": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before": {
+        "total": 0,
+        "matched": 0,
+        "local": 0,
+        "quotes": 3,
+        "links": 0
+      },
+      "after": {
+        "total": 1,
+        "matched": 0,
+        "local": 1,
+        "quotes": 3,
+        "links": 0
+      },
+      "control": {
+        "added": 1,
+        "identical": true
+      },
+      "normalized": {
+        "unconfirmed": 3,
+        "schema": 3,
+        "measurement": 2
+      },
+      "multiple": 3,
+      "parsed": 0
+    },
+    "vk": {
+      "sentences": 320,
+      "proposed": 8,
+      "decisions": {
+        "unconfirmed": 5,
+        "schema": 1,
+        "measurement": 2
+      },
+      "response": "6751e8c471aceacf0be78d245f1b8e1b1f3076ae6d749bf5d2f920cc5b84199f",
+      "existing": 3,
+      "original": "98428015c17159bd0de0b041ab7a887c190cac8a6fadd26f11b9c446d61b7af0",
+      "before": {
+        "total": 3,
+        "matched": 0,
+        "local": 0,
+        "quotes": 5,
+        "links": 0
+      },
+      "after": {
+        "total": 4,
+        "matched": 0,
+        "local": 1,
+        "quotes": 5,
+        "links": 0
+      },
+      "control": {
+        "added": 1,
+        "identical": true
+      },
+      "normalized": {
+        "unconfirmed": 6,
+        "schema": 1,
+        "measurement": 1
+      },
+      "multiple": 3,
+      "parsed": 0
+    },
+    "svcb": {
+      "sentences": 79,
+      "proposed": 8,
+      "decisions": {
+        "period": 1,
+        "schema": 5,
+        "unconfirmed": 2
+      },
+      "response": "7f85c593e46e48b9d3e75fd26b7407d332ed3ce3187b7504cd305309f062ea35",
+      "existing": 1,
+      "original": "7efd393ec93c2ffe0acdaa31f6ce71e1905f1e74b92f93e2a4ff653d6d2673e5",
+      "before": {
+        "total": 1,
+        "matched": 0,
+        "local": 0,
+        "quotes": 2,
+        "links": 0
+      },
+      "after": {
+        "total": 1,
+        "matched": 0,
+        "local": 0,
+        "quotes": 2,
+        "links": 0
+      },
+      "control": {
+        "added": 0,
+        "identical": true
+      },
+      "normalized": {
+        "period": 1,
+        "schema": 5,
+        "unconfirmed": 2
+      },
+      "multiple": 0,
+      "parsed": 0
+    },
+    "sibn": {
+      "sentences": 146,
+      "proposed": 8,
+      "decisions": {
+        "measurement": 3,
+        "comparison_period": 1,
+        "schema": 3,
+        "unconfirmed": 1
+      },
+      "response": "d2e7e88012b3cdb72d0f4a33b01701b10cb6ff58416525af30a9bde72d683562",
+      "existing": 0,
+      "original": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before": {
+        "total": 0,
+        "matched": 0,
+        "local": 0,
+        "quotes": 1,
+        "links": 0
+      },
+      "after": {
+        "total": 0,
+        "matched": 0,
+        "local": 0,
+        "quotes": 1,
+        "links": 0
+      },
+      "control": {
+        "added": 0,
+        "identical": true
+      },
+      "normalized": {
+        "measurement": 3,
+        "comparison_period": 1,
+        "schema": 3,
+        "unconfirmed": 1
+      },
+      "multiple": 0,
+      "parsed": 0
+    },
+    "ind": {
+      "sentences": 220,
+      "proposed": 8,
+      "decisions": {
+        "unconfirmed": 4,
+        "schema": 2,
+        "measurement": 2
+      },
+      "response": "d0d228e48ca1b1e19a629a94e759f7ca3c928755264df493c8ce8098a3fe7746",
+      "existing": 1,
+      "original": "ca1334c72511cae0a6640b06d82e979457cd4bbfe7f0f6c48b76b52b87fc70c6",
+      "before": {
+        "total": 1,
+        "matched": 0,
+        "local": 0,
+        "quotes": 4,
+        "links": 0
+      },
+      "after": {
+        "total": 1,
+        "matched": 0,
+        "local": 0,
+        "quotes": 4,
+        "links": 0
+      },
+      "control": {
+        "added": 0,
+        "identical": true
+      },
+      "normalized": {
+        "unconfirmed": 4,
+        "schema": 2,
+        "measurement": 2
+      },
+      "multiple": 2,
+      "parsed": 0
+    },
+    "carm": {
+      "sentences": 69,
+      "proposed": 8,
+      "decisions": {
+        "unconfirmed": 8
+      },
+      "response": "9c0d9aa97a3ca79ca5508d8de55e071a91f2900ec82346a1f01d458778703f7f",
+      "existing": 0,
+      "original": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before": {
+        "total": 0,
+        "matched": 0,
+        "local": 0,
+        "quotes": 5,
+        "links": 0
+      },
+      "after": {
+        "total": 0,
+        "matched": 0,
+        "local": 0,
+        "quotes": 5,
+        "links": 0
+      },
+      "control": {
+        "added": 0,
+        "identical": true
+      },
+      "normalized": {
+        "unconfirmed": 8
+      },
+      "multiple": 7,
+      "parsed": 0
+    }
+  }
+}

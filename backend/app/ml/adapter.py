@@ -28,6 +28,11 @@ class ModuleAdapter:
                 503, "ML_CAPABILITY_UNAVAILABLE", "ML не подтвердил сохранение ID слайдов."
             )
         try:
+            if "source" in inputs and not getattr(self.module, "SUPPORTS_SOURCE_DOCUMENT", False):
+                text_length = len(inputs["text"].encode("utf-16-le")) // 2
+                if "mode" in inputs or not 100 <= text_length <= 60_000:
+                    raise NotImplementedError("Structured sources are unsupported by this module")
+                inputs = {key: value for key, value in inputs.items() if key != "source"}
             result = function(**inputs)
             if inspect.isawaitable(result):
                 result = asyncio.run(result)
@@ -47,7 +52,22 @@ class FixtureAdapter:
         if settings.fixture_failure:
             raise AppError(502, "GENERATION_FAILED", "Тестовая ошибка ML.")
         if kind == "generate":
-            return json.loads((Path(__file__).parent / "fixtures" / "all-layouts.json").read_text())
+            path = Path(__file__).parent / "fixtures" / "all-layouts.json"
+            document = json.loads(path.read_text(encoding="utf-8"))
+            count = inputs["slideCount"]
+            cover, section, *content, closing = document["slides"]
+            # Short decks need space for content. Only include the section when
+            # all six layouts fit, keeping the original IDs for targeted edits.
+            middle = content[:count - 2] if count < 6 else [section, *content]
+            for number in range(6, count):
+                middle.append({
+                    "layout": "text",
+                    "id": f"fixture-extra-{number}",
+                    "title": f"Пример {number}",
+                    "body": "Дополнительный слайд тестовой презентации.",
+                })
+            document["slides"] = [cover, *middle, closing]
+            return document
         # Deterministic fixture only: preserves identities and modifies an explicit target's notes.
         document = copy.deepcopy(inputs["document"])
         targets = inputs.get("target_slide_ids") or [document["slides"][0]["id"]]

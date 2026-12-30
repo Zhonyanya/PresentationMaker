@@ -1,0 +1,89 @@
+{
+  "unit": "ms",
+  "fixture": "site-local/MBNK",
+  "provider": "saved-deck",
+  "before": {
+    "load": [
+      1500,
+      1461,
+      1505
+    ],
+    "prepare_evidence": [
+      3273,
+      2896,
+      4675
+    ],
+    "pre": [
+      4832,
+      4414,
+      6238
+    ],
+    "request": [
+      "146c0d9cbbc2f3e5",
+      "146c0d9cbbc2f3e5",
+      "146c0d9cbbc2f3e5"
+    ],
+    "diagnose": [
+      538,
+      541,
+      576
+    ],
+    "total": [
+      5376,
+      4961,
+      6820
+    ],
+    "marked": [
+      0,
+      0,
+      0
+    ],
+    "count": [
+      8,
+      8,
+      8
+    ]
+  },
+  "after": {
+    "load": [
+      874,
+      1085,
+      878
+    ],
+    "prepare_evidence": [
+      5212,
+      3578,
+      2575
+    ],
+    "pre": [
+      6152,
+      4738,
+      3510
+    ],
+    "request": [
+      "146c0d9cbbc2f3e5",
+      "146c0d9cbbc2f3e5",
+      "146c0d9cbbc2f3e5"
+    ],
+    "diagnose": [
+      532,
+      527,
+      519
+    ],
+    "total": [
+      6691,
+      5272,
+      4035
+    ],
+    "marked": [
+      1,
+      1,
+      1
+    ],
+    "count": [
+      8,
+      8,
+      8
+    ]
+  }
+}

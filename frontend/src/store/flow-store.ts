@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { brandbookSchema, type Brandbook } from '@/domain/brandbook'
+import type { ThemeId } from '@/theme/presentation-theme'
 import { z } from 'zod'
 import { ApiError, presentationApi, type GenerationStageId } from '@/api'
 import { toApiError } from '@/api/errors'
@@ -12,6 +13,7 @@ import { useEditorStore } from './editor-store'
 export type View = 'create' | 'generating' | 'editor'
 
 export interface SourceDraft {
+  themeId?: ThemeId
   brandbook?: Brandbook
   text: string
   title: string

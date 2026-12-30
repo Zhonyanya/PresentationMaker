@@ -2,7 +2,11 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNod
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { generateRequestSchema, LIMITS, type GenerateRequest } from '@/domain/presentation'
+import { generateRequestSchema, LIMITS } from '@/domain/presentation'
+import {
+  serverGenerateRequestSchema, sourceDocumentSchema, SOURCE_TEXT_MAX,
+  type ServerGenerateRequest, type PdfSourceImport, type PhotoSourceImport, type SourceAttachment, type SourceDocument,
+} from '@/domain/source-document'
 import { demoExamples, type DemoExample } from '@/data/demo-examples'
 import { useFlowStore } from '@/store/flow-store'
 import { useEditorStore } from '@/store/editor-store'
@@ -11,7 +15,13 @@ import { Label } from '@/components/ui/label'
 import { AppHeader } from '@/components/app/AppHeader'
 import { EASE_OUT_EXPO, fadeUp, lineReveal, stagger } from '@/components/app/motion'
 import { BrandbookField } from './BrandbookField'
+import { ScanPages } from './ScanPages'
+import { isPhoto, scanAttachment } from '@/domain/scan'
+import { toApiError } from '@/api/errors'
 import { SourceTextField } from './SourceTextField'
+import { useSourceFileImport } from './useSourceFileImport'
+import { pdfImportNotes } from './import-notes'
+import { FileImportError, readSourceFile } from '@/lib/file-import'
 import { SlideCountField } from './SlideCountField'
 import { ExampleList } from './ExampleList'
 import { DraftBanner } from './DraftBanner'
@@ -64,8 +74,15 @@ function SectionLabel({ number, title, aside }: { number: string; title: string;
   )
 }
 
-export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, serverMode = false, headerSlot, notice, startAtWorkspace = false }: {
-  onGenerate?: (request: GenerateRequest) => void
+export function CreatePage({
+  onGenerate, onOpenCurrent, onDiscardCurrent, serverMode = false, headerSlot, notice,
+  startAtWorkspace = false, sourceAttachment, setSourceAttachment, readPdfSource, readPhotoSource,
+}: {
+  onGenerate?: (request: ServerGenerateRequest) => void
+  sourceAttachment?: SourceAttachment | null
+  setSourceAttachment?: (attachment: SourceAttachment | null) => void
+  readPhotoSource?: (file: File, signal: AbortSignal) => Promise<PhotoSourceImport>
+  readPdfSource?: (file: File, signal: AbortSignal) => Promise<PdfSourceImport>
   onOpenCurrent?: () => void
   /** Серверный режим: забыть текущую презентацию, чтобы следующая генерация создала новую */
   onDiscardCurrent?: () => void
@@ -78,6 +95,7 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
   startAtWorkspace?: boolean
 } = {}) {
   const titleId = useId()
+  const themeIdInput = useId()
   const textId = useId()
   const workspaceRef = useRef<HTMLDivElement>(null)
   const examplesRef = useRef<HTMLDivElement>(null)
@@ -89,9 +107,102 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
   const savedAt = useEditorStore((s) => s.savedAt)
   const closeEditor = useEditorStore((s) => s.close)
   const [brandbookLoading, setBrandbookLoading] = useState(false)
-  const [sourceLoading, setSourceLoading] = useState(false)
-  const importing = sourceLoading || brandbookLoading
+  const importing = brandbookLoading
   const [errors, setErrors] = useState<FieldErrors>({})
+  const maxTextLength = serverMode ? SOURCE_TEXT_MAX : LIMITS.sourceTextMax
+  const [progress, setProgress] = useState('')
+  const { importFile, loading, cancelImport } = useSourceFileImport(async (file, signal, rest, replace) => {
+    setProgress('')
+    const extension = file.name.split('.').pop()?.toLowerCase()
+    const files = [file, ...rest]
+    if (rest.length && (!readPhotoSource || !files.every(isPhoto))) {
+      throw new FileImportError('Вместе можно загрузить только фотографии. Документы выбирайте по одному.')
+    }
+    if (readPhotoSource && setSourceAttachment && isPhoto(file)) {
+      let pages = sourceAttachment?.pages ?? []
+      if (replace === undefined && pages.length + files.length > 250) {
+        throw new FileImportError('В одном документе может быть до 250 страниц.')
+      }
+      const failures: string[] = []
+      try {
+        for (const [i, photo] of files.entries()) {
+          if (signal.aborted) return
+          setProgress(`Распознаём фото ${i + 1} из ${files.length}`)
+          try {
+            if (photo.size > 10_000_000) throw new FileImportError('Фото больше 10 МБ.')
+            if (/[.](heic|heif)$/i.test(photo.name) && photo.type !== 'image/jpeg') {
+              throw new FileImportError('Сохраните снимок как JPEG, PNG или WebP.')
+            }
+            const { blocks, review } = await readPhotoSource(photo, signal)
+            if (signal.aborted) return
+            const next = pages.slice()
+            next.splice(replace ?? next.length, replace === undefined ? 0 : 1, { file: photo, blocks, review })
+            const attachment = scanAttachment(next, sourceAttachment?.compare)
+            setSourceAttachment(attachment)
+            pages = next
+          } catch (error) {
+            if (signal.aborted) return
+            failures.push(`${photo.name} — ${error instanceof FileImportError ? error.message : toApiError(error).message}`)
+          }
+        }
+        if (failures.length) {
+          throw new FileImportError(`Не загружено: ${failures.length}. ${failures.slice(0, 3).join(' ')}`)
+        }
+      } finally {
+        if (!signal.aborted) setProgress('')
+      }
+      return
+    }
+    if (readPdfSource && setSourceAttachment && (extension === 'pdf' || extension === 'docx')) {
+      if (file.size > 10_000_000) throw new FileImportError('Файл больше 10 МБ.')
+      let source: SourceDocument
+      let unreadablePages: number[] | undefined
+      let importNotes: string[] = []
+      if (extension === 'pdf') {
+        setProgress('Читаем PDF и извлекаем текст, таблицы и иллюстрации…')
+        const { unreadable_pages: unreadable, import_report: report, blocks } = await readPdfSource(file, signal)
+        if (signal.aborted) return
+        unreadablePages = unreadable
+        if (unreadable?.length) {
+          const pages = unreadable.slice(0, 8).join(', ')
+          const remaining = unreadable.length > 8 ? ` и ещё ${unreadable.length - 8}` : ''
+          toast.warning('PDF загружен частично', {
+            description: `Проверьте текст и порядок блоков на страницах ${pages}${remaining}. Часть данных могла не распознаться.`,
+          })
+        }
+        importNotes = pdfImportNotes(report)
+        source = { blocks }
+      } else {
+        const { readDocxSource, docxEvidenceBlocks } = await import('@/lib/docx-presentation')
+        const { blocks, imagesWithoutOcr } = await readDocxSource(file, { preview: false })
+        if (imagesWithoutOcr) {
+          if (!blocks.some(block => block.kind !== 'illustration' || block.caption.trim())) {
+            throw new FileImportError('В DOCX нашлись только изображения без подписей. Загрузите их как фотографии или сохраните документ в PDF.')
+          }
+          importNotes = [`Изображений в DOCX без распознавания текста — ${imagesWithoutOcr}. Если на них есть важные данные, добавьте их в текст документа.`]
+        }
+        const parsed = sourceDocumentSchema.safeParse({ blocks: docxEvidenceBlocks(blocks) })
+        if (!parsed.success) throw new FileImportError('В DOCX нет доступного содержимого или слишком много блоков.')
+        source = parsed.data
+      }
+      if (signal.aborted) return
+      setSourceAttachment({ name: file.name, document: source, compare: false, unreadablePages, importNotes })
+    } else {
+      const imported = await readSourceFile(file)
+      const text = imported.text.trim()
+      if (signal.aborted) return
+      if (!text) throw new FileImportError('В файле нет текста.')
+      if (text.length > maxTextLength) {
+        throw new FileImportError(`В файле больше ${maxTextLength.toLocaleString('ru-RU')} символов. Разделите доклад на части.`)
+      }
+      setSourceAttachment?.(null)
+      setDraft({ text })
+      if (imported.pagesWithoutText.length) {
+        toast.warning('PDF загружен частично', { description: `Страницы без текста: ${imported.pagesWithoutText.slice(0, 8).join(', ')}` })
+      }
+    }
+    setErrors({})
+  })
 
   // Параллакс обложки: заголовок уходит вверх быстрее колоды — появляется глубина
   const reduceMotion = useReducedMotion()
@@ -105,13 +216,24 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault()
-    if (importing) return
-    const result = generateRequestSchema.safeParse({
-      brandbook: draft.brandbook,
-      text: draft.text,
+    if (loading || importing) return
+    const text = draft.text.trim()
+    const settings = {
       title: draft.title.trim() || undefined,
+      brandbook: draft.brandbook,
       slideCount: draft.slideCount,
-    })
+    }
+    if (!sourceAttachment && text.length > maxTextLength) {
+      setErrors({ text: `Текст слишком длинный — максимум ${maxTextLength.toLocaleString('ru-RU')} символов` })
+      document.getElementById(textId)?.focus()
+      return
+    }
+    const source = sourceAttachment?.document ?? (serverMode && text.length >= LIMITS.sourceTextMin
+      ? { blocks: [{ id: 'text-1', kind: 'text' as const, text }] }
+      : undefined)
+    const result = source ? serverGenerateRequestSchema.safeParse({
+      ...settings, source, themeId: draft.themeId, mode: sourceAttachment?.compare ? 'comparisons' : undefined,
+    }) : generateRequestSchema.safeParse({ ...settings, text })
     if (!result.success) {
       const next: FieldErrors = {}
       for (const issue of result.error.issues) {
@@ -147,6 +269,8 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
   }
 
   const pickExample = (example: DemoExample) => {
+    if (loading) return
+    setSourceAttachment?.(null)
     setDraft({ text: example.text, title: example.title, slideCount: example.slideCount })
     setErrors({})
     toast.success('Пример загружен', { description: example.label })
@@ -162,7 +286,7 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
     <div className="min-h-dvh">
       <SiteCursor />
       <JumpCurtain phase={curtain.phase} label={curtain.label} />
-      <AppHeader>{headerSlot}</AppHeader>
+      <AppHeader showTemporaryTheme={!serverMode}>{headerSlot}</AppHeader>
 
       {/* ——— Обложка ——— */}
       <section className="mx-auto w-full max-w-[1280px] px-5 pt-10 sm:px-8 lg:pt-14">
@@ -304,11 +428,26 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
                 </p>
               </div>
 
+              {serverMode && (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={themeIdInput} className="eyebrow">Оформление слайдов</Label>
+                  <select id={themeIdInput} value={draft.themeId ?? ''} className="w-full rounded border border-input bg-card px-3 py-2 text-sm"
+                    onChange={(event) => setDraft({ themeId: event.currentTarget.value === 'urfu' ? 'urfu' : undefined })}>
+                    <option value="">Нейтральное</option>
+                    <option value="urfu">УрФУ</option>
+                  </select>
+                </div>
+              )}
+
+              {loading && progress && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-input bg-card p-3">
+                  <p role="status" className="text-sm">{progress}</p>
+                  <Button type="button" size="sm" variant="outline" onClick={cancelImport}>Отменить загрузку</Button>
+                </div>
+              )}
               <SourceTextField
                 id={textId}
                 value={draft.text}
-                loading={sourceLoading}
-                onLoading={setSourceLoading}
                 onChange={(text) => {
                   setDraft({ text })
                   if (errors.text) setErrors((e) => ({ ...e, text: undefined }))
@@ -316,6 +455,40 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
                 error={errors.text}
                 onSubmitShortcut={() => submit()}
                 onShowExamples={showExamples}
+                importFile={importFile}
+                loading={loading}
+                maxLength={maxTextLength}
+                acceptPdf
+                acceptPhoto={Boolean(readPhotoSource && setSourceAttachment)}
+                attachment={sourceAttachment && (
+                  <div className="space-y-3 rounded border border-input bg-card p-4">
+                    <p className="break-all text-sm">{sourceAttachment.name}</p>
+                    {sourceAttachment.importNotes?.map(note => (
+                      <p className="text-sm" key={note}>{note}</p>
+                    ))}
+                    {!!sourceAttachment.unreadablePages?.length && (
+                      <p className="text-sm font-medium text-destructive">
+                        PDF загружен частично. Проверьте страницы {sourceAttachment.unreadablePages.join(', ')}.
+                        Часть материала могла не попасть в презентацию.
+                      </p>
+                    )}
+                    {sourceAttachment.pages && (
+                      <ScanPages pages={sourceAttachment.pages} disabled={loading}
+                        update={pages => setSourceAttachment?.(pages.length ? scanAttachment(pages, sourceAttachment.compare) : null)}
+                        replace={(photo, i) => void importFile(photo, [], i)} />
+                    )}
+                    {sourceAttachment.document.blocks.some((block) => block.kind === 'table' && block.comparable !== false) && (
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={sourceAttachment.compare} disabled={loading}
+                          onChange={(event) => setSourceAttachment?.({ ...sourceAttachment, compare: event.currentTarget.checked })} />
+                        Создать слайды со сравнениями из таблиц
+                      </label>
+                    )}
+                    <Button type="button" size="sm" variant="ghost" disabled={loading} onClick={() => setSourceAttachment?.(null)}>
+                      {sourceAttachment.pages ? 'Убрать все страницы' : 'Убрать файл'}
+                    </Button>
+                  </div>
+                )}
               />
 
               <BrandbookField value={draft.brandbook} onChange={(brandbook) => setDraft({ brandbook })} loading={brandbookLoading} onLoading={setBrandbookLoading} />
@@ -325,7 +498,7 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
                   <kbd className="font-sans font-medium text-foreground">Ctrl + Enter</kbd> — создать, не отрывая рук от клавиатуры
                 </p>
                 <Magnetic className="w-full sm:w-auto">
-                  <Button type="submit" disabled={importing} size="xl" className="group w-full sm:w-auto">
+                  <Button type="submit" size="xl" className="group w-full sm:w-auto" disabled={loading || importing}>
                     Создать презентацию
                     <ArrowRight className="transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" />
                   </Button>
@@ -383,7 +556,7 @@ export function CreatePage({ onGenerate, onOpenCurrent, onDiscardCurrent, server
       <footer className="border-t border-border">
         <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-5 py-6 sm:px-8">
           <span className="font-display text-[15px] italic text-muted-foreground">Презентатор</span>
-          <span className="eyebrow">Оформление слайдов · Базовая тема или ваш брендбук</span>
+          {!serverMode && <span className="eyebrow">Оформление слайдов — временная тема</span>}
         </div>
       </footer>
     </div>

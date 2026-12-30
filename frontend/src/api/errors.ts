@@ -30,14 +30,16 @@ const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
 export class ApiError extends Error {
   readonly code: ApiErrorCode
   readonly status?: number
+  readonly requestId?: string
   /** Технические подробности — для консоли и отчёта разработчикам, не для пользователя */
   readonly details?: unknown
 
-  constructor(code: ApiErrorCode, options: { message?: string; status?: number; details?: unknown } = {}) {
+  constructor(code: ApiErrorCode, options: { message?: string; status?: number; requestId?: string; details?: unknown } = {}) {
     super(options.message ?? DEFAULT_MESSAGES[code])
     this.name = 'ApiError'
     this.code = code
     this.status = options.status
+    this.requestId = options.requestId
     this.details = options.details
   }
 

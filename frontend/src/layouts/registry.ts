@@ -8,6 +8,7 @@ import { bulletsLayout } from './definitions/bullets'
 import { twoColumnLayout } from './definitions/two-column'
 import { sectionLayout } from './definitions/section'
 import { closingLayout } from './definitions/closing'
+import { canPlaceLeadOnSide } from './text-compositions'
 
 /**
  * Реестр макетов. Порядок здесь = порядок в меню выбора макета.
@@ -30,15 +31,30 @@ export function getLayout<L extends SlideLayout>(layout: L): LayoutDefinition<L>
 
 export function buildSlideScene(slide: Slide, ctx: RenderContext): SlideScene {
   const definition = getLayout(slide.layout) as LayoutDefinition<typeof slide.layout>
-  return (definition.buildScene as (s: SlideOf<typeof slide.layout>, c: RenderContext) => SlideScene)(slide, ctx)
+  const scene = (definition.buildScene as (s: SlideOf<typeof slide.layout>, c: RenderContext) => SlideScene)(slide, ctx)
+  const artwork = ctx.theme.artwork
+  if (!artwork) return scene
+  const isCover = slide.layout === 'title' || slide.layout === 'closing'
+  return { ...scene, backgroundImage: isCover ? artwork.cover : artwork.content }
 }
 
 /** Контекст рендера для каждого слайда: номер, общий счётчик, номер раздела. */
 export function buildRenderContexts(slides: Slide[], theme: PresentationTheme): RenderContext[] {
   let section = 0
+  let previousLead: RenderContext['leadPlacement']
   return slides.map((slide, index) => {
     if (slide.layout === 'section') section += 1
-    return { theme, number: index + 1, total: slides.length, sectionNumber: Math.max(section, 1) }
+    let leadPlacement: RenderContext['leadPlacement']
+    if (slide.layout === 'text' && slide.body.trim() && !slide.sourceMaterial && !slide.composition
+        && (slide.textStyle === undefined || slide.textStyle === 'lead')) {
+      if (previousLead === 'top') leadPlacement = canPlaceLeadOnSide(slide) ? 'side' : 'inline'
+      else leadPlacement = previousLead === 'side' ? 'inline' : 'top'
+    }
+    previousLead = leadPlacement
+    return {
+      theme, number: index + 1, total: slides.length, sectionNumber: Math.max(section, 1),
+      leadPlacement,
+    }
   })
 }
 

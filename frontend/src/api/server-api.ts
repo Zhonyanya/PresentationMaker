@@ -1,8 +1,18 @@
 import { z } from 'zod'
-import { generateRequestSchema, presentationSchema, type GenerateRequest } from '@/domain/presentation'
+import { presentationSchema } from '@/domain/presentation'
+import { photoSourceImportSchema, pdfSourceImportSchema, serverGenerateRequestSchema, type ServerGenerateRequest } from '@/domain/source-document'
 import { ApiError } from './errors'
 
 const userSchema = z.object({ id: z.string().uuid(), login: z.string() })
+const reviewSchema = z.object({
+  checked: z.number().int().nonnegative(), skipped: z.number().int().nonnegative(),
+  issues: z.array(z.object({
+    fragment: z.string(), quote: z.string(), page: z.number().int().nullable(),
+    block: z.string(), start: z.number().int(), stop: z.number().int(),
+    reason: z.enum(['scope', 'status', 'metric', 'event', 'number', 'other']),
+  })),
+})
+export type SlideReview = z.infer<typeof reviewSchema>
 const libraryItemSchema = z.object({
   presentation_id: z.string().uuid(), title: z.string().nullable(), slide_count: z.number().int().nullable(),
   updated_at: z.string(), active: z.boolean(),
@@ -30,12 +40,12 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
   let csrfToken: string | null = null
   let identity = 0
 
-  async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
+  async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}, timeoutMs = config.requestTimeoutMs ?? 20000): Promise<T> {
     const controller = new AbortController()
     const abort = () => controller.abort()
     init.signal?.addEventListener('abort', abort, { once: true })
     if (init.signal?.aborted) controller.abort()
-    const timeout = setTimeout(abort, config.requestTimeoutMs ?? 20000)
+    const timeout = setTimeout(abort, timeoutMs)
     const epoch = identity
     try {
       const response = await doFetch(`${config.baseUrl}/api/v1${path}`, {
@@ -64,6 +74,7 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
           globalThis.dispatchEvent?.(new Event('pm:unauthorized'))
         }
         throw new ApiError(code, { status: response.status, message: parsed.success ? parsed.data.error.message : undefined,
+          requestId: parsed.success ? parsed.data.request_id : undefined,
           details: parsed.success ? { code: parsed.data.error.code, request_id: parsed.data.request_id } : undefined })
       }
       if (malformed) throw new ApiError('invalid_response')
@@ -111,6 +122,10 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
 
   return {
     forget() { identity++; csrfToken = null },
+    review(id: string, token: string, slide: number, signal: AbortSignal) {
+      return post(`/presentations/${encodeURIComponent(id)}/review`,
+        { document_token: token, slide }, reviewSchema, undefined, signal)
+    },
     /** Свои презентации: названия и даты, без текстов и слайдов */
     async list(signal?: AbortSignal) { return (await request('/presentations', librarySchema, { signal })).presentations },
     /** Безвозвратно стирает исходный текст и документ презентации */
@@ -130,8 +145,35 @@ export function createServerApi(config: { baseUrl: string; fetch?: typeof fetch;
     async logout() { await post('/auth/logout', {}, z.null()); csrfToken = null },
     current(id: string, signal?: AbortSignal) { return request(`/presentations/${encodeURIComponent(id)}`, currentSchema, { signal }) },
     status(id: string, signal?: AbortSignal) { return request(`/jobs/${encodeURIComponent(id)}`, statusSchema, { signal }) },
-    async generate(body: GenerateRequest, key: string, signal?: AbortSignal, current?: CurrentPresentation) {
-      const parsed = generateRequestSchema.safeParse(body)
+    async previewPdf(file: File, signal?: AbortSignal) {
+      if (!csrfToken) await csrf()
+      const title = file.name.replace(/\.pdf$/i, '').trim().slice(0, 200) || 'Доклад'
+      const query = new URLSearchParams({ title })
+      return request(`/presentations/pdf-preview?${query}`, presentationSchema, {
+        method: 'POST',
+        body: file,
+        signal,
+        headers: { 'Content-Type': 'application/pdf', 'X-CSRF-Token': csrfToken! },
+      }, 180_000)
+    },
+    async readPhotoSource(file: File, signal?: AbortSignal) {
+      if (!csrfToken) await csrf()
+      return request('/presentations/photo-source', photoSourceImportSchema, {
+        method: 'POST', body: file, signal,
+        headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-CSRF-Token': csrfToken! },
+      }, 180_000)
+    },
+    async readPdfSource(file: File, signal?: AbortSignal) {
+      if (!csrfToken) await csrf()
+      return request('/presentations/pdf-source', pdfSourceImportSchema, {
+        method: 'POST',
+        body: file,
+        signal,
+        headers: { 'Content-Type': 'application/pdf', 'X-CSRF-Token': csrfToken! },
+      }, 180_000)
+    },
+    async generate(body: ServerGenerateRequest, key: string, signal?: AbortSignal, current?: CurrentPresentation) {
+      const parsed = serverGenerateRequestSchema.safeParse(body)
       if (!parsed.success) throw new ApiError('validation', { message: parsed.error.issues[0]?.message })
       return post(current ? `/presentations/${encodeURIComponent(current.presentation_id)}/generations` : '/presentations',
         { ...parsed.data, ...(current ? { base_document_token: current.document_token } : {}) }, acceptedSchema, key, signal)

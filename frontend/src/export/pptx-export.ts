@@ -2,7 +2,10 @@ import type PptxGenJS from 'pptxgenjs'
 import type { Presentation } from '@/domain/presentation'
 import { buildPresentationScenes } from '@/layouts/registry'
 import type { SceneElement, SceneText } from '@/layouts/scene'
-import { themeFor, type PresentationTheme } from '@/theme/presentation-theme'
+import { paragraphRuns } from '@/layouts/scene'
+import { tableCellStyle, visibleTableCells } from '@/layouts/source-material'
+import type { PresentationTheme } from '@/theme/presentation-theme'
+import { prepareThemeForExport, resolvePresentationTheme } from '@/theme/theme-presets'
 import { sanitizeText } from '@/lib/text'
 
 /**
@@ -28,14 +31,15 @@ type PptxSlide = ReturnType<PptxGenJS['addSlide']>
 function addText(slide: PptxSlide, element: SceneText) {
   if (element.paragraphs.length === 0) return
   const { style, box } = element
-  const runs = element.paragraphs.map((paragraph, index) => ({
-    text: sanitizeText(paragraph.text),
+  const runs = element.paragraphs.flatMap((paragraph, index) => paragraphRuns(paragraph).map((run, runIndex, parts) => ({
+    text: sanitizeText(run.text),
     options: {
-      breakLine: index < element.paragraphs.length - 1,
-      bullet: paragraph.bullet ? { indent: style.bulletIndent ?? 18 } : false,
+      breakLine: runIndex === parts.length - 1 && index < element.paragraphs.length - 1,
+      bullet: paragraph.bullet && runIndex === 0 ? { indent: style.bulletIndent ?? 18 } : false,
       paraSpaceAfter: index < element.paragraphs.length - 1 ? style.paragraphSpacing : 0,
+      ...(run.emphasized && { bold: true, color: hex(style.emphasisColor ?? style.color) }),
     },
-  }))
+  })))
   slide.addText(runs, {
     x: box.x,
     y: box.y,
@@ -66,19 +70,87 @@ function addElement(pptx: PptxGenJS, slide: PptxSlide, element: SceneElement) {
       break
     case 'image':
       slide.addImage({
-        path: element.src,
         ...element.box,
-        sizing: { type: 'contain', w: element.box.w, h: element.box.h },
+        ...(element.src.startsWith('data:image/png;base64,')
+          ? { data: element.src }
+          : { path: element.src, sizing: { type: 'contain', w: element.box.w, h: element.box.h } }),
       })
       break
+    case 'table': {
+      const { x, y, w, h } = element.box
+      const rows = visibleTableCells(element.rows, element.merges).map((row, index) => row.map((cell) => {
+        const style = tableCellStyle(element, index, cell.column)
+        return {
+          text: sanitizeText(cell.text),
+          options: {
+            rowspan: cell.rowspan,
+            colspan: cell.colspan,
+            ...(style && {
+              fill: { color: hex(style.fill) }, color: hex(style.color), bold: style.bold, align: style.align,
+            }),
+          },
+        }
+      }))
+      slide.addTable(rows, {
+        x, y, w, h,
+        colW: element.columnWidths,
+        autoPage: false,
+        fontSize: element.fontSize,
+        fontFace: element.fontFace,
+        margin: element.padding,
+        rowH: element.rowHeights,
+        border: { type: 'solid', color: 'CBD5E1', pt: 1 },
+        valign: 'middle',
+      })
+      break
+    }
+    case 'chart': {
+      const numberFormat = (decimals: number) => '0' + (decimals ? `.${'0'.repeat(decimals)}` : '')
+        + (element.unit ? `"${element.unit}"` : '')
+      slide.addChart(pptx.ChartType.bar, element.series.map((series) => ({
+        name: sanitizeText(series.label),
+        labels: element.categories.map(sanitizeText),
+        values: series.values,
+      })), {
+        ...element.box,
+        layout: element.plot,
+        barDir: 'col',
+        barGrouping: 'clustered',
+        chartColors: element.series.map((series) => hex(series.color)),
+        showLegend: true,
+        legendPos: 't',
+        legendFontFace: element.fontFace,
+        legendFontSize: element.labelSize,
+        legendColor: hex(element.textColor),
+        showValue: true,
+        dataLabelFormatCode: numberFormat(element.valueDecimals),
+        dataLabelColor: hex(element.textColor),
+        dataLabelFontFace: element.fontFace,
+        dataLabelFontSize: element.labelSize,
+        catAxisLabelFontFace: element.fontFace,
+        catAxisLabelFontSize: element.labelSize,
+        catAxisLabelColor: hex(element.textColor),
+        catAxisLineShow: false,
+        catAxisMajorTickMark: 'none',
+        valAxisLabelFontFace: element.fontFace,
+        valAxisLabelFontSize: element.labelSize,
+        valAxisLabelColor: hex(element.textColor),
+        valAxisLabelFormatCode: numberFormat(element.decimals),
+        valAxisLineShow: false,
+        valAxisMajorTickMark: 'none',
+        valAxisMinVal: 0,
+        valGridLine: { color: hex(element.gridColor), size: 0.5 },
+      })
+      break
+    }
     case 'text':
       addText(slide, element)
       break
   }
 }
 
-export async function buildPptx(presentation: Presentation, options: ExportOptions = {}): Promise<ArrayBuffer> {
-  const theme = options.theme ?? themeFor(presentation.brandbook)
+export async function buildPptx(presentation: Presentation, options: ExportOptions = {}): Promise<PptxGenJS> {
+  const theme = await prepareThemeForExport(options.theme ?? resolvePresentationTheme(presentation.themeId, presentation.brandbook))
   const includeNotes = options.includeNotes ?? true
   const { default: PptxGenJSClass } = await import('pptxgenjs')
   const pptx = new PptxGenJSClass()
@@ -94,11 +166,19 @@ export async function buildPptx(presentation: Presentation, options: ExportOptio
   presentation.slides.forEach((slideData, index) => {
     const scene = scenes[index]
     const slide = pptx.addSlide()
-    slide.background = { color: hex(scene.background) }
+    if (!scene.backgroundImage) slide.background = { color: hex(scene.background) }
+    else if (scene.backgroundImage.startsWith('data:')) slide.background = { data: scene.backgroundImage }
+    else slide.background = { path: scene.backgroundImage }
     scene.elements.forEach((element) => addElement(pptx, slide, element))
     if (includeNotes && slideData.notes?.trim()) slide.addNotes(sanitizeText(slideData.notes.trim()))
   })
-  const branded = Boolean(presentation.brandbook || options.theme)
+  return pptx
+}
+
+export async function buildPptxBytes(presentation: Presentation, options: ExportOptions = {}): Promise<ArrayBuffer> {
+  const theme = options.theme ?? resolvePresentationTheme(presentation.themeId, presentation.brandbook)
+  const pptx = await buildPptx(presentation, options)
+  const branded = Boolean(presentation.themeId || presentation.brandbook || options.theme)
   const bytes = await pptx.write({ outputType: 'arraybuffer', compression: !branded }) as ArrayBuffer
   if (!branded) return bytes
 
@@ -127,7 +207,7 @@ export function toFileName(title: string): string {
 
 /** Собирает PPTX и запускает скачивание в браузере. Возвращает имя файла. */
 export async function downloadPptx(presentation: Presentation, fileName: string, options: ExportOptions = {}): Promise<string> {
-  const bytes = await buildPptx(presentation, options)
+  const bytes = await buildPptxBytes(presentation, options)
   const name = toFileName(fileName.replace(/\.pptx$/i, ''))
   const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' })
   const url = URL.createObjectURL(blob)

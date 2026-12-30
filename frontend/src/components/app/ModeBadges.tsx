@@ -41,7 +41,7 @@ export function useMlStub(): boolean {
 const badgeTrigger = 'cursor-help outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
 /** Честные пометки: демо-режим или заглушка ML и временная тема оформления. */
-export function ModeBadges({ brandbookName }: { brandbookName?: string }) {
+export function ModeBadges({ brandbookName, showTheme = true }: { brandbookName?: string; showTheme?: boolean }) {
   const stub = useMlStub()
   return (
     <div className="flex items-center gap-1.5">
@@ -68,12 +68,12 @@ export function ModeBadges({ brandbookName }: { brandbookName?: string }) {
             </Badge>
           </TooltipTrigger>
           <TooltipContent>
-            Сервер подключён к тестовой заглушке вместо ML-модуля: генерация возвращает одну и ту же демонстрационную презентацию,
-            а правка меняет только заметки докладчика.
+            Тестовая заглушка собирает указанное число слайдов из примеров без учёта текста доклада.
+            Правка меняет только заметки докладчика.
           </TooltipContent>
         </Tooltip>
       )}
-      {(brandbookName || !presentationTheme.isOfficial) && (
+      {(brandbookName || (showTheme && !presentationTheme.isOfficial)) && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Badge variant="outline" tabIndex={0} className={`${badgeTrigger} max-lg:hidden`}>

@@ -38,7 +38,10 @@ export interface ThemeLogo {
   srcOnDark?: string
 }
 
+export type ThemeId = 'urfu'
+
 export interface PresentationTheme {
+  artwork?: { cover: string; content: string; coverTextWidth: number }
   id: string
   name: string
   /** false — тема временная. Интерфейс покажет предупреждение. */
@@ -71,6 +74,8 @@ export interface PresentationTheme {
     sectionTitle: FontSizeRange
     heading: FontSizeRange
     columnHeading: number
+    metricValue: FontSizeRange
+    chartLabel: number
     body: FontSizeRange
     bullets: FontSizeRange
     footer: number
@@ -143,6 +148,8 @@ export const presentationTheme: PresentationTheme = {
     sectionTitle: { max: 40, min: 26 },
     heading: { max: 30, min: 20 },
     columnHeading: 18,
+    metricValue: { max: 64, min: 36 },
+    chartLabel: 13,
     body: { max: 20, min: 12 },
     bullets: { max: 22, min: 12 },
     footer: 10,
@@ -177,31 +184,37 @@ function luminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-/** Сохраняет фирменный цвет текста, если он читается на данном фоне. */
-export function readableColor(preferred: string, background: string) {
-  const fg = luminance(preferred)
+export const MIN_TEXT_CONTRAST = 4.5
+
+export function contrastRatio(foreground: string, background: string) {
+  const fg = luminance(foreground)
   const bg = luminance(background)
-  if ((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) >= 4.5) return preferred
-  return bg > 0.179 ? '#000000' : '#FFFFFF'
+  return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
 }
 
-export function themeFor(brandbook?: Brandbook): PresentationTheme {
-  if (!brandbook) return presentationTheme
+/** Сохраняет фирменный цвет текста, если он читается на данном фоне. */
+export function readableColor(preferred: string, background: string) {
+  if (contrastRatio(preferred, background) >= MIN_TEXT_CONTRAST) return preferred
+  return luminance(background) > 0.179 ? '#000000' : '#FFFFFF'
+}
+
+export function themeFor(brandbook?: Brandbook, base = presentationTheme): PresentationTheme {
+  if (!brandbook) return base
   const { name, primary, accent, headingFont, bodyFont } = brandbook
   const onPrimary = readableColor('#FFFFFF', primary)
   return {
-    ...presentationTheme,
+    ...base,
     id: 'brandbook',
     name,
     colors: {
-      ...presentationTheme.colors, primary, accent,
+      ...base.colors, primary, accent,
       textOnPrimary: onPrimary, textOnPrimaryMuted: onPrimary,
       accentOnPrimary: readableColor(accent, primary),
     },
     fonts: {
-      ...presentationTheme.fonts,
-      heading: headingFont ?? presentationTheme.fonts.heading,
-      body: bodyFont ?? presentationTheme.fonts.body,
+      ...base.fonts,
+      heading: headingFont ?? base.fonts.heading,
+      body: bodyFont ?? base.fonts.body,
     },
   }
 }

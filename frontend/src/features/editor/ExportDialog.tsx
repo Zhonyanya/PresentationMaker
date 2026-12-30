@@ -7,7 +7,7 @@ import type { Presentation } from '@/domain/presentation'
 import type { SlideScene } from '@/layouts/scene'
 import { sceneHasOverflow } from '@/hooks/usePresentationScenes'
 import { downloadPptx, toFileName } from '@/export/pptx-export'
-import { presentationTheme } from '@/theme/presentation-theme'
+import { resolvePresentationTheme } from '@/theme/theme-presets'
 import { env } from '@/config/env'
 import { plural } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -47,8 +47,9 @@ export function ExportDialog({ open, onOpenChange, presentation, scenes }: Expor
   }, [open, presentation.title])
 
   const problems = presentation.slides
-    .map((slide, index) => ({ slide, index, overflow: sceneHasOverflow(scenes[index]) }))
+    .map((slide, index) => ({ slide, index, overflow: sceneHasOverflow(scenes[index], presentation.themeId) }))
     .filter((item) => item.overflow)
+  const theme = resolvePresentationTheme(presentation.themeId)
   const notesCount = presentation.slides.filter((s) => s.notes?.trim()).length
   const count = presentation.slides.length
 
@@ -143,7 +144,7 @@ export function ExportDialog({ open, onOpenChange, presentation, scenes }: Expor
             {[
               ['Слайдов', String(count)],
               ['Формат', '16:9'],
-              ['Оформление', presentation.brandbook?.name ?? (presentationTheme.isOfficial ? presentationTheme.name : 'Временное')],
+              ['Оформление', theme.isOfficial ? theme.name : (presentation.brandbook?.name ?? 'Нейтральное')],
             ].map(([term, value]) => (
               <div key={term} className="flex flex-col gap-1.5 border-l border-border pl-4 first:border-l-0 first:pl-0">
                 <dt className="eyebrow !text-[10px]">{term}</dt>
@@ -156,7 +157,7 @@ export function ExportDialog({ open, onOpenChange, presentation, scenes }: Expor
             <div className="border-l-2 border-warning bg-warning-soft/60 px-4 py-3 text-[13px]">
               <p className="flex items-center gap-2 font-medium text-warning">
                 <TriangleAlert className="size-4" aria-hidden />
-                Слишком много текста на {problems.length} {plural(problems.length, ['слайде', 'слайдах', 'слайдах'])}
+                Переполнение на {problems.length} {plural(problems.length, ['слайде', 'слайдах', 'слайдах'])}
               </p>
               <p className="mt-1 text-muted-foreground">Файл можно скачать, но шрифт будет мелким, а при очень большом объёме часть текста может не поместиться. {env.apiMode === 'http' ? 'Попросите сократить текст командой в редакторе.' : 'Проверьте эти слайды или разделите их.'}</p>
               <ul className="mt-2 flex flex-wrap gap-1.5">

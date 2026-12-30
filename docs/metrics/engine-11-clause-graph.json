@@ -1,0 +1,219 @@
+{
+  "baseline": "67f8a6a",
+  "pilot_sha256": "ad759d153c2e23c466cf6c17124c658904a9a8833628001b8219894f0b5e809e",
+  "before": {
+    "totals": {
+      "documents": 10,
+      "blocks": 1571,
+      "characters": 153958,
+      "mentions": 781,
+      "entity_hints": 118,
+      "edges": 1,
+      "facts": 1,
+      "with_facts": 1,
+      "addressed": 1,
+      "with_hits": 1,
+      "targets": 20,
+      "controls_supported": 1,
+      "false_alarms": 4,
+      "changes_detected": 5,
+      "changes_supported": 0,
+      "pairs_resolved": 1,
+      "correct_diagnoses": 1,
+      "unverified_controls": 5,
+      "unverified_changes": 5,
+      "visible": 20,
+      "together": 18,
+      "allowed": 17,
+      "numeric_candidate": 11,
+      "dated_candidate": 6,
+      "isolated_hits": 1,
+      "graph_hits": 1,
+      "packet_hits": 1
+    },
+    "changed_cases": {
+      "w0": {
+        "control": "UNVERIFIED",
+        "change": "UNVERIFIED",
+        "relations": {}
+      },
+      "k2": {
+        "control": "UNVERIFIED",
+        "change": "UNVERIFIED",
+        "relations": {}
+      },
+      "u3": {
+        "control": "INSUFFICIENT_EVIDENCE",
+        "change": "INSUFFICIENT_EVIDENCE",
+        "relations": {}
+      }
+    },
+    "offline_requests": {
+      "slides": 6,
+      "profile": "v4",
+      "identical": {
+        "text/rules": 4,
+        "text/natasha": 0,
+        "text/graph": 0,
+        "rules/natasha": 0,
+        "rules/graph": 0,
+        "natasha/graph": 9
+      },
+      "unique": 27
+    }
+  },
+  "after": {
+    "totals": {
+      "documents": 10,
+      "blocks": 1571,
+      "characters": 153958,
+      "mentions": 781,
+      "entity_hints": 118,
+      "edges": 5,
+      "facts": 5,
+      "with_facts": 4,
+      "addressed": 5,
+      "with_hits": 4,
+      "targets": 20,
+      "controls_supported": 3,
+      "false_alarms": 4,
+      "changes_detected": 7,
+      "changes_supported": 0,
+      "pairs_resolved": 3,
+      "correct_diagnoses": 3,
+      "unverified_controls": 3,
+      "unverified_changes": 3,
+      "visible": 20,
+      "together": 18,
+      "allowed": 17,
+      "numeric_candidate": 11,
+      "dated_candidate": 6,
+      "isolated_hits": 4,
+      "graph_hits": 4,
+      "packet_hits": 4
+    },
+    "changed_cases": {
+      "w0": {
+        "control": "INSUFFICIENT_EVIDENCE",
+        "change": "INSUFFICIENT_EVIDENCE",
+        "relations": {
+          "metric_change": 1
+        }
+      },
+      "k2": {
+        "control": "SUPPORTED",
+        "change": "INSUFFICIENT_EVIDENCE",
+        "relations": {
+          "produces": 1
+        }
+      },
+      "u3": {
+        "control": "SUPPORTED",
+        "change": "CONTRADICTED",
+        "relations": {
+          "metric_change": 1,
+          "metric_observation": 1
+        }
+      }
+    },
+    "offline_requests": {
+      "slides": 6,
+      "profile": "v4",
+      "identical": {
+        "text/rules": 4,
+        "text/natasha": 0,
+        "text/graph": 0,
+        "rules/natasha": 0,
+        "rules/graph": 0,
+        "natasha/graph": 6
+      },
+      "unique": 30
+    }
+  },
+  "changed_graph_request_ids": [
+    "w0",
+    "k2",
+    "u3"
+  ],
+  "unchanged_request_modes": [
+    "text",
+    "rules",
+    "natasha"
+  ],
+  "synthetic": {
+    "TWO": {
+      "before_edges": 0,
+      "before_packet": 0,
+      "after_edges": 2,
+      "after_packet": 2,
+      "after_limit_1": 0
+    },
+    "SHARED": {
+      "before_edges": 0,
+      "before_packet": 0,
+      "after_edges": 2,
+      "after_packet": 2,
+      "after_limit_1": 0
+    },
+    "PROGRAM": {
+      "before_edges": 0,
+      "before_packet": 0,
+      "after_edges": 2,
+      "after_packet": 2,
+      "after_limit_1": 0
+    },
+    "LEVEL": {
+      "before_edges": 0,
+      "before_packet": 0,
+      "after_edges": 2,
+      "after_packet": 2,
+      "after_limit_1": 0
+    },
+    "THREE": {
+      "before_edges": 0,
+      "before_packet": 0,
+      "after_edges": 3,
+      "after_packet": 3,
+      "after_limit_1": 0
+    },
+    "REPEAT": {
+      "before_edges": 0,
+      "before_packet": 0,
+      "after_edges": 2,
+      "after_packet": 1,
+      "after_limit_1": 1
+    }
+  },
+  "unchanged_qualified_prompt_facts": {
+    "development": {
+      "tp": 19,
+      "fp": 0,
+      "fn": 0
+    },
+    "ru-v1": {
+      "tp": 30,
+      "fp": 0,
+      "fn": 0
+    },
+    "ru-v1-public-subset": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0
+    },
+    "relations-v1": {
+      "tp": 17,
+      "fp": 1,
+      "fn": 1
+    },
+    "qualitative-v1": {
+      "tp": 21,
+      "fp": 0,
+      "fn": 1
+    }
+  },
+  "unlabelled_reports": {
+    "cases": 14,
+    "with_facts": 13,
+    "facts": 22
+  }
+}

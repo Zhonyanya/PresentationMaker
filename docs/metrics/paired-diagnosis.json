@@ -1,0 +1,295 @@
+{
+  "revision": "b7808d9bdc885e5c99f3a5fe7971500537e48486",
+  "model": "deepseek-flash-1214",
+  "summary": {
+    "context": {
+      "eligible": 1456,
+      "pending": 992,
+      "quote": 573,
+      "ineligible": 1
+    },
+    "offline": {
+      "tables": 17,
+      "measurements": 97,
+      "triggers": 8,
+      "dated": 4,
+      "sampled": 1279,
+      "nodes": 462,
+      "edges": 0,
+      "selected": 0,
+      "edges_without_context": 0
+    },
+    "reasons": {
+      "schema": 19,
+      "subject": 10,
+      "unconfirmed": 13,
+      "measurement": 5
+    },
+    "normalized_reasons": {
+      "schema": 19,
+      "subject": 10,
+      "unconfirmed": 14,
+      "measurement": 4
+    }
+  },
+  "cases": {
+    "rates": {
+      "offline": {
+        "tables": 7,
+        "measurements": 39,
+        "triggers": 2,
+        "dated": 0,
+        "context": {
+          "eligible": 261,
+          "pending": 510
+        },
+        "sampled": 261,
+        "nodes": 116,
+        "edges": 0,
+        "selected": 0,
+        "edges_without_context": 0
+      },
+      "semantic": {
+        "proposed": 8,
+        "reasons": {
+          "schema": 6,
+          "subject": 1,
+          "unconfirmed": 1
+        },
+        "normalized_reasons": {
+          "schema": 6,
+          "subject": 1,
+          "unconfirmed": 1
+        },
+        "schema_fields": {
+          "other": 6
+        },
+        "unseen_ids": 0,
+        "links": 0,
+        "quotes": 1
+      },
+      "generation": {
+        "calls": [
+          {
+            "phase": "generation",
+            "finished": true,
+            "prompt_tokens": 33839,
+            "completion_tokens": 1693,
+            "seconds": 15.563
+          }
+        ],
+        "state": "ok",
+        "base": "5d4e2a3cc0ef5ba6ce1054e489dcc152d8dfdb5c44579a13be7bd91fd5745f1d",
+        "wire": "25bf50c463643ae9684eeec1610b86a185bcf6aa0723a74f4d7737de99a9963e",
+        "facts": 0,
+        "links": 0,
+        "quotes": 0,
+        "before_fit": 6,
+        "after_fit": 6,
+        "slides": 6,
+        "seconds": 19.767
+      }
+    },
+    "tech": {
+      "offline": {
+        "tables": 1,
+        "measurements": 2,
+        "triggers": 1,
+        "dated": 0,
+        "context": {
+          "eligible": 26,
+          "quote": 20
+        },
+        "sampled": 25,
+        "nodes": 11,
+        "edges": 0,
+        "selected": 0,
+        "edges_without_context": 0
+      },
+      "semantic": {
+        "proposed": 7,
+        "reasons": {
+          "unconfirmed": 2,
+          "measurement": 2,
+          "schema": 3
+        },
+        "normalized_reasons": {
+          "unconfirmed": 3,
+          "schema": 3,
+          "measurement": 1
+        },
+        "schema_fields": {
+          "value": 2,
+          "other": 1
+        },
+        "unseen_ids": 0,
+        "links": 0,
+        "quotes": 2
+      }
+    },
+    "air": {
+      "offline": {
+        "tables": 0,
+        "measurements": 12,
+        "triggers": 5,
+        "dated": 4,
+        "context": {
+          "eligible": 122,
+          "quote": 2
+        },
+        "sampled": 122,
+        "nodes": 33,
+        "edges": 0,
+        "selected": 0,
+        "edges_without_context": 0
+      },
+      "semantic": {
+        "proposed": 8,
+        "reasons": {
+          "schema": 3,
+          "unconfirmed": 3,
+          "measurement": 2
+        },
+        "normalized_reasons": {
+          "schema": 3,
+          "unconfirmed": 3,
+          "measurement": 2
+        },
+        "schema_fields": {
+          "other": 3
+        },
+        "unseen_ids": 0,
+        "links": 0,
+        "quotes": 3
+      }
+    },
+    "space": {
+      "offline": {
+        "tables": 2,
+        "measurements": 39,
+        "triggers": 0,
+        "dated": 0,
+        "context": {
+          "eligible": 379,
+          "ineligible": 1,
+          "quote": 5,
+          "pending": 77
+        },
+        "sampled": 320,
+        "nodes": 46,
+        "edges": 0,
+        "selected": 0,
+        "edges_without_context": 0
+      },
+      "semantic": {
+        "proposed": 8,
+        "reasons": {
+          "unconfirmed": 5,
+          "schema": 2,
+          "measurement": 1
+        },
+        "normalized_reasons": {
+          "unconfirmed": 5,
+          "schema": 2,
+          "measurement": 1
+        },
+        "schema_fields": {
+          "target": 2
+        },
+        "unseen_ids": 0,
+        "links": 0,
+        "quotes": 5
+      },
+      "generation": {
+        "calls": [
+          {
+            "phase": "generation",
+            "finished": true,
+            "prompt_tokens": 20643,
+            "completion_tokens": 2815,
+            "seconds": 13.713
+          }
+        ],
+        "state": "failed",
+        "base": "3d4465915936d7b0aecae98b1b7b4ae4c3df59913b4a14c0bc569cf584fac3f5",
+        "wire": "a24642bef90047d6450547d95eaab3fd34f05ed8c0b42e0286531ae2155294fe",
+        "facts": 0,
+        "links": 0,
+        "quotes": 0,
+        "before_fit": 7,
+        "stage": "fit",
+        "reason": "readability",
+        "error": "ValueError",
+        "seconds": 14.658
+      }
+    },
+    "hydro": {
+      "offline": {
+        "tables": 7,
+        "measurements": 5,
+        "triggers": 0,
+        "dated": 0,
+        "context": {
+          "eligible": 231,
+          "quote": 533
+        },
+        "sampled": 231,
+        "nodes": 184,
+        "edges": 0,
+        "selected": 0,
+        "edges_without_context": 0
+      },
+      "semantic": {
+        "proposed": 8,
+        "reasons": {
+          "subject": 8
+        },
+        "normalized_reasons": {
+          "subject": 8
+        },
+        "schema_fields": {},
+        "unseen_ids": 0,
+        "links": 0,
+        "quotes": 0
+      }
+    },
+    "food": {
+      "offline": {
+        "tables": 0,
+        "measurements": 0,
+        "triggers": 0,
+        "dated": 0,
+        "context": {
+          "eligible": 437,
+          "quote": 13,
+          "pending": 405
+        },
+        "sampled": 320,
+        "nodes": 72,
+        "edges": 0,
+        "selected": 0,
+        "edges_without_context": 0
+      },
+      "semantic": {
+        "proposed": 8,
+        "reasons": {
+          "unconfirmed": 2,
+          "subject": 1,
+          "schema": 5
+        },
+        "normalized_reasons": {
+          "unconfirmed": 2,
+          "subject": 1,
+          "schema": 5
+        },
+        "schema_fields": {
+          "other": 3,
+          "value": 2
+        },
+        "unseen_ids": 0,
+        "links": 0,
+        "quotes": 2
+      }
+    }
+  }
+}

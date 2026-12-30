@@ -1,0 +1,14 @@
+# Use together with compose.yaml and the release manifest.
+x-release-backend: &release-backend
+  image: ${PM_BACKEND_IMAGE:?Set PM_BACKEND_IMAGE to the release backend image}
+  build: !reset null
+
+services:
+  migrate: *release-backend
+  api: *release-backend
+  worker: *release-backend
+  maintenance: *release-backend
+  beat: *release-backend
+  web:
+    image: ${PM_WEB_IMAGE:?Set PM_WEB_IMAGE to the release web image}
+    build: !reset null

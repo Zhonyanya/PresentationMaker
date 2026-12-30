@@ -1,0 +1,114 @@
+{
+  "baseline": "4ff36002c7aa46ddf99d9ce534a7713bc9af864f",
+  "model_calls": 0,
+  "independent": false,
+  "columns": [
+    "document",
+    "index",
+    "grade",
+    "previous_reason",
+    "new_reason"
+  ],
+  "gigachat": {
+    "before": {
+      "rejected": 34,
+      "review": 6
+    },
+    "after": {
+      "review": 9,
+      "rejected": 31
+    },
+    "quality": {
+      "problem_review": 4,
+      "supported_rejected": 24,
+      "supported_review": 5,
+      "problem_rejected": 7
+    },
+    "changes": [
+      [
+        "r2",
+        1,
+        "P",
+        "period",
+        "unconfirmed"
+      ],
+      [
+        "r2",
+        2,
+        "C",
+        "subject",
+        "period"
+      ],
+      [
+        "r2",
+        3,
+        "P",
+        "period",
+        "unconfirmed"
+      ],
+      [
+        "r2",
+        4,
+        "C",
+        "subject",
+        "period"
+      ],
+      [
+        "r2",
+        8,
+        "D",
+        "period",
+        "unconfirmed"
+      ],
+      [
+        "r5",
+        4,
+        "C",
+        "subject",
+        "period"
+      ]
+    ]
+  },
+  "deepseek": {
+    "before": {
+      "review": 23,
+      "rejected": 14,
+      "corroborated": 3
+    },
+    "after": {
+      "review": 26,
+      "rejected": 11,
+      "corroborated": 3
+    },
+    "quality": {
+      "problem_review": 6,
+      "supported_review": 20,
+      "problem_rejected": 3,
+      "supported_corroborated": 3,
+      "supported_rejected": 8
+    },
+    "changes": [
+      [
+        "r7",
+        1,
+        "C",
+        "schema",
+        "unconfirmed"
+      ],
+      [
+        "r7",
+        5,
+        "D",
+        "schema",
+        "unconfirmed"
+      ],
+      [
+        "r7",
+        7,
+        "D",
+        "schema",
+        "unconfirmed"
+      ]
+    ]
+  }
+}

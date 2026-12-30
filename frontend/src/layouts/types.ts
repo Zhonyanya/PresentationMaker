@@ -21,6 +21,7 @@ export interface RenderContext {
   total: number
   /** Порядковый номер раздела — для слайдов-разделителей */
   sectionNumber: number
+  leadPlacement?: 'top' | 'side' | 'inline'
 }
 
 type KeysOfType<S, T> = {

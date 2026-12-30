@@ -1,0 +1,78 @@
+{
+  "baseline": "3118740",
+  "protocol": "paired semantic-v2 replay, validate_v3 vs validate_arguments, no new calls",
+  "before_with_spans": 0,
+  "after_context": 0,
+  "gigachat": {
+    "before": {
+      "review": 9,
+      "rejected": 31,
+      "corroborated": 0
+    },
+    "after": {
+      "review": 9,
+      "rejected": 31,
+      "corroborated": 0
+    },
+    "quality": {
+      "problem_review": 4,
+      "supported_rejected": 24,
+      "supported_review": 5,
+      "problem_rejected": 7
+    },
+    "changes": [],
+    "spans": {
+      "with_spans": 9,
+      "subject": 9,
+      "period": 7,
+      "value": 8,
+      "unit": 8,
+      "comparison_period": 2,
+      "target": 1
+    }
+  },
+  "deepseek": {
+    "before": {
+      "review": 26,
+      "rejected": 11,
+      "corroborated": 3
+    },
+    "after": {
+      "review": 26,
+      "rejected": 11,
+      "corroborated": 3
+    },
+    "quality": {
+      "problem_review": 6,
+      "supported_review": 20,
+      "problem_rejected": 3,
+      "supported_corroborated": 3,
+      "supported_rejected": 8
+    },
+    "changes": [],
+    "spans": {
+      "with_spans": 29,
+      "subject": 28,
+      "period": 16,
+      "value": 28,
+      "unit": 28,
+      "bound": 1,
+      "target": 1,
+      "comparison_period": 3
+    }
+  },
+  "synthetic": {
+    "eligible_review": [
+      0,
+      2
+    ],
+    "negative_rejected": [
+      6,
+      6
+    ],
+    "corroborated": [
+      0,
+      0
+    ]
+  }
+}

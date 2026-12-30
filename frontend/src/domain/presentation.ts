@@ -42,11 +42,74 @@ export const titleSlideSchema = z.object({
   caption: optionalText(200),
 })
 
+const sourceMaterialSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('table'),
+    page: z.number().int().min(1).max(250).optional(),
+    rows: z.array(z.array(text(300)).min(2).max(8)).min(2).max(10),
+    merges: z.array(z.object({
+      row: z.number().int().min(0).max(9),
+      column: z.number().int().min(0).max(7),
+      rowspan: z.number().int().min(1).max(10),
+      colspan: z.number().int().min(1).max(8),
+    })).max(40).optional(),
+  }).refine(({ rows, merges }) => {
+    if (!merges?.length) return true
+    const width = rows[0]?.length ?? 0
+    if (rows.some((row) => row.length !== width)) return false
+    const occupied = new Set<number>()
+    for (const { row, column, rowspan, colspan } of merges) {
+      if (row + rowspan > rows.length || column + colspan > width) return false
+      for (let r = row; r < row + rowspan; r += 1) {
+        for (let c = column; c < column + colspan; c += 1) {
+          const index = r * width + c
+          if (occupied.has(index) || ((r !== row || c !== column) && rows[r][c] !== '')) return false
+          occupied.add(index)
+        }
+      }
+    }
+    return true
+  }, { message: 'Некорректное объединение ячеек таблицы', path: ['merges'] }),
+  z.object({
+    kind: z.literal('image'),
+    page: z.number().int().min(1).max(250).optional(),
+    png: z.string().max(1_500_000).regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/),
+  }),
+])
+
+const nonEmptyText = (max: number) => z.string().trim().min(1).max(max)
+const compositionSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('comparison'),
+    categories: z.array(nonEmptyText(64)).min(1).max(6),
+    series: z.array(z.object({
+      label: nonEmptyText(40),
+      values: z.array(z.number().min(0).max(1_000_000_000)).min(1).max(6),
+    })).length(2),
+    unit: z.literal('%').optional(),
+  }).refine(({ categories, series }) => new Set(categories).size === categories.length
+    && new Set(series.map((item) => item.label)).size === series.length
+    && series.every((item) => item.values.length === categories.length), {
+    message: 'Категории и ряды диаграммы должны совпадать',
+  }),
+  z.object({
+    kind: z.literal('metric'),
+    values: z.array(z.object({ label: nonEmptyText(80), value: nonEmptyText(20) })).length(2),
+  }),
+  z.object({
+    kind: z.literal('caveats'),
+    items: z.array(z.object({ title: nonEmptyText(80), detail: nonEmptyText(420) })).length(2),
+  }),
+])
+
 export const textSlideSchema = z.object({
   ...slideBase,
   layout: z.literal('text'),
   title: text(LIMITS.titleMax),
   body: text(4000),
+  sourceMaterial: sourceMaterialSchema.optional(),
+  composition: compositionSchema.optional(),
+  textStyle: z.enum(['lead', 'blocks', 'steps', 'tree']).optional(),
 })
 
 export const bulletsSlideSchema = z.object({
@@ -89,9 +152,12 @@ export const slideSchema = z.discriminatedUnion('layout', [
   closingSlideSchema,
 ])
 
+export const themeIdSchema = z.literal('urfu')
+
 export const presentationSchema = z
   .object({
     title: text(LIMITS.titleMax),
+    themeId: themeIdSchema.optional(),
     brandbook: brandbookSchema.optional(),
     slides: z.array(slideSchema).min(1).max(60),
   })
@@ -118,6 +184,7 @@ export const SLIDE_LAYOUTS = slideSchema.options.map(
 /* ------------------------------------------------------------------ */
 
 export const generateRequestSchema = z.object({
+  themeId: themeIdSchema.optional(),
   brandbook: brandbookSchema.optional(),
   text: z
     .string()
@@ -146,6 +213,7 @@ export const generatedSlideSchema = z.discriminatedUnion('layout', [
 ])
 
 export const generateResponseSchema = z.object({
+  themeId: themeIdSchema.optional(),
   title: text(LIMITS.titleMax),
   slides: z.array(generatedSlideSchema).min(1).max(60),
 })

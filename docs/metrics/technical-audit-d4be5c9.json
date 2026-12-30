@@ -1,0 +1,425 @@
+{
+  "revision": "d4be5c9f971ae1f5ff5d7dc642f7fd7971d7af12",
+  "branch": "experiment/fact-extraction-api",
+  "date_utc": "2026-12-22",
+  "live_model_calls": 0,
+  "reserve_opened": false,
+  "ci": {
+    "run": 51062678331,
+    "conclusion": "failure",
+    "backend": {
+      "job": 157662761604,
+      "ruff": {
+        "E501": 8,
+        "I001": 6,
+        "B905": 5,
+        "F821": 1,
+        "F841": 1
+      },
+      "pytest": "skipped",
+      "pip_audit": "skipped"
+    },
+    "frontend": {
+      "job": 157662761445,
+      "schema_diff": "passed",
+      "npm_audit": {
+        "critical": [
+          "vite"
+        ],
+        "moderate": [
+          "semver"
+        ]
+      }
+    },
+    "deployment": {
+      "job": 157662760974,
+      "browser_smoke_line": 237,
+      "wait_ms": 20000,
+      "stage": "validation",
+      "error": "INVALID_ML_RESPONSE",
+      "provider_failure_smoke": "skipped"
+    }
+  },
+  "local": {
+    "frontend": {
+      "tests_passed": 139,
+      "files": 11,
+      "build": "passed"
+    },
+    "backend": {
+      "windows": {
+        "python": "3.13.7",
+        "passed": 1296,
+        "failed": 16,
+        "errors": 4,
+        "skipped": 131,
+        "seconds": 149.3,
+        "new_failure_ids": 0,
+        "database": false
+      },
+      "linux": {
+        "postgres": 17,
+        "redis": 7,
+        "passed": 1409,
+        "failed": 34,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 327.88,
+        "validation_invalid_ml_response_logged": 32,
+        "ml_invalid_ml_response_logged": 1,
+        "real_queue_unspecified_failure": 1,
+        "failed_tests": [
+          "tests/test_api.py::test_generation_and_idempotency",
+          "tests/test_api.py::test_revision_conflict_atomicity_and_snapshot",
+          "tests/test_api.py::test_brandbook_survives_revision_and_can_be_removed_by_regeneration",
+          "tests/test_api_edges.py::test_foreign_presentations_cannot_be_modified[revisions]",
+          "tests/test_api_edges.py::test_idempotency_key_cannot_be_reused_for_other_operation_or_target[operation]",
+          "tests/test_api_edges.py::test_logout_does_not_cancel_accepted_job",
+          "tests/test_current_consistency.py::test_current_keeps_document_and_active_job_in_one_snapshot[True]",
+          "tests/test_data_deletion.py::test_list_and_delete_presentation_wipes_content",
+          "tests/test_real_queue.py::test_real_celery_redis_recovery_and_revision",
+          "tests/test_resilience.py::test_concurrent_distinct_revisions",
+          "tests/test_resilience.py::test_invalid_revision_preserves_document_and_metadata[layout]",
+          "tests/test_resilience.py::test_invalid_revision_preserves_document_and_metadata[scope]",
+          "tests/test_resilience.py::test_invalid_revision_preserves_document_and_metadata[identity]",
+          "tests/test_resilience.py::test_invalid_revision_preserves_document_and_metadata[excessive]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[rename-False]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[rename-True]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[move-False]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[move-True]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[insert-False]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[insert-True]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[delete-False]",
+          "tests/test_resilience.py::test_revision_identity_failure_preserves_entire_current_state[delete-True]",
+          "tests/test_resilience.py::test_full_regeneration_can_replace_slide_ids",
+          "tests/test_resilience.py::test_failed_initial_generation_retry_without_base_token",
+          "tests/test_security_api.py::test_cumulative_limits_include_completed_work_and_preserve_replay[max_daily_jobs_per_user-429]",
+          "tests/test_security_api.py::test_cumulative_limits_include_completed_work_and_preserve_replay[max_daily_jobs-503]",
+          "tests/test_security_api.py::test_cumulative_limits_include_completed_work_and_preserve_replay[max_jobs_per_user-429]",
+          "tests/test_security_api.py::test_cumulative_limits_include_completed_work_and_preserve_replay[max_jobs-503]",
+          "tests/test_security_api.py::test_cumulative_limits_include_completed_work_and_preserve_replay[max_presentations_per_user-429]",
+          "tests/test_security_api.py::test_cumulative_limits_include_completed_work_and_preserve_replay[max_presentations-503]",
+          "tests/test_security_api.py::test_daily_service_budget_cannot_be_reset_with_another_account",
+          "tests/test_security_api.py::test_terminal_revision_erases_snapshot_but_keeps_document_and_idempotency",
+          "tests/test_security_api.py::test_maintenance_scrubs_legacy_terminal_jobs_without_touching_active_data",
+          "tests/test_worker_lifecycle.py::test_job_progress_without_services[False]"
+        ]
+      },
+      "ml_and_api_subset_passed": 214,
+      "ruff_with_ml_and_tools": 55
+    }
+  },
+  "architecture": {
+    "app_python_files": 37,
+    "ml_python_files": 26,
+    "app_files_importing_ml": 2,
+    "ml_files_importing_app": 16
+  },
+  "regression": {
+    "reasons": {
+      "invalid_tree": 6,
+      "unmatched_arguments": 2,
+      "no_period": 6,
+      "no_trigger": 9
+    },
+    "equals_saved_result": true,
+    "input_sha256": "8f4f29844434df721dad73f1f90f64bfa857b2433264ed248f6b33d816ec1365",
+    "total": {
+      "documents": 12,
+      "blocks": 1220,
+      "characters": 111533,
+      "mentions": 468,
+      "entity_hints": 105,
+      "edges": 2,
+      "facts": 2,
+      "with_facts": 1,
+      "addressed": 2,
+      "with_hits": 0,
+      "targets": 36,
+      "controls_supported": 0,
+      "false_alarms": 1,
+      "changes_detected": 1,
+      "changes_supported": 0,
+      "pairs_resolved": 0,
+      "correct_diagnoses": 0,
+      "unverified_controls": 11,
+      "unverified_changes": 11,
+      "visible": 36,
+      "together": 36,
+      "allowed": 31,
+      "numeric_candidate": 20,
+      "dated_candidate": 14,
+      "isolated_hits": 0,
+      "graph_hits": 0,
+      "packet_hits": 0
+    },
+    "audit": {
+      "status": "complete",
+      "reviewed": 2,
+      "facts": 2,
+      "supported": 2,
+      "precision": 1,
+      "confirmed_targets": 0,
+      "confirmed_documents": 0
+    }
+  },
+  "ocr": {
+    "without_number": {
+      "length": 171,
+      "markers": 2,
+      "unreadable_pages": []
+    },
+    "with_number": {
+      "length": 1,
+      "markers": 0,
+      "unreadable_pages": []
+    },
+    "scan_table": {
+      "order": [
+        "text",
+        "table"
+      ],
+      "before_after_same_block": true,
+      "table_markers": 2,
+      "unreadable_pages": []
+    },
+    "columns_0pt": {
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "unreadable_pages": []
+    },
+    "columns_7pt": {
+      "order": [
+        0,
+        4,
+        1,
+        5,
+        2,
+        6,
+        3,
+        7
+      ],
+      "unreadable_pages": []
+    },
+    "photo": {
+      "order": [
+        "text",
+        "table"
+      ],
+      "before_after_same_block": true,
+      "table_markers": 2,
+      "review_count": 2
+    }
+  },
+  "synthetic": {
+    "fixture": {
+      "6": 6,
+      "7": 7,
+      "8": "INVALID_ML_RESPONSE",
+      "10": "INVALID_ML_RESPONSE",
+      "12": "INVALID_ML_RESPONSE"
+    },
+    "fixture_expanded": {
+      "6": "INVALID_ML_RESPONSE",
+      "7": "INVALID_ML_RESPONSE",
+      "8": 8,
+      "10": "INVALID_ML_RESPONSE",
+      "12": "INVALID_ML_RESPONSE"
+    },
+    "mixed_role_candidates": 1,
+    "acceptance": {
+      "interleaved": true,
+      "mock_calls": 2
+    },
+    "graph": {
+      "control_same": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED","match",1]]
+      },
+      "control_wrong_value": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["CONTRADICTED","value",1]]
+      },
+      "control_conflict": {
+        "edges": 2,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE","source_conflict",2]]
+      },
+      "negation": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["CONTRADICTED","polarity",1]]
+      },
+      "future": {
+        "edges": 0,
+        "conflicts": 0,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE","relation",0]]
+      },
+      "opposite_trend": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED","match",1]]
+      },
+      "invented_trend": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED","match",1]]
+      },
+      "comparison_conflict": {
+        "edges": 2,
+        "conflicts": 0,
+        "selected": 2,
+        "checks": [["SUPPORTED","match",1]]
+      },
+      "pending_sentence": {
+        "edges": 1,
+        "conflicts": 0,
+        "selected": 1,
+        "checks": [["SUPPORTED","match",1]]
+      },
+      "control_duplicate": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 2,
+        "checks": [["INSUFFICIENT_EVIDENCE","source_conflict",3]]
+      },
+      "duplicate_decimal": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE","source_conflict",3]]
+      },
+      "duplicate_scale": {
+        "edges": 3,
+        "conflicts": 1,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE","source_conflict",3]]
+      },
+      "duplicate_limit_12": {
+        "edges": 13,
+        "conflicts": 1,
+        "selected": 0,
+        "checks": [["INSUFFICIENT_EVIDENCE","source_conflict",13]]
+      }
+    }
+  },
+  "worker_mock": {
+    "requested": 8,
+    "input6": {
+      "publish_calls": 0,
+      "error": "INVALID_ML_RESPONSE"
+    },
+    "input8": {
+      "publish_calls": 1,
+      "final_slides": 8
+    },
+    "reran_linux_suite_with_alternate_fixture": false
+  },
+  "ui_handlers_mock": {
+    "A_to_B": {
+      "posts_on_open": 0,
+      "posts_after_submit": 1,
+      "draft": "A",
+      "target": "B",
+      "version": "B"
+    },
+    "document_503": {
+      "retries_ms": [
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000
+      ],
+      "paused": false
+    },
+    "status_503": {
+      "retries_ms": [
+        5000,
+        10000,
+        20000,
+        30000,
+        30000
+      ],
+      "paused": true
+    }
+  },
+  "pptx": [
+    {
+      "primary": "#123456",
+      "background": "#F2F4F7",
+      "label": "#123456",
+      "warnings": 0,
+      "exportedLabel": "123456",
+      "exportedValue": "123456",
+      "exportedTileColorPresent": true
+    },
+    {
+      "primary": "#F2F4F7",
+      "background": "#F2F4F7",
+      "label": "#F2F4F7",
+      "warnings": 0,
+      "exportedLabel": "F2F4F7",
+      "exportedValue": "F2F4F7",
+      "exportedTileColorPresent": true
+    }
+  ],
+  "synthetic_profile": {
+    "10": {
+      "build_ms": 142.29,
+      "verify_one_ms": 17.43,
+      "peak_traced_kib": 163,
+      "edges": 10,
+      "selected": 10,
+      "verdicts": ["SUPPORTED"]
+    },
+    "50": {
+      "build_ms": 711.79,
+      "verify_one_ms": 15.29,
+      "peak_traced_kib": 281,
+      "edges": 50,
+      "selected": 10,
+      "verdicts": ["SUPPORTED"]
+    },
+    "150": {
+      "build_ms": 2420.66,
+      "verify_one_ms": 22.64,
+      "peak_traced_kib": 533,
+      "edges": 150,
+      "selected": 10,
+      "verdicts": ["SUPPORTED"]
+    },
+    "platform": "Windows",
+    "openblas_num_threads": 1,
+    "warm_repeats": 3,
+    "distinct_sentences": 10,
+    "parallel_linux_tests": true,
+    "first_prepare_ms": 2525,
+    "syntax_cache": {
+      "hits": 858,
+      "misses": 1,
+      "maxsize": 1,
+      "currsize": 1
+    }
+  }
+}

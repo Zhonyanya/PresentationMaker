@@ -1,0 +1,159 @@
+{
+  "base": "50f165907f22da9f074cd8397f11656642cb2428",
+  "profile": "v4",
+  "network_calls_with_documents": 0,
+  "tesseract": "5.4.0.20240606",
+  "font": "Arial",
+  "synthetic_plan": [
+    {
+      "pages": 119,
+      "input_chars": 118046,
+      "plan_chars": 119366,
+      "full_pages": 119,
+      "anchors_only": 0,
+      "unseen_in_text_and_anchors": 0,
+      "conclusions_in_text": 119,
+      "starts_in_payload": 119,
+      "ends_in_payload": 119
+    },
+    {
+      "pages": 120,
+      "input_chars": 119038,
+      "plan_chars": 59173,
+      "full_pages": 59,
+      "anchors_only": 16,
+      "unseen_in_text_and_anchors": 45,
+      "conclusions_in_text": 59,
+      "starts_in_payload": 75,
+      "ends_in_payload": 59
+    },
+    {
+      "pages": 200,
+      "input_chars": 198398,
+      "plan_chars": 59191,
+      "full_pages": 59,
+      "anchors_only": 22,
+      "unseen_in_text_and_anchors": 119,
+      "conclusions_in_text": 59,
+      "starts_in_payload": 81,
+      "ends_in_payload": 59
+    }
+  ],
+  "simulated_regions": [
+    {
+      "regions": 6,
+      "attempts": 6,
+      "transcripts": 6,
+      "pages_flagged": 0
+    },
+    {
+      "regions": 7,
+      "attempts": 6,
+      "transcripts": 6,
+      "pages_flagged": 0
+    }
+  ],
+  "conflict_control": {
+    "input_blocks": 1,
+    "planned_blocks": 1,
+    "input_chars": 87,
+    "plan_chars": 97,
+    "anchors": 1,
+    "anchors_cut_inside_word": 0,
+    "verbatim_options": 1,
+    "entities": 0,
+    "graph_edges": 2,
+    "selected": 2,
+    "facts": 2,
+    "facts_with_known_block": 2,
+    "conflict_groups": 1
+  },
+  "pdf": {
+    "input_blocks": 173,
+    "planned_blocks": 173,
+    "input_chars": 24502,
+    "plan_chars": 26674,
+    "anchors": 32,
+    "anchors_cut_inside_word": 2,
+    "verbatim_options": 48,
+    "entities": 17,
+    "graph_edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "facts_with_known_block": 0,
+    "conflict_groups": 0,
+    "unreadable_pages": 0
+  },
+  "docx_fixture": {
+    "input_blocks": 3,
+    "planned_blocks": 3,
+    "input_chars": 214,
+    "plan_chars": 330,
+    "anchors": 3,
+    "anchors_cut_inside_word": 0,
+    "verbatim_options": 0,
+    "entities": 0,
+    "graph_edges": 0,
+    "selected": 0,
+    "facts": 0,
+    "facts_with_known_block": 0,
+    "conflict_groups": 0,
+    "table_rows": 12,
+    "image_locators": 2,
+    "images_with_pixels": 0,
+    "nonempty_text_runs": 27,
+    "runs_found_as_substrings": 27
+  },
+  "ocr": {
+    "eng+osd": {
+      "pdf_cer": {
+        "clean": 0.8056,
+        "blur": 0.8167,
+        "rotated": 0.8167,
+        "columns": 0.8167,
+        "mixed": 0.6518,
+        "chart": 0.786
+      },
+      "pdf_exact_grid": {
+        "table": false,
+        "thick": false,
+        "merged": false
+      },
+      "pdf_flagged_pages": 0,
+      "pdf_matching_digit_sequences": 0,
+      "photo_cer": {
+        "clean": 0.8287,
+        "exif": 0.8398,
+        "skew": 0.8177,
+        "shadow": 0.8122,
+        "noise": 0.8453,
+        "perspective": 0.8287
+      }
+    },
+    "rus+eng+osd": {
+      "pdf_cer": {
+        "clean": 0.0,
+        "blur": 0.0,
+        "rotated": 0.0,
+        "columns": 0.0,
+        "mixed": 0.0,
+        "chart": 0.0233
+      },
+      "pdf_exact_grid": {
+        "table": true,
+        "thick": true,
+        "merged": true
+      },
+      "pdf_flagged_pages": 0,
+      "pdf_matching_digit_sequences": 6,
+      "photo_cer": {
+        "clean": 0.0,
+        "exif": 0.0,
+        "skew": 0.0,
+        "shadow": 0.0,
+        "noise": 0.0,
+        "perspective": 0.0
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react'
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import { getLayout } from '@/layouts/registry'
 import type { SlideScene } from '@/layouts/scene'
 import { SLIDE_PX, SlideRenderer } from '@/features/slides/SlideRenderer'
@@ -132,6 +132,7 @@ export function HeroShowcase() {
   const { gallery, gallerySlides, title, slideCount } = useMemo(getShowcase, [])
   const deck = useMemo(() => DECK_ORDER.map((i) => ({ index: i, scene: gallery[i] })).filter((d) => d.scene), [gallery])
   const [ref, size] = useElementSize<HTMLDivElement>()
+  const visible = useInView(ref)
   const [step, setStep] = useState(0)
   const [paused, setPaused] = useState(false)
   const reduceMotion = useReducedMotion()
@@ -141,13 +142,13 @@ export function HeroShowcase() {
   const rotateY = useSpring(useTransform(px, [-0.5, 0.5], [-5, 5]), { stiffness: 90, damping: 20 })
   const rotateX = useSpring(useTransform(py, [-0.5, 0.5], [4, -4]), { stiffness: 90, damping: 20 })
 
-  // Перекладывание по таймеру. Пауза — только пока колода в фокусе клавиатуры.
+  // Вне экрана, при фокусе и при уменьшенном движении листаем только вручную.
   // Ручной клик перезапускает отсчёт, чтобы следующая карточка не пошла сразу.
   useEffect(() => {
-    if (paused) return
-    const timer = window.setInterval(() => setStep((s) => s + 1), reduceMotion ? INTERVAL_MS * 1.5 : INTERVAL_MS)
-    return () => window.clearInterval(timer)
-  }, [paused, reduceMotion, step])
+    if (paused || !visible || reduceMotion) return
+    const timer = window.setTimeout(() => setStep((s) => s + 1), INTERVAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [paused, visible, reduceMotion, step])
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()

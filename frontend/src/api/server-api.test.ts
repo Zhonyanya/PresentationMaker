@@ -3,17 +3,30 @@ import { describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import { createServerApi } from './server-api'
 import { presentationSchema } from '@/domain/presentation'
-import { buildPptx } from '@/export/pptx-export'
+import { buildPptxBytes } from '@/export/pptx-export'
 
 const id = '11111111-1111-4111-8111-111111111111'
 const document = JSON.parse(readFileSync(new URL('../../../backend/app/ml/fixtures/all-layouts.json', import.meta.url), 'utf8'))
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 describe('серверный контракт v1', () => {
+  it('передаёт на проверку только версию и номер слайда, сохраняет частичный результат', async () => {
+    const data = { checked: 1, skipped: 1, issues: [{
+      fragment: 'Запуск', quote: 'План запуска', page: 2, block: 'a', start: 0, stop: 12, reason: 'status',
+    }] }
+    const mock = vi.fn().mockResolvedValueOnce(json({ csrf_token: 'csrf' })).mockResolvedValueOnce(json(data))
+    const api = createServerApi({ baseUrl: '', fetch: mock })
+    expect(await api.review(id, 'current', 2, new AbortController().signal)).toEqual(data)
+    const [path, init] = mock.mock.calls[1]
+    expect(path).toBe(`/api/v1/presentations/${id}/review`)
+    expect(init.headers['X-CSRF-Token']).toBe('csrf')
+    expect(JSON.parse(init.body)).toEqual({ document_token: 'current', slide: 2 })
+  })
+
   it('общая фикстура Python проходит Zod и экспортируется редактируемым PPTX без мутации', async () => {
     const value = presentationSchema.parse(document)
     const before = JSON.stringify(value)
-    const pptx = await buildPptx(value, { includeNotes: true })
+    const pptx = await buildPptxBytes(value, { includeNotes: true })
     const zip = await JSZip.loadAsync(pptx)
     for (let n = 1; n <= 6; n++) {
       const xml = await zip.file(`ppt/slides/slide${n}.xml`)!.async('string')
@@ -32,6 +45,23 @@ describe('серверный контракт v1', () => {
     expect(mock.mock.calls[1][0]).toBe('/api/v1/presentations')
     expect(mock.mock.calls[1][1]).toMatchObject({ credentials: 'include', headers: { 'X-CSRF-Token': 'csrf', 'Idempotency-Key': 'stable-key' } })
     expect(JSON.parse(mock.mock.calls[1][1].body).slideCount).toBe(8)
+  })
+
+  it('передаёт PDF-блоки с пустыми ячейками в обычное задание сравнений', async () => {
+    const source = { blocks: [{ id: 'p1-table-1', kind: 'table', rows: [['Группа', null]] }] }
+    const mock = vi.fn()
+      .mockResolvedValueOnce(json({ csrf_token: 'csrf' }))
+      .mockResolvedValueOnce(json({ ...source, import_report: [{ page: 1, status: 'native', regions: ['limit'] }] }))
+      .mockResolvedValueOnce(json({ presentation_id: id, job_id: id, status_url: '/job' }, 202))
+    const api = createServerApi({ baseUrl: '', fetch: mock })
+    const file = new File(['%PDF-'], 'report.pdf')
+    const extracted = await api.readPdfSource(file)
+    expect(extracted.import_report?.[0].regions).toEqual(['limit'])
+    await api.generate({ source: extracted, mode: 'comparisons', slideCount: 5 }, 'stable-key')
+    expect(mock.mock.calls[1][0]).toBe('/api/v1/presentations/pdf-source')
+    expect(mock.mock.calls[1][1].body).toBe(file)
+    expect(mock.mock.calls[2][0]).toBe('/api/v1/presentations')
+    expect(JSON.parse(mock.mock.calls[2][1].body)).toEqual({ source, mode: 'comparisons', slideCount: 5 })
   })
 
   it.each([[401, 'unauthorized'], [403, 'forbidden'], [404, 'not_found'], [409, 'conflict']])('явно различает HTTP %i', async (status, code) => {
@@ -146,4 +176,22 @@ describe('ошибки и смена пользователя', () => {
     // Страница прокси вместо JSON: категория берётся из статуса
     await expect(api(async () => new Response('<html>Bad Gateway</html>', { status: 502 })).list()).rejects.toMatchObject({ code: 'server' })
   })
+})
+
+it('передаёт фото как файл и использует распознанный текст в генерации', async () => {
+  const source = { blocks: [{ id: 'p1-text', kind: 'text', page: 1, text: 'Продажи выросли на 12 процентов.' }] }
+  const review = [{ key: '0.3', word: '12', confidence: 96, crop: 'data:image/jpeg;base64,QQ==' }]
+  const mock = vi.fn()
+    .mockResolvedValueOnce(json({ csrf_token: 'csrf' }))
+    .mockResolvedValueOnce(json({ ...source, review }))
+    .mockResolvedValueOnce(json({ presentation_id: id, job_id: id, status_url: '/job' }, 202))
+  const api = createServerApi({ baseUrl: '', fetch: mock })
+  const file = new File(['photo'], 'scan.jpg', { type: 'image/jpeg' })
+  const extracted = await api.readPhotoSource(file)
+  expect(extracted.review).toEqual(review)
+  expect(mock.mock.calls[1][0]).toBe('/api/v1/presentations/photo-source')
+  expect(mock.mock.calls[1][1].body).toBe(file)
+  expect(mock.mock.calls[1][1].headers['X-CSRF-Token']).toBe('csrf')
+  await api.generate({ source: extracted, slideCount: 5 }, 'photo-key')
+  expect(JSON.parse(mock.mock.calls[2][1].body)).toEqual({ source, slideCount: 5 })
 })

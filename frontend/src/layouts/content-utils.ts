@@ -15,3 +15,24 @@ export function paragraphsOf(text: string | undefined): string[] {
 export function nonEmpty(items: string[]): string[] {
   return items.map((t) => t.trim()).filter(Boolean)
 }
+
+const sentences = new Intl.Segmenter('ru', { granularity: 'sentence' })
+
+export function firstSentence(text: string): string {
+  return sentencesOf(text)[0] ?? text
+}
+
+export function sentencesOf(text: string): string[] {
+  const result: string[] = []
+  let pending = ''
+  for (const { segment } of sentences.segment(text)) {
+    pending += segment
+    const sentence = pending.trim()
+    // The Russian segmenter can put a boundary after «им.» or Cyrillic initials.
+    if (/(?:^|[\s(])(?:им\.|(?:[А-ЯЁ]\.\s*)+)$/u.test(sentence)) continue
+    if (sentence) result.push(sentence)
+    pending = ''
+  }
+  if (pending.trim()) result.push(pending.trim())
+  return result
+}

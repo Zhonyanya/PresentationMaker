@@ -9,8 +9,17 @@ class JsonProvider(Protocol):
                       timeout: float) -> object: ...
 
 
+def provider_name() -> str:
+    return os.getenv('PM_ML_PROVIDER', 'deepseek').strip().lower()
+
+
 def get_provider() -> JsonProvider:
-    name = os.getenv('PM_ML_PROVIDER', 'gigachat').strip().lower()
+    name = provider_name()
+    if name == 'deepseek':
+        from .deepseek import DeepSeekProvider
+
+        return DeepSeekProvider()
+
     if name == 'gigachat':
         from .gigachat import GigaChatProvider
 

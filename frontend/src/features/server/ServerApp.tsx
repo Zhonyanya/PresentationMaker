@@ -2,14 +2,17 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { MotionConfig, useReducedMotion } from 'motion/react'
 import { env } from '@/config/env'
 import { createServerApi, type AcceptedJob, type CurrentPresentation, type JobStatus, type LibraryItem, type ServerUser } from '@/api/server-api'
-import { toApiError } from '@/api/errors'
-import type { GenerateRequest } from '@/domain/presentation'
+import { ApiError, toApiError } from '@/api/errors'
+import { SessionDrafts } from './session-drafts'
+import type { ServerGenerateRequest, SourceAttachment } from '@/domain/source-document'
 import { useEditorStore, selectSelectedSlide } from '@/store/editor-store'
 import { useFlowStore } from '@/store/flow-store'
 import { safeStorage } from '@/lib/storage'
 import { usePresentationScenes } from '@/hooks/usePresentationScenes'
 import { CreatePage } from '@/features/create/CreatePage'
+import { DocumentImportPanel } from './DocumentImportPanel'
 import { ReadyCurtain } from '@/features/generation/ReadyCurtain'
+import { ReviewDialog } from './ReviewDialog'
 import { AuthScreen, SessionCheck, type AuthKind } from './AuthScreen'
 import { AccountControls, InfoNote, JobWaiting, Library, Notice, PausedJob, ServerEditor, type JobKind } from './ServerWorkspace'
 import { jobFailure, pollFailure, slideShortfall } from './job-messages'
@@ -83,6 +86,7 @@ function Workspace() {
   const [job, setJob] = useState<AcceptedJob | null>(null)
   const [phase, setPhase] = useState<JobStatus['phase']>('waiting')
   const [waiting, setWaiting] = useState(false)
+  const [pollRound, setPollRound] = useState(0)
   const [editor, setEditor] = useState(false)
   const [instruction, setInstruction] = useState('')
   const [targets, setTargets] = useState('')
@@ -95,6 +99,13 @@ function Workspace() {
   // Кнопка «Обновить документ» уместна, только если документ мог измениться на сервере
   const [errorCanRefresh, setErrorCanRefresh] = useState(false)
   const draftText = useFlowStore((s) => s.draft.text)
+  const [sourceAttachment, setSourceAttachment] = useState<SourceAttachment | null>(null)
+  const [drafts] = useState(() => new SessionDrafts())
+  const attachmentRef = useRef(sourceAttachment)
+  attachmentRef.current = sourceAttachment
+  const hasDraftSource = useRef(false)
+  hasDraftSource.current = Boolean(sourceAttachment || draftText.trim())
+  const [draftVersion, setDraftVersion] = useState(0)
   // Документ, для которого пояснение о числе слайдов уже закрыто
   const [shortfallSeen, setShortfallSeen] = useState<string | null>(null)
   const jobKindRef = useRef<JobKind>(null)
@@ -110,27 +121,39 @@ function Workspace() {
   const userRef = useRef<ServerUser | null>(null)
   const submission = useRef<{ signature: string; key: string } | null>(null)
   const selected = useEditorStore(selectSelectedSlide)
-  const scenes = usePresentationScenes(current?.document?.slides ?? [], current?.document?.brandbook)
+  const scenes = usePresentationScenes(current?.document?.slides ?? [], current?.document?.themeId, current?.document?.brandbook)
 
   const clearPrivate = useCallback(() => {
     epoch.current++
     api.forget()
     userRef.current = null
+    drafts.clear()
     submission.current = null
     setUser(null); setCurrent(null); setJob(null); setWaiting(false); setEditor(false)
     setInstruction(''); setTargets(''); setPassword(''); setLogin(''); setError(''); setBusy(false); setExportOpen(false)
     useEditorStore.getState().close()
     useFlowStore.getState().clearDraft()
-  }, [])
+    setSourceAttachment(null)
+    setReady(null)
+  }, [drafts])
+
+  const switchDraft = useCallback((value: CurrentPresentation | null) => {
+    const snapshot = drafts.switchTo(value, {
+      fields: useFlowStore.getState().draft, attachment: attachmentRef.current,
+    })
+    if (!snapshot) return
+    useFlowStore.setState({ draft: snapshot.fields })
+    setSourceAttachment(snapshot.attachment)
+    setDraftVersion(version => version + 1)
+  }, [drafts])
 
   const applyCurrent = useCallback((value: CurrentPresentation) => {
+    switchDraft(value)
     setCurrent(value)
     if (value.document) {
       useEditorStore.getState().load(value.document)
-      const { draft, setDraft } = useFlowStore.getState()
-      if (!draft.text) setDraft({ brandbook: value.document.brandbook })
     } else useEditorStore.getState().close()
-  }, [])
+  }, [switchDraft])
 
   const restore = useCallback(async (account: ServerUser, activeEpoch: number) => {
     const raw = await safeStorage.getItem(referenceKey(account))
@@ -223,18 +246,17 @@ function Workspace() {
       try {
         const status = await api.status(jobId, controller.signal)
         if (controller.signal.aborted || activeEpoch !== epoch.current) return
-        failures = 0
         setPhase(status.phase)
         if (status.status === 'queued' || status.status === 'running') {
+          failures = 0
           later(!waitingRef.current || globalThis.document.hidden ? 10000 : 2500)
           return
         }
         const value = await api.current(jobPresentationId, controller.signal)
         if (controller.signal.aborted || activeEpoch !== epoch.current) return
-        // Документ ещё не успел отметить завершение этого задания — спросим чуть позже
+        // A terminal status without an updated document is an incomplete poll too.
         if (value.active_job?.job_id === jobId) {
-          later(2500)
-          return
+          throw new ApiError('server', { message: 'Документ ещё не обновился.' })
         }
         const paused = !waitingRef.current && !editorRef.current
         applyCurrent(value)
@@ -261,8 +283,8 @@ function Workspace() {
           setInstruction('')
           setError(status.output_document_token !== value.document_token ? 'Документ уже обновлён другой задачей. Показан текущий результат, не архив.' : '')
         } else {
-          const failure = jobFailure(status.error, kind)
-          setError(failure.message); setErrorCanRefresh(failure.canRefresh)
+          const failure = jobFailure(status.error, kind, hasDraftSource.current)
+          setError(`${failure.message} ID задания: ${jobId}`); setErrorCanRefresh(failure.canRefresh)
         }
       } catch (cause) {
         if (controller.signal.aborted || activeEpoch !== epoch.current) return
@@ -290,12 +312,16 @@ function Workspace() {
     }
     void poll()
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [jobId, jobPresentationId, user, waiting, applyCurrent])
+  }, [jobId, jobPresentationId, user, pollRound, applyCurrent])
 
   const refreshLibrary = useCallback(async () => {
+    const activeEpoch = epoch.current
     try {
-      setLibrary(await api.list()); setLibraryFailed(false)
+      const items = await api.list()
+      if (epoch.current !== activeEpoch) return
+      setLibrary(items); setLibraryFailed(false)
     } catch {
+      if (epoch.current !== activeEpoch) return
       // Список вторичен: не заслоняем основной сценарий общей ошибкой, но и не выдаём сбой за пустой список
       setLibraryFailed(true)
     }
@@ -334,7 +360,7 @@ function Workspace() {
     finally { setBusy(false) }
   }
 
-  const launch = async (operation: 'generate' | 'revise', body?: GenerateRequest) => {
+  const launch = async (operation: 'generate' | 'revise', body?: ServerGenerateRequest) => {
     if (!user || busy) return
     if (job) {
       setError('Дождитесь завершения текущего задания — оно ещё выполняется на сервере.')
@@ -354,6 +380,7 @@ function Workspace() {
         : await api.revise(current!, instruction, numbers, key)
       if (activeEpoch !== epoch.current) return
       submission.current = null
+      if (!current) drafts.bind(accepted.presentation_id)
       setJob(accepted); setWaiting(true); setPhase('waiting')
       const startedAt = Date.now()
       setJobKind(operation); setJobStartedAt(startedAt)
@@ -364,20 +391,30 @@ function Workspace() {
     } catch (cause) {
       if (activeEpoch !== epoch.current) return
       const apiError = cause instanceof Error && cause.name === 'Error' ? null : toApiError(cause)
-      setError(apiError ? apiError.message : (cause as Error).message)
+      const requestId = apiError?.requestId
+      setError(apiError
+        ? requestId ? `${apiError.message} ID запроса: ${requestId}` : apiError.message
+        : (cause as Error).message)
       setErrorCanRefresh(Boolean(apiError && REFRESHABLE.has(apiError.code)))
     } finally { if (activeEpoch === epoch.current) setBusy(false) }
   }
 
+  const resumeWaiting = () => {
+    setError(''); setWaiting(true); setPollRound(round => round + 1)
+  }
+
   const refresh = async () => {
-    if (!current || !user) return
+    if (!current || !user || busy) return
+    if (job) return resumeWaiting()
     const activeEpoch = epoch.current
+    setBusy(true)
     try {
       const value = await api.current(current.presentation_id)
       if (activeEpoch !== epoch.current) return
       applyCurrent(value); setJob(value.active_job); setWaiting(Boolean(value.active_job)); setError('')
       saveReference(user, value.presentation_id, value.active_job)
     } catch (cause) { if (activeEpoch === epoch.current) setError(toApiError(cause).message) }
+    finally { if (activeEpoch === epoch.current) setBusy(false) }
   }
 
   // Новый экран открывается с начала: иначе на телефоне заголовок ожидания и превью
@@ -396,8 +433,9 @@ function Workspace() {
   // Store and server state update separately; for one render the selection may point to another document
   const selectedIndex = Math.max(0, document?.slides.findIndex((s) => s.id === selected?.id) ?? 0)
   const startNew = () => {
+    switchDraft(null)
     setCurrent(null); setEditor(false); setInstruction(''); setTargets(''); setError(''); submission.current = null
-    useEditorStore.getState().close(); useFlowStore.getState().clearDraft(); safeStorage.removeItem(referenceKey(user))
+    useEditorStore.getState().close(); safeStorage.removeItem(referenceKey(user))
   }
   const leaveWaiting = () => { setWaiting(false); setEditor(false) }
   const openPresentation = async (id: string) => {
@@ -406,9 +444,9 @@ function Workspace() {
     try {
       const value = await api.current(id)
       if (activeEpoch !== epoch.current) return
-      if (current?.presentation_id !== id) useFlowStore.getState().clearDraft()
       applyCurrent(value); setJob(value.active_job); setWaiting(Boolean(value.active_job))
       const meta = value.active_job ? await readJobMeta(value.active_job.job_id) : { kind: null, startedAt: null }
+      if (activeEpoch !== epoch.current) return
       setJobKind(meta.kind); setJobStartedAt(value.active_job ? meta.startedAt ?? Date.now() : null)
       setEditor(Boolean(value.document)); setInstruction(''); setTargets(''); submission.current = null
       saveReference(user, value.presentation_id, value.active_job)
@@ -417,15 +455,18 @@ function Workspace() {
     } finally { if (activeEpoch === epoch.current) setBusy(false) }
   }
   const deletePresentation = async (id: string) => {
+    const activeEpoch = epoch.current
     setBusy(true); setError('')
     try {
       await api.remove(id)
+      if (activeEpoch !== epoch.current) return
       if (current?.presentation_id === id) startNew()
+      drafts.forget(id)
       toast.success('Презентация удалена')
       void refreshLibrary()
     } catch (cause) {
-      setError(toApiError(cause).message)
-    } finally { setBusy(false) }
+      if (activeEpoch === epoch.current) setError(toApiError(cause).message)
+    } finally { if (activeEpoch === epoch.current) setBusy(false) }
   }
   const deleteAccount = async (accountPassword: string): Promise<string | null> => {
     setBusy(true)
@@ -441,8 +482,7 @@ function Workspace() {
       return toApiError(cause).message
     } finally { setBusy(false) }
   }
-  const resumeWaiting = () => setWaiting(true)
-  const account = <AccountControls login={user.login} busy={busy} canStartNew={!busy && !job} onNew={startNew} onLogout={() => void logout()} />
+  const account = <AccountControls login={user.login} busy={busy} canStartNew={!busy && !job} hasUnsent={drafts.hasUnsent} onNew={startNew} onLogout={() => void logout()} />
   const notice = error ? (
     <Notice
       message={error}
@@ -465,7 +505,13 @@ function Workspace() {
         scenes={scenes}
         selected={document.slides[selectedIndex] ?? selected}
         selectedIndex={selectedIndex}
-        account={account}
+        account={<>
+          {current?.document_token && <ReviewDialog key={shortfallKey} api={api}
+            id={current.presentation_id} token={current.document_token} disabled={busy || Boolean(job)}
+            slides={document.slides} selected={selectedIndex}
+            onSelect={(id) => useEditorStore.getState().select(id)} />}
+          {account}
+        </>}
         notice={notice || shortfallNote ? <div className="flex flex-col gap-2">{notice}{shortfallNote}</div> : undefined}
         job={job ? { phase, waiting, onLeave: leaveWaiting, onResume: resumeWaiting } : null}
         exportOpen={exportOpen}
@@ -479,7 +525,7 @@ function Workspace() {
         onTargets={setTargets}
         onRevise={() => void launch('revise')}
         onRegenerate={leaveWaiting}
-        sourceKept={Boolean(draftText.trim())}
+        sourceKept={Boolean(sourceAttachment || draftText.trim())}
       />
     )
   } else if (job && waiting) {
@@ -487,18 +533,24 @@ function Workspace() {
   } else {
     screen = (
       <CreatePage
+        key={draftVersion}
         serverMode
+        sourceAttachment={sourceAttachment}
+        setSourceAttachment={setSourceAttachment}
+        readPdfSource={api.readPdfSource}
+        readPhotoSource={api.readPhotoSource}
         headerSlot={account}
         startAtWorkspace={Boolean(job || current)}
         notice={<>
           {notice}
           {job && <PausedJob phase={phase} onResume={resumeWaiting} />}
+          {!job && <DocumentImportPanel preview={api.previewPdf} />}
           <Library items={library} failed={libraryFailed} onRetry={() => void refreshLibrary()} currentId={current?.presentation_id ?? null} busy={busy || Boolean(job)}
             onOpen={(id) => void openPresentation(id)} onDelete={(id) => void deletePresentation(id)} onDeleteAccount={deleteAccount} />
         </>}
         onGenerate={(body) => void launch('generate', body)}
         onOpenCurrent={() => setEditor(true)}
-        onDiscardCurrent={startNew}
+        onDiscardCurrent={() => { if (!busy && !job) startNew() }}
       />
     )
   }

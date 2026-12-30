@@ -1,0 +1,96 @@
+{
+  "51dc702": {
+    "consola.ttf": {
+      "scan": {
+        "rows": 8,
+        "correct": 3,
+        "wrong": 3,
+        "absent": 2
+      },
+      "stress": {
+        "positive": 96,
+        "correct": 0,
+        "wrong": 0,
+        "negative": 576,
+        "false_positive": 0
+      },
+      "repeats": {
+        "positive": 24,
+        "correct": 0,
+        "negative": 528,
+        "false_positive": 0
+      }
+    },
+    "cambria.ttc": {
+      "scan": {
+        "rows": 8,
+        "correct": 3,
+        "wrong": 0,
+        "absent": 5
+      },
+      "stress": {
+        "positive": 96,
+        "correct": 0,
+        "wrong": 0,
+        "negative": 576,
+        "false_positive": 0
+      },
+      "repeats": {
+        "positive": 24,
+        "correct": 0,
+        "negative": 528,
+        "false_positive": 0
+      }
+    }
+  },
+  "1b9d2fd": {
+    "consola.ttf": {
+      "scan": {
+        "rows": 8,
+        "correct": 6,
+        "wrong": 0,
+        "absent": 2
+      },
+      "stress": {
+        "positive": 96,
+        "correct": 40,
+        "wrong": 0,
+        "negative": 576,
+        "false_positive": 0
+      },
+      "repeats": {
+        "positive": 24,
+        "correct": 8,
+        "negative": 528,
+        "false_positive": 0
+      }
+    },
+    "cambria.ttc": {
+      "scan": {
+        "rows": 8,
+        "correct": 5,
+        "wrong": 0,
+        "absent": 3
+      },
+      "stress": {
+        "positive": 96,
+        "correct": 35,
+        "wrong": 0,
+        "negative": 576,
+        "false_positive": 0
+      },
+      "repeats": {
+        "positive": 24,
+        "correct": 3,
+        "negative": 528,
+        "false_positive": 0
+      }
+    }
+  },
+  "sha256": {
+    "cambria.ttc.png": "1ebfda26449da4862e3add8e05cba8f75aeac2bedf3234e59c672f910f0cc952",
+    "cambria.ttc.txt": "be2a82b9e561e4d614d21ed3144f35b29baf0a37c812c718301b338e8b30fc22",
+    "consola.ttf.png": "83981af4b5f0dc327396c56ba5f15ecbda8efd296ff663344166735cd35a5cc9",
+    "consola.ttf.txt": "80f428fc480d3cf0a11e992bf59f5a6f6772723d042d23c639b255c2c64239d9"
+  }
+}

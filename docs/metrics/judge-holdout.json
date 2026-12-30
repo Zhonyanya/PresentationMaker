@@ -1,0 +1,153 @@
+{
+  "baseline": "35a78973f91223b70ef9b0b0ba5fce5fb62d5805",
+  "batches": 12,
+  "documents": [
+    {
+      "first_html_paragraph": 5,
+      "html_sha256": "02a9a69bd40fc47350c46f98d1bff17962421b9f04413cb1ee0f7f6321a35e7e",
+      "id": "e0",
+      "paragraphs": 22,
+      "text_sha256": "bbd73a8a6599239450934cb20ca967b9cf87e73b5a7f8f5d77aa1e987833b0ca",
+      "topic": "education",
+      "url": "https://minobrnauki.gov.ru/press-center/news/novosti-ministerstva/100648/"
+    },
+    {
+      "first_html_paragraph": 5,
+      "html_sha256": "c0d74ff2c8f40182ff16d923c5f58b332bed1cdd967ac61ca4ea7da6bda0dfcb",
+      "id": "e2",
+      "paragraphs": 6,
+      "text_sha256": "4ba227e99d0dd046a48d35dcef73ec284fedc7091632789a5c7565cf02357237",
+      "topic": "education",
+      "url": "https://www.minobrnauki.gov.ru/press-center/news/novosti-ministerstva/99779/"
+    },
+    {
+      "first_html_paragraph": 5,
+      "html_sha256": "363d59c759757f20ed32d940d5425b8344b3cd2547fdd74200ed850dbbe83271",
+      "id": "e3",
+      "paragraphs": 8,
+      "text_sha256": "d6feb6bc658fb245f0fcf09b9d32b25ccafc1b9210c1e8e25b48657e79c27248",
+      "topic": "education",
+      "url": "https://minobrnauki.gov.ru/press-center/news/nauka-i-obrazovanie/100645/"
+    },
+    {
+      "first_html_paragraph": 5,
+      "html_sha256": "a5e13d2533ad13d7a7587750f1bb7d05e842fa0bb3f483048fac89b382c6e023",
+      "id": "e5",
+      "paragraphs": 11,
+      "text_sha256": "21fbbcea128b7ed8c0f59f4ae2c3c0b21a4ec636a1278bb64c053a4ea1542ec3",
+      "topic": "education",
+      "url": "https://minobrnauki.gov.ru/press-center/news/nauka-i-obrazovanie/99044/"
+    },
+    {
+      "first_html_paragraph": 5,
+      "html_sha256": "5af97ecae2a2a8bd64ec3344371a28efa891f590020c681d5e6b1fe1aa11f212",
+      "id": "e9",
+      "paragraphs": 19,
+      "text_sha256": "a7749a60fd65d9c9d305db5a8becc79fc32b315f4bddf3b03a1203e972a43dcf",
+      "topic": "education",
+      "url": "https://www.minobrnauki.gov.ru/press-center/news/novosti-ministerstva/99194/"
+    },
+    {
+      "first_html_paragraph": 5,
+      "html_sha256": "e8711eabdc9e998cc52f86833f603dbb0771f2fc7eabb9ba74820204cddc62a9",
+      "id": "e10",
+      "paragraphs": 14,
+      "text_sha256": "827605a2feb7120a4bca7a57a817a5798aa1031681549375af3fc3a088a80eda",
+      "topic": "education",
+      "url": "https://m.minobrnauki.gov.ru/press-center/news/novosti-ministerstva/98097/"
+    },
+    {
+      "first_html_paragraph": 7,
+      "html_sha256": "fe2e3c9a0eaa6959664dfcb78837fa863a4410882ef43d0ad4ffea5f9eeb5a47",
+      "id": "g0",
+      "paragraphs": 7,
+      "text_sha256": "c7fdfa93c83fae20fac4dd86211a360c850df4a4a0e489b5cd062f5e448d2cd2",
+      "topic": "public",
+      "url": "https://mintrans.gov.ru/eye/press-center/branch-news/6631"
+    },
+    {
+      "first_html_paragraph": 7,
+      "html_sha256": "db913e8aba1ea9b9ddbda735c2f8b205c2b9470e355f5f476aabea5afecfaa23",
+      "id": "g3",
+      "paragraphs": 15,
+      "text_sha256": "1815369ed11b0b8539990302e28248180d37ecbf28c3f160f02d7391d1a83a2d",
+      "topic": "public",
+      "url": "https://mintrans.gov.ru/eye/press-center/news/12450"
+    },
+    {
+      "first_html_paragraph": 1,
+      "html_sha256": "a310b15d728e89a2512b94383531413a0b6699440cdf9cf5d72784b57f4431b4",
+      "id": "g8",
+      "paragraphs": 13,
+      "text_sha256": "8b7f5563575234f34003457060d6df1beaa7ee66343651da4b25031edda0ea72",
+      "topic": "public",
+      "url": "https://mintrans.gov.ru/press-center/news/11973"
+    },
+    {
+      "first_html_paragraph": 1,
+      "html_sha256": "dc5db326aed71d09665ea9bf97467ec984c23e3626665f429e5e86c214c9d3a7",
+      "id": "b3",
+      "paragraphs": 7,
+      "text_sha256": "7063d3bb6c43ae226cd788eca371ac70d31af4993372e78d71a62a726af7fe9a",
+      "topic": "public",
+      "url": "https://www.cbr.ru/press/event/?id=28287"
+    },
+    {
+      "first_html_paragraph": 1,
+      "html_sha256": "7172eb08144698c4a95f3f55cf3d47ff9156f98eb92e075fb11039b6f560d7b5",
+      "id": "b5",
+      "paragraphs": 4,
+      "text_sha256": "668e67766b7f43f55c3fbece8cea27124ebe2a6165f2ca833168f7e3e1eeaa07",
+      "topic": "public",
+      "url": "https://www.cbr.ru/press/event/?id=28300"
+    },
+    {
+      "first_html_paragraph": 1,
+      "html_sha256": "e534e44eeb7264f6337eb8ccdec5fe2d9a2c41e8a43c01aa07a48369f1981947",
+      "id": "b7",
+      "paragraphs": 5,
+      "text_sha256": "b42e3ae968e6f28e3a55ade88101cc4dbddfdf74e2411325092d742755f2b710",
+      "topic": "public",
+      "url": "https://www.cbr.ru/press/event/?id=32957"
+    }
+  ],
+  "hashes": {
+    "answers.json": "b71b974e48426dfedd3b043fd90e98a1c98fbf5875da10be5e2367d3d582d05c",
+    "articles.json": "cadbd9bb19cda3c138442a9e33cf5dd64dd1e0dc02deb8944467c0fe9b2a52a9",
+    "inputs.json": "c602b60e081a3d0bf20880a8c72f52a705aa4b92a2ce4fa178ba64673b7eaeb6",
+    "pairs.json": "c0a154d532ea68ea561c0a578225c28bfcf0a4c9729e6dc3478bd40fde2b21d7",
+    "prior.json": "713e3966ad9e1217636550c8ff45a0ac4909e5ccf4bb1a3b1882e9d8be6aa0c1",
+    "sources.json": "709eef00863dd0a31e33c366953040826288c65adb66d4368750adc6ba40f262"
+  },
+  "labels": {
+    "CONTRADICTED": 12,
+    "INSUFFICIENT_EVIDENCE": 12,
+    "SUPPORTED": 24
+  },
+  "modifications": {
+    "event": 1,
+    "metric": 3,
+    "number": 7,
+    "period": 2,
+    "precision": 2,
+    "scope": 3,
+    "status": 6
+  },
+  "overlap": {
+    "internal": {
+      "comparisons": 66,
+      "maximum": 0.018265
+    },
+    "prior": {
+      "comparisons": 408,
+      "maximum": 0.012097
+    }
+  },
+  "pairs": 24,
+  "protocol_sha256": "97baf33e9e1d8a770483d2d33fe71c4ce7793b6c198cae72d501fbc0548366c8",
+  "statements": 48,
+  "topics": {
+    "education": 6,
+    "public": 6
+  }
+}

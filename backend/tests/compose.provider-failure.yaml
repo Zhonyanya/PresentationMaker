@@ -1,0 +1,11 @@
+# Test-only overrides. Start after compose.yaml and compose.release.yaml.
+x-failure-module: &failure-module
+  environment:
+    PM_ML_ADAPTER: module
+    PM_ML_MODULE: browser_failure_provider
+  volumes:
+    - ./backend/tests/browser_failure_provider.py:/app/browser_failure_provider.py:ro
+
+services:
+  api: *failure-module
+  worker: *failure-module

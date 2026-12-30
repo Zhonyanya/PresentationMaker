@@ -1,0 +1,219 @@
+{
+  "stat_bulletin_lending_24-12_55.pdf": {
+    "url": "https://cbr.ru/collection/collection/file/55138/stat_bulletin_lending_24-12_55.pdf",
+    "sha256": "30d169143093617297c546f145ba707782b341d5196de140bfae1998e0deb550",
+    "pages": {
+      "2": {},
+      "3": {
+        "cols": 5,
+        "pairs": [
+          [
+            0,
+            "Прирост, м/м",
+            1,
+            "15,9%"
+          ],
+          [
+            0,
+            "Прирост, г/г",
+            2,
+            "16,6%"
+          ]
+        ],
+        "before": "составил",
+        "after": "Показатели"
+      },
+      "8": {
+        "cols": 7,
+        "pairs": [
+          [
+            0,
+            "Январь 2022 г.",
+            1,
+            "800 529"
+          ],
+          [
+            0,
+            "Декабрь 2024 г.",
+            6,
+            "243 290"
+          ]
+        ],
+        "before": "кредиты"
+      }
+    }
+  },
+  "razv_bs_25_01.pdf": {
+    "url": "https://cbr.ru/Collection/Collection/File/55151/razv_bs_25_01.pdf",
+    "sha256": "e47513e1571d209461056e5bff862288b6ff132c9be1cfd7dd1031e475b88486",
+    "pages": {
+      "14": {
+        "cols": 7,
+        "pairs": [
+          [
+            0,
+            "Денежные средства и их эквиваленты",
+            1,
+            "12 518"
+          ],
+          [
+            0,
+            "Депозиты в Банке России",
+            3,
+            "4 227"
+          ]
+        ],
+        "before": "баланс"
+      },
+      "19": {}
+    }
+  },
+  "column_span_1.pdf": {
+    "url": "https://raw.githubusercontent.com/camelot-dev/camelot/master/tests/files/column_span_1.pdf",
+    "sha256": "b43c8722ddc0e9aee33b09d9b6d8da583270cd4fa22bec168c4c485adc594e8d",
+    "pages": {
+      "1": {
+        "cols": 8,
+        "pairs": [
+          [
+            1,
+            "1967",
+            2,
+            "4999"
+          ],
+          [
+            1,
+            "1968",
+            2,
+            "5111"
+          ]
+        ]
+      }
+    }
+  },
+  "column_span_2.pdf": {
+    "url": "https://raw.githubusercontent.com/camelot-dev/camelot/master/tests/files/column_span_2.pdf",
+    "sha256": "14290fe5c01ad98b9362906b0c9646756ebf2999a82aaaeefc4dcecff5d3726f",
+    "pages": {
+      "1": {
+        "cols": 7,
+        "pairs": [
+          [
+            0,
+            "Diet survey",
+            1,
+            "1200"
+          ],
+          [
+            0,
+            "Blood Pressure #",
+            1,
+            "2400"
+          ]
+        ],
+        "before": "sample size",
+        "after": "Measurement"
+      }
+    }
+  },
+  "edge_tol.pdf": {
+    "url": "https://raw.githubusercontent.com/camelot-dev/camelot/master/tests/files/edge_tol.pdf",
+    "sha256": "7cc0473fbee0617bf30e5556dc25e0938690ac98bf252dddaa99923fb90a7ef1",
+    "pages": {
+      "1": {
+        "cols": 2,
+        "pairs": [
+          [
+            0,
+            "Total investment result for the period¹",
+            1,
+            "1,969,797"
+          ],
+          [
+            0,
+            "Total investment result per unit",
+            1,
+            "3.78"
+          ]
+        ],
+        "before": "Key figures",
+        "after": "inception"
+      }
+    }
+  },
+  "1706.03762.pdf": {
+    "url": "https://arxiv.org/pdf/1706.03762",
+    "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+    "pages": {
+      "1": {},
+      "6": {
+        "cols": 4,
+        "pairs": [
+          [
+            0,
+            "Self-Attention",
+            3,
+            "O(1)"
+          ],
+          [
+            0,
+            "Recurrent",
+            3,
+            "O(n)"
+          ]
+        ],
+        "before": "Maximum path",
+        "after": "Positional Encoding"
+      }
+    }
+  },
+  "1810.04805.pdf": {
+    "url": "https://arxiv.org/pdf/1810.04805",
+    "sha256": "5692a5514787a8c6727b4ff3b726a3385798bc68e12138d1d4af83947e2acf6e",
+    "pages": {
+      "1": {},
+      "6": {
+        "cols": 10,
+        "pairs": [
+          [
+            0,
+            "OpenAI GPT",
+            9,
+            "75.1"
+          ],
+          [
+            0,
+            "Pre-OpenAI SOTA",
+            9,
+            "74.0"
+          ]
+        ],
+        "after": "GLUE Test"
+      }
+    }
+  },
+  "2010.11929.pdf": {
+    "url": "https://arxiv.org/pdf/2010.11929",
+    "sha256": "8ce7b83971a14508ca711a27c875c9b6914c4f6767cf3150fb1ca6c07aa056d6",
+    "pages": {
+      "5": {
+        "cols": 6,
+        "pairs": [
+          [
+            0,
+            "ViT-Base",
+            1,
+            "12"
+          ],
+          [
+            0,
+            "ViT-Huge",
+            1,
+            "32"
+          ]
+        ],
+        "after": "Vision Transformer model variants"
+      }
+    }
+  }
+}

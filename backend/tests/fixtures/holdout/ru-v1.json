@@ -1,0 +1,910 @@
+[
+  {
+    "id": "hold-archive",
+    "domain": "culture",
+    "pages": [
+      "12 апреля 2023 года хранитель Лидия Белова передала рукопись в архив."
+    ],
+    "entities": [
+      [
+        1,
+        "date",
+        "12 апреля 2023 года"
+      ],
+      [
+        1,
+        "person",
+        "Лидия Белова"
+      ]
+    ],
+    "relations": []
+  },
+  {
+    "id": "hold-survey",
+    "domain": "research",
+    "pages": [
+      "Сводку подписали Н. А. Климов и В. О. Седых. Дата подписания — 03.02.2025."
+    ],
+    "entities": [
+      [
+        1,
+        "person",
+        "Н. А. Климов"
+      ],
+      [
+        1,
+        "person",
+        "В. О. Седых"
+      ],
+      [
+        1,
+        "date",
+        "03.02.2025"
+      ]
+    ],
+    "relations": []
+  },
+  {
+    "id": "hold-patient",
+    "domain": "health",
+    "pages": [
+      "Доклад врача Анны Зиминой рассмотрен 9 ноября 2024 года."
+    ],
+    "entities": [
+      [
+        1,
+        "person",
+        "Анны Зиминой"
+      ],
+      [
+        1,
+        "date",
+        "9 ноября 2024 года"
+      ]
+    ],
+    "relations": []
+  },
+  {
+    "id": "hold-two-pages",
+    "domain": "research",
+    "pages": [
+      "Фонд «Глубина» утвердил расписание.",
+      "Экспедицию 17 мая 2025 года возглавил Олег Миронов."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "Фонд «Глубина»"
+      ],
+      [
+        2,
+        "date",
+        "17 мая 2025 года"
+      ],
+      [
+        2,
+        "person",
+        "Олег Миронов"
+      ]
+    ],
+    "relations": []
+  },
+  {
+    "id": "hold-author",
+    "domain": "culture",
+    "pages": [
+      "Лектор Крылова Е. В. разъяснила смысл термина «Зелёный пояс»."
+    ],
+    "entities": [
+      [
+        1,
+        "person",
+        "Крылова Е. В."
+      ]
+    ],
+    "relations": []
+  },
+  {
+    "id": "hold-false-cause",
+    "domain": "industry",
+    "pages": [
+      "После переноса цеха изменился режим работы. Причину изменения комиссия не установила."
+    ],
+    "entities": [],
+    "relations": []
+  },
+  {
+    "id": "hold-no-data",
+    "domain": "health",
+    "pages": [
+      "Число вызовов за 2024 год неизвестно. В приложение включили только методику расчёта."
+    ],
+    "entities": [],
+    "relations": []
+  },
+  {
+    "id": "hold-preview",
+    "domain": "education",
+    "pages": [
+      "Предположение об участии двух школ не проверяли. Список участников отсутствует."
+    ],
+    "entities": [],
+    "relations": []
+  },
+  {
+    "id": "hold-membership",
+    "domain": "transport",
+    "pages": [
+      "АО «Меридиан» участвует в программе «Умный причал»."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "АО «Меридиан»"
+      ]
+    ],
+    "relations": [
+      [
+        "АО «Меридиан»",
+        "participates_in",
+        "Умный причал",
+        "reported",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "hold-negation",
+    "domain": "culture",
+    "pages": [
+      "В программе «Мастерская книги» АНО «Шрифт» не участвует."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "АНО «Шрифт»"
+      ]
+    ],
+    "relations": [
+      [
+        "АНО «Шрифт»",
+        "participates_in",
+        "Мастерская книги",
+        "denied",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "hold-intent",
+    "domain": "ecology",
+    "pages": [
+      "ООО «Речная долина» планирует участвовать в программе «Чистые родники»."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "ООО «Речная долина»"
+      ]
+    ],
+    "relations": [
+      [
+        "ООО «Речная долина»",
+        "participates_in",
+        "Чистые родники",
+        "planned",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "hold-ownership",
+    "domain": "health",
+    "pages": [
+      "За реализацию программы «Здоровое сердце» отвечает АНО «Кардиолиния»."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "АНО «Кардиолиния»"
+      ]
+    ],
+    "relations": [
+      [
+        "АНО «Кардиолиния»",
+        "responsible_for",
+        "Здоровое сердце",
+        "reported",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "hold-status-pair",
+    "domain": "energy",
+    "pages": [
+      "АО «Каскад» участвует в программе «Тёплый квартал». ООО «Иней» не участвует в программе «Тёплый квартал»."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "АО «Каскад»"
+      ],
+      [
+        1,
+        "organization",
+        "ООО «Иней»"
+      ]
+    ],
+    "relations": [
+      [
+        "АО «Каскад»",
+        "participates_in",
+        "Тёплый квартал",
+        "reported",
+        1
+      ],
+      [
+        "ООО «Иней»",
+        "participates_in",
+        "Тёплый квартал",
+        "denied",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "hold-naming",
+    "domain": "research",
+    "pages": [
+      "18.09.2023 АО «Искра» передало образцы ООО «Полярная звезда»."
+    ],
+    "entities": [
+      [
+        1,
+        "date",
+        "18.09.2023"
+      ],
+      [
+        1,
+        "organization",
+        "АО «Искра»"
+      ],
+      [
+        1,
+        "organization",
+        "ООО «Полярная звезда»"
+      ]
+    ],
+    "relations": []
+  },
+  {
+    "id": "hold-rate",
+    "domain": "energy",
+    "pages": [
+      "В 2024 году доля потерь составила 3,7%."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "доля потерь",
+        "metric_observation",
+        "доля потерь",
+        "reported",
+        1,
+        {
+          "value": "3,7",
+          "unit": "%",
+          "period": "2024 году"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-count",
+    "domain": "health",
+    "pages": [
+      "Численность фельдшеров составила 217 человек в 2023 году."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "численность фельдшеров",
+        "metric_observation",
+        "численность фельдшеров",
+        "reported",
+        1,
+        {
+          "value": "217",
+          "unit": "человек",
+          "period": "2023 году"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-delta",
+    "domain": "transport",
+    "pages": [
+      "В 2025 году доля рейсов без задержек выросла с 83% до 91%."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "доля рейсов без задержек",
+        "metric_change",
+        "доля рейсов без задержек",
+        "reported",
+        1,
+        {
+          "before": "83",
+          "after": "91",
+          "unit": "%",
+          "period": "2025 году"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-reverse",
+    "domain": "ecology",
+    "pages": [
+      "С 24 до 19 тонн сократилась масса отходов за 2024 год."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "масса отходов",
+        "metric_change",
+        "масса отходов",
+        "reported",
+        1,
+        {
+          "before": "24",
+          "after": "19",
+          "unit": "тонн",
+          "period": "2024 год"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-production",
+    "domain": "industry",
+    "pages": [
+      "За 2023 год фабрика отгрузила 820 комплектов."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "фабрика",
+        "metric_observation",
+        "отгрузка",
+        "reported",
+        1,
+        {
+          "value": "820",
+          "unit": "комплектов",
+          "period": "2023 год"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-forecast",
+    "domain": "energy",
+    "pages": [
+      "По прогнозу, в 2027 году доля ветровой энергии составит 23%."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "доля ветровой энергии",
+        "metric_observation",
+        "доля ветровой энергии",
+        "forecast",
+        1,
+        {
+          "value": "23",
+          "unit": "%",
+          "period": "2027 году"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-paired-values",
+    "domain": "industry",
+    "pages": [
+      "На март 2025 года цех запланировал выпуск 93 насосов. В марте 2025 года цех выпустил 87 насосов."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "цех",
+        "metric_observation",
+        "выпуск",
+        "planned",
+        1,
+        {
+          "value": "93",
+          "unit": "насосов",
+          "period": "март 2025 года"
+        }
+      ],
+      [
+        "цех",
+        "metric_observation",
+        "выпуск",
+        "reported",
+        1,
+        {
+          "value": "87",
+          "unit": "насосов",
+          "period": "марте 2025 года"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-unit",
+    "domain": "research",
+    "pages": [
+      "Средняя мощность установки в 2024 году равнялась 4,6 кВт."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "средняя мощность установки",
+        "metric_observation",
+        "средняя мощность установки",
+        "reported",
+        1,
+        {
+          "value": "4,6",
+          "unit": "кВт",
+          "period": "2024 году"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-pages",
+    "domain": "finance",
+    "pages": [
+      "В 2023 году выручка составила 14 млн рублей.",
+      "В 2024 году выручка составила 16 млн рублей."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "выручка",
+        "metric_observation",
+        "выручка",
+        "reported",
+        1,
+        {
+          "value": "14",
+          "unit": "млн рублей",
+          "period": "2023 году"
+        }
+      ],
+      [
+        "выручка",
+        "metric_observation",
+        "выручка",
+        "reported",
+        2,
+        {
+          "value": "16",
+          "unit": "млн рублей",
+          "period": "2024 году"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-spacing",
+    "domain": "education",
+    "pages": [
+      "За 2025 год число слушателей выросло с 1 020 до 1 170 человек."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "число слушателей",
+        "metric_change",
+        "число слушателей",
+        "reported",
+        1,
+        {
+          "before": "1 020",
+          "after": "1 170",
+          "unit": "человек",
+          "period": "2025 год"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-crossref",
+    "domain": "ecology",
+    "pages": [
+      "Глубина залегания пород представлена на рисунке 7 и в таблице 12."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "Глубина залегания пород",
+        "illustrated_by",
+        "Рисунок 7",
+        "reported",
+        1
+      ],
+      [
+        "Глубина залегания пород",
+        "tabulated_in",
+        "Таблица 12",
+        "reported",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "hold-ref-alt",
+    "domain": "transport",
+    "pages": [
+      "На графике 9 показана динамика числа поездок."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "динамика числа поездок",
+        "illustrated_by",
+        "График 9",
+        "reported",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "hold-missing",
+    "domain": "culture",
+    "source": {
+      "blocks": [
+        {
+          "kind": "table",
+          "id": "table-missing",
+          "page": 1,
+          "rows": [
+            [
+              "Проект",
+              "Количество билетов",
+              "Год"
+            ],
+            [
+              "Фестиваль",
+              "480",
+              "2025"
+            ],
+            [
+              "Лекторий",
+              null,
+              "2025"
+            ]
+          ]
+        }
+      ]
+    },
+    "entities": [],
+    "relations": [
+      [
+        "Фестиваль",
+        "metric_observation",
+        "Количество билетов",
+        "reported",
+        1,
+        {
+          "value": "480",
+          "period": "2025"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-comparison",
+    "domain": "ecology",
+    "source": {
+      "blocks": [
+        {
+          "kind": "table",
+          "id": "table-comparison",
+          "page": 1,
+          "rows": [
+            [
+              "Участок",
+              "Доля хвойных пород",
+              null
+            ],
+            [
+              null,
+              "2021",
+              "2024"
+            ],
+            [
+              "Северный",
+              "45%",
+              "47%"
+            ]
+          ]
+        }
+      ]
+    },
+    "entities": [],
+    "relations": [
+      [
+        "Северный",
+        "metric_comparison",
+        "Доля хвойных пород",
+        "reported",
+        1,
+        {
+          "first_period": "2021",
+          "second_period": "2024",
+          "first_value": "45%",
+          "second_value": "47%"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-null",
+    "domain": "transport",
+    "source": {
+      "blocks": [
+        {
+          "kind": "table",
+          "id": "table-null",
+          "page": 1,
+          "rows": [
+            [
+              "Группа",
+              "Число поездок",
+              "Год"
+            ],
+            [
+              "Пригород",
+              "—",
+              "2024"
+            ],
+            [
+              "Межгород",
+              null,
+              "2025"
+            ]
+          ]
+        }
+      ]
+    },
+    "entities": [],
+    "relations": []
+  },
+  {
+    "id": "hold-zero",
+    "domain": "energy",
+    "source": {
+      "blocks": [
+        {
+          "kind": "table",
+          "id": "table-zero",
+          "page": 1,
+          "rows": [
+            [
+              "Год",
+              "Количество отключений",
+              "Регион"
+            ],
+            [
+              "2023",
+              "0",
+              "Приморье"
+            ]
+          ]
+        }
+      ]
+    },
+    "entities": [],
+    "relations": [
+      [
+        "Приморье",
+        "metric_observation",
+        "Количество отключений",
+        "reported",
+        1,
+        {
+          "value": "0",
+          "period": "2023"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-cb-up",
+    "domain": "finance",
+    "source_url": "https://www.cbr.ru/press/pr/?file=25102024_133000Key.htm",
+    "pages": [
+      "Совет директоров Банка России 25 октября 2024 года принял решение повысить ключевую ставку на 200 б.п., до 21,00% годовых."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "Банка России"
+      ],
+      [
+        1,
+        "date",
+        "25 октября 2024 года"
+      ]
+    ],
+    "relations": [
+      [
+        "Совет директоров Банка России",
+        "rate_decision",
+        "ключевая ставка",
+        "reported",
+        1,
+        {
+          "decision": "повысить",
+          "change": "200",
+          "change_unit": "б.п.",
+          "after": "21,00",
+          "unit": "% годовых",
+          "period": "25 октября 2024 года"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-cb-down",
+    "domain": "finance",
+    "source_url": "https://www.cbr.ru/press/pr/?file=06062025_133000key.htm",
+    "pages": [
+      "Совет директоров Банка России 6 июня 2025 года принял решение снизить ключевую ставку на 100 б.п., до 20,00% годовых."
+    ],
+    "entities": [
+      [
+        1,
+        "organization",
+        "Банка России"
+      ],
+      [
+        1,
+        "date",
+        "6 июня 2025 года"
+      ]
+    ],
+    "relations": [
+      [
+        "Совет директоров Банка России",
+        "rate_decision",
+        "ключевая ставка",
+        "reported",
+        1,
+        {
+          "decision": "снизить",
+          "change": "100",
+          "change_unit": "б.п.",
+          "after": "20,00",
+          "unit": "% годовых",
+          "period": "6 июня 2025 года"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-industry-index",
+    "domain": "industry",
+    "source_url": "https://rosstat.gov.ru/storage/mediabank/10_05-02-2025.html",
+    "pages": [
+      "Индекс промышленного производства составил в 2024 г. по сравнению с 2023 г. – 104,6%."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "индекс промышленного производства",
+        "metric_observation",
+        "индекс промышленного производства",
+        "reported",
+        1,
+        {
+          "value": "104,6",
+          "unit": "%",
+          "period": "2024 г. по сравнению с 2023 г."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-cargo",
+    "domain": "transport",
+    "source_url": "https://37.rosstat.gov.ru/storage/mediabank/02_2025.pdf#page=20",
+    "pages": [
+      "В декабре 2024 г. грузооборот автомобильного транспорта составил 15,1 млн тонно-километров."
+    ],
+    "entities": [],
+    "relations": [
+      [
+        "грузооборот автомобильного транспорта",
+        "metric_observation",
+        "грузооборот автомобильного транспорта",
+        "reported",
+        1,
+        {
+          "value": "15,1",
+          "unit": "млн тонно-километров",
+          "period": "декабре 2024 г."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "hold-retail",
+    "domain": "finance",
+    "source_url": "https://03.rosstat.gov.ru/storage/mediabank/potreb_2024.pdf#page=1",
+    "source": {
+      "blocks": [
+        {
+          "kind": "table",
+          "id": "table-retail",
+          "page": 1,
+          "rows": [
+            [
+              "Показатель",
+              "2024 г., млн рублей",
+              "В % к 2023 г."
+            ],
+            [
+              "Оборот розничной торговли",
+              "310 961,1",
+              "105,5"
+            ]
+          ]
+        }
+      ]
+    },
+    "entities": [],
+    "relations": [
+      [
+        "Оборот розничной торговли",
+        "metric_observation",
+        "Оборот розничной торговли",
+        "reported",
+        1,
+        {
+          "value": "310 961,1",
+          "unit": "млн рублей",
+          "period": "2024 г."
+        }
+      ],
+      [
+        "Оборот розничной торговли",
+        "metric_observation",
+        "Оборот розничной торговли",
+        "reported",
+        1,
+        {
+          "value": "105,5",
+          "unit": "%",
+          "period": "2024 г. к 2023 г."
+        }
+      ]
+    ]
+  }
+]

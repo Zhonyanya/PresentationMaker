@@ -8,7 +8,7 @@ x-logging: &logging
     max-file: '3'
 
 x-backend: &backend
-  image: presentation-maker-backend:local
+  image: ${PM_BACKEND_IMAGE:-presentation-maker-backend:local}
   build:
     context: .
     dockerfile: backend/Dockerfile
@@ -115,7 +115,7 @@ services:
 
   web:
     logging: *logging
-    image: presentation-maker-web:local
+    image: ${PM_WEB_IMAGE:-presentation-maker-web:local}
     build:
       context: ./frontend
       dockerfile: Dockerfile

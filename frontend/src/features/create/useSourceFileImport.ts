@@ -1,49 +1,41 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { FileImportError, readSourceFile } from '@/lib/file-import'
-import { LIMITS } from '@/domain/presentation'
-import { sanitizeText } from '@/lib/text'
+import { FileImportError } from '@/lib/file-import'
+import { toApiError } from '@/api/errors'
 
-/** Загрузка исходного текста из файла с обработкой ошибок. */
-export function useSourceFileImport(value: string, onText: (text: string) => void, onLoading: (loading: boolean) => void) {
-  const version = useRef(0)
-  // Ручная правка, выбор примера или уход со страницы отменяют результат старого импорта.
-  useEffect(() => {
-    onLoading(false)
-    return () => { version.current++ }
-  }, [value, onLoading])
+export function useSourceFileImport(read: (file: File, signal: AbortSignal, rest: File[], replace?: number) => Promise<void>) {
+  const [loading, setLoading] = useState(false)
 
-  return async (file: File) => {
-    const current = ++version.current
-    onLoading(true)
+  const active = useRef<AbortController | null>(null)
+  useEffect(() => () => active.current?.abort(), [])
+
+  async function importFile(file: File, rest: File[] = [], replace?: number) {
+    active.current?.abort()
+    const controller = new AbortController()
+    active.current = controller
+    setLoading(true)
     try {
-      const result = await readSourceFile(file)
-      const text = result.text.trim()
-      if (current !== version.current) return
-      if (!text) {
-        toast.error('В файле нет текста', { description: file.name })
-        return
-      }
-      const clipped = sanitizeText(text.slice(0, LIMITS.sourceTextMax))
-      onText(clipped)
-      const details = [file.name]
-      if (clipped.length < text.length) details.push('Текст сокращён до допустимого объёма.')
-      if (result.pagesWithoutText.length) {
-        const pages = result.pagesWithoutText
-        const more = pages.length > 8 ? ` и ещё ${pages.length - 8}` : ''
-        details.push(`Страницы без извлечённого текста: ${pages.slice(0, 8).join(', ')}${more}. Если это сканы, распознайте их и загрузите файл снова.`)
-        toast.warning('PDF загружен частично', { description: details.join(' · '), duration: 10000 })
-      } else {
-        toast.success('Текст загружен', { description: details.join(' · ') })
-      }
+      await read(file, controller.signal, rest, replace)
+      if (!controller.signal.aborted) toast.success('Доклад загружен', { description: rest.length ? `Добавлено страниц: ${rest.length + 1}` : file.name })
     } catch (error) {
-      if (current === version.current) {
+      if (!controller.signal.aborted) {
         toast.error('Не удалось загрузить файл', {
-          description: error instanceof FileImportError ? error.message : 'Попробуйте другой файл или вставьте текст вручную.',
+          description: error instanceof FileImportError ? error.message : toApiError(error).message,
         })
       }
     } finally {
-      if (current === version.current) onLoading(false)
+      if (active.current === controller && !controller.signal.aborted) {
+        active.current = null
+        setLoading(false)
+      }
     }
   }
+
+  function cancelImport() {
+    active.current?.abort()
+    active.current = null
+    setLoading(false)
+  }
+
+  return { importFile, loading, cancelImport }
 }

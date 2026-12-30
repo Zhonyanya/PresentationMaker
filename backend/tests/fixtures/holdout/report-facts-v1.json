@@ -1,0 +1,194 @@
+{
+  "input_sha256": "78ba667da0ec574865863c4c157e41bde542d372146c7a90e1ee8091d287d592",
+  "facts": {
+    "year-results": [
+      [
+        "text-4",
+        "Средний балл ЕГЭ по профильной математике",
+        "metric_change",
+        "reported",
+        {
+          "delta": "3,4",
+          "unit": "балла",
+          "direction": "increase"
+        }
+      ]
+    ],
+    "methodical-plan": [
+      [
+        "text-2",
+        "Читательская грамотность",
+        "metric_observation",
+        "reported",
+        {
+          "value": "41",
+          "unit": "%",
+          "level": "выше базового",
+          "population": "учащихся"
+        }
+      ]
+    ],
+    "short-caveats": [
+      [
+        "text-1",
+        "Число участников",
+        "metric_observation",
+        "reported",
+        {
+          "scope": "В учебном пилоте Маяк",
+          "value": "12",
+          "unit": "студентов"
+        }
+      ]
+    ],
+    "unicode-untrusted-quote": [
+      [
+        "text-1",
+        "Число участников",
+        "metric_observation",
+        "reported",
+        {
+          "scope": "В проекте «Орбита 🛰️»",
+          "value": "24",
+          "unit": "школьника"
+        }
+      ]
+    ],
+    "battery-lab-pilot": [
+      [
+        "text-1",
+        "Медианное время работы",
+        "metric_observation",
+        "reported",
+        {
+          "value": "47",
+          "unit": "минут",
+          "condition": "при постоянной нагрузке 6 Вт"
+        }
+      ]
+    ],
+    "transport-seasonality": [
+      [
+        "text-2",
+        "Среднее число посадок в будний день",
+        "metric_change",
+        "reported",
+        {
+          "before": "420",
+          "after": "510",
+          "first_period": "апреле",
+          "second_period": "июне"
+        }
+      ],
+      [
+        "text-4",
+        "Дополнительные расходы",
+        "metric_observation",
+        "reported",
+        {
+          "period": "квартал",
+          "value": "360",
+          "unit": "тысяч рублей"
+        }
+      ]
+    ],
+    "finance-plan-vs-actual": [
+      [
+        "text-1",
+        "Выручка",
+        "metric_comparison",
+        "reported",
+        {
+          "first_period": "квартал",
+          "first_value": "12,4",
+          "second_period": "первом квартале",
+          "second_value": "10,0",
+          "unit": "млн рублей"
+        }
+      ],
+      [
+        "text-2",
+        "Валовая маржа",
+        "metric_change",
+        "reported",
+        {
+          "before": "18",
+          "after": "21",
+          "unit": "%"
+        }
+      ],
+      [
+        "text-2",
+        "Операционная прибыль",
+        "metric_observation",
+        "reported",
+        {
+          "value": "620",
+          "unit": "тыс. рублей"
+        }
+      ],
+      [
+        "text-4",
+        "выручка",
+        "metric_observation",
+        "planned",
+        {
+          "period": "третий квартал",
+          "value": "13,0",
+          "unit": "млн рублей"
+        }
+      ]
+    ],
+    "factory-denominators": [
+      [
+        "text-2",
+        "Зафиксированные простои",
+        "metric_change",
+        "reported",
+        {
+          "before": "18",
+          "after": "12",
+          "unit": "часов",
+          "first_period": "марте",
+          "second_period": "апреле"
+        }
+      ]
+    ],
+    "clinic-logistics": [
+      [
+        "text-2",
+        "ожидание ответа оператора",
+        "metric_observation",
+        "reported",
+        {
+          "statistic": "медиана",
+          "value": "4",
+          "unit": "минуты"
+        }
+      ],
+      [
+        "text-2",
+        "ожидание ответа оператора",
+        "metric_observation",
+        "reported",
+        {
+          "statistic": "90-й процентиль",
+          "value": "11",
+          "unit": "минут"
+        }
+      ]
+    ],
+    "wetland-long-report": [
+      [
+        "text-2",
+        "Общая площадь обследования",
+        "metric_observation",
+        "reported",
+        {
+          "value": "24",
+          "unit": "гектара"
+        }
+      ]
+    ]
+  }
+}

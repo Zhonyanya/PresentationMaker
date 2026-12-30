@@ -1,0 +1,119 @@
+{
+  "source": "https://cdn.financemarker.ru/reports/2024/MOEX/M/MBNK_2024_12_Y_%D0%9C%D0%A1%D0%A4%D0%9E_press.pdf",
+  "mode": "local",
+  "website": {
+    "sha256": "975a83da00564964a364988c6630f87bb1cccf614ee212d3ade81051fbc553bc",
+    "errors": [],
+    "stage": "complete",
+    "import_http": 200,
+    "partial_warning": false,
+    "import_s": 2.25,
+    "blocks": {
+      "illustration": 1,
+      "text": 162,
+      "table": 1
+    },
+    "requested": 8,
+    "submit_http": 202,
+    "job_status": "succeeded",
+    "job_error": null,
+    "editor_s": 26.485,
+    "overflow_warning": false,
+    "export_s": 1.016,
+    "total_s": 29.969,
+    "slides": 8,
+    "bank_anchor": true,
+    "restored": true
+  },
+  "worker_ms": {
+    "queue": 1278,
+    "ml_including_provider": 22340,
+    "provider": {
+      "completion": 9336
+    },
+    "validation": 15,
+    "saving": 38
+  },
+  "pptx": {
+    "opened_in_powerpoint": true,
+    "measured_text_frames": 28,
+    "outside_slide": 0,
+    "vertical_overflows": 0,
+    "unmarked_quote_gap_slides": [
+      7
+    ]
+  },
+  "offline_worker_ms": {
+    "module_import": 1925,
+    "before_generation": 3718,
+    "prepare_evidence": 3660,
+    "plan_evidence": 4,
+    "semantic_focus": 25
+  },
+  "offline_handoff": {
+    "off": {
+      "facts": 4,
+      "relations": {
+        "metric_change": 2,
+        "metric_observation": 2
+      },
+      "text_chars": 14244,
+      "anchors": 32,
+      "tables": 0
+    },
+    "local": {
+      "facts": 4,
+      "relations": {
+        "metric_change": 2,
+        "metric_observation": 2
+      },
+      "text_chars": 14244,
+      "anchors": 32,
+      "tables": 0
+    }
+  },
+  "paired_replay": {
+    "tcsg": {
+      "before": 1,
+      "after": 1,
+      "before_quotes": 3,
+      "after_quotes": 0,
+      "all_equal": true
+    },
+    "vk": {
+      "before": 4,
+      "after": 4,
+      "before_quotes": 5,
+      "after_quotes": 0,
+      "all_equal": true
+    },
+    "svcb": {
+      "before": 1,
+      "after": 1,
+      "before_quotes": 2,
+      "after_quotes": 0,
+      "all_equal": true
+    },
+    "sibn": {
+      "before": 0,
+      "after": 0,
+      "before_quotes": 1,
+      "after_quotes": 0,
+      "all_equal": true
+    },
+    "ind": {
+      "before": 1,
+      "after": 1,
+      "before_quotes": 4,
+      "after_quotes": 0,
+      "all_equal": true
+    },
+    "carm": {
+      "before": 0,
+      "after": 0,
+      "before_quotes": 5,
+      "after_quotes": 0,
+      "all_equal": true
+    }
+  }
+}

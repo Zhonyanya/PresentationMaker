@@ -3,7 +3,7 @@ import { BrandName } from './BrandMark'
 import { useFlowStore } from '@/store/flow-store'
 import { ModeBadges } from './ModeBadges'
 
-export function AppHeader({ children }: { children?: ReactNode }) {
+export function AppHeader({ children, showTemporaryTheme = true }: { children?: ReactNode; showTemporaryTheme?: boolean }) {
   const brandbookName = useFlowStore((s) => s.draft.brandbook?.name)
   return (
     <header className="sticky z-30 border-b border-border bg-background" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
@@ -11,7 +11,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
         <BrandName collapse={Boolean(children)} />
         <div className="flex items-center gap-2 sm:gap-4">
           {children}
-          <ModeBadges brandbookName={brandbookName} />
+          <ModeBadges brandbookName={brandbookName} showTheme={showTemporaryTheme} />
         </div>
       </div>
     </header>

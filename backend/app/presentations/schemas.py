@@ -14,6 +14,7 @@ from pydantic import (
 )
 
 from app.core.errors import AppError
+from app.presentations.source_blocks import SourceInput
 
 
 def database_text(value: str) -> str:
@@ -84,9 +85,89 @@ class TitleSlide(SlideBase):
     caption: text(200) | None = None
 
 
+class SourceTableMaterial(Contract):
+    kind: Literal["table"]
+    page: Annotated[int, Field(ge=1, le=250)] | None = None
+    rows: Annotated[
+        list[Annotated[list[text(300)], Field(min_length=2, max_length=8)]],
+        Field(min_length=2, max_length=10),
+    ]
+
+    @model_validator(mode="after")
+    def rectangular(self):
+        if any(len(row) != len(self.rows[0]) for row in self.rows):
+            raise ValueError("Table rows must have the same number of cells")
+        return self
+
+
+class SourceImageMaterial(Contract):
+    kind: Literal["image"]
+    page: Annotated[int, Field(ge=1, le=250)]
+    png: Annotated[
+        str,
+        StringConstraints(
+            max_length=1500000,
+            pattern=r"^data:image/png;base64,[A-Za-z0-9+/]+={0,2}$",
+        ),
+    ]
+
+
+SourceMaterial = Annotated[
+    SourceTableMaterial | SourceImageMaterial, Field(discriminator="kind"),
+]
+
+
+class ChartSeries(Contract):
+    label: text(40, 1, trim=True)
+    values: list[Annotated[float, Field(ge=0, le=1_000_000_000)]]
+
+
+class ComparisonComposition(Contract):
+    kind: Literal["comparison"]
+    categories: Annotated[list[text(64, 1, trim=True)], Field(min_length=1, max_length=6)]
+    series: Annotated[list[ChartSeries], Field(min_length=2, max_length=2)]
+    unit: Literal["%"] | None = None
+
+    @model_validator(mode="after")
+    def comparable_series(self):
+        if (self.series[0].label == self.series[1].label
+                or len(set(self.categories)) != len(self.categories)
+                or any(len(series.values) != len(self.categories) for series in self.series)):
+            raise ValueError("Invalid comparison categories or series")
+        return self
+
+
+class MetricValue(Contract):
+    label: text(80, 1, trim=True)
+    value: text(20, 1, trim=True)
+
+
+class MetricComposition(Contract):
+    kind: Literal["metric"]
+    values: Annotated[list[MetricValue], Field(min_length=2, max_length=2)]
+
+
+class Caveat(Contract):
+    title: text(80, 1, trim=True)
+    detail: text(420, 1, trim=True)
+
+
+class CaveatsComposition(Contract):
+    kind: Literal["caveats"]
+    items: Annotated[list[Caveat], Field(min_length=2, max_length=2)]
+
+
+SlideComposition = Annotated[
+    ComparisonComposition | MetricComposition | CaveatsComposition, Field(discriminator="kind"),
+]
+
+
 class TextSlide(SlideBase):
     layout: Literal["text"]
     body: text(4000)
+    sourceMaterial: SourceMaterial | None = None
+    composition: SlideComposition | None = None
+    textStyle: Literal["lead", "blocks", "steps", "tree"] | None = None
 
 
 Items = Annotated[list[text(1000)], Field(max_length=12)]
@@ -121,13 +202,10 @@ Slide = Annotated[
 ]
 
 
-class Document(Contract):
-    """Полный документ шести допустимых макетов, общий для хранения и браузерного вывода."""
-
-    title: text(200)
-    slides: Annotated[list[Slide], Field(min_length=1, max_length=60)]
+ThemeId = Literal["urfu"]
 
 
+ReportText = text(60000, 100, trim=True)
 HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 FontFamily = Annotated[
     text(100, 1), StringConstraints(pattern=r"""^[^<>&"'\\\x00-\x1f\x7f\ufffe\uffff]+$""")
@@ -151,22 +229,42 @@ class Brandbook(Contract):
         return value
 
 
+class Document(Contract):
+    """Полный документ шести допустимых макетов, общий для хранения и браузерного вывода."""
+
+    title: text(200)
+    brandbook: Brandbook | None = None
+    themeId: ThemeId | None = None
+    slides: Annotated[list[Slide], Field(min_length=1, max_length=60)]
+
+
 class GenerateRequest(Contract):
     """Запрос генерации с обязательным желаемым slideCount, а не числом по умолчанию."""
 
     brandbook: Brandbook | None = None
-    text: text(60000, 100, trim=True)
     title: text(200, trim=True) | None = None
+    text: ReportText | None = None
+    source: SourceInput | None = None
+    mode: Literal["comparisons"] | None = None
+    themeId: ThemeId | None = None
     slideCount: Annotated[int, Field(ge=3, le=20)]
 
     @model_validator(mode="before")
     @classmethod
-    def optional_fields_not_null(cls, value):
+    def optional_settings_not_null(cls, value):
         if isinstance(value, dict) and any(
-            value.get(key, "") is None for key in ("title", "brandbook")
+            key in value and value[key] is None for key in ("title", "themeId", "brandbook")
         ):
-            raise ValueError("Optional fields must be absent or have a value")
+            raise ValueError("Optional settings must be absent, not null")
         return value
+
+    @model_validator(mode="after")
+    def one_source(self):
+        if (self.text is None) == (self.source is None):
+            raise ValueError("Supply either text or a structured source")
+        if self.mode == "comparisons" and self.source is None:
+            raise ValueError("Comparisons require a structured source")
+        return self
 
 
 class RegenerateRequest(GenerateRequest):

@@ -9,6 +9,7 @@ import subprocess
 import sys
 from datetime import UTC, timedelta
 from functools import wraps
+from time import monotonic
 from uuid import UUID
 
 from celery import Celery
@@ -21,7 +22,9 @@ from app.core.process import exchange
 from app.db.engine import sync_sessions
 from app.db.models import Job, Presentation, Session, utcnow
 from app.jobs.service import ACTIVE
+from app.ml.errors import PROVIDER_FAILURE_REASONS, PROVIDER_PHASES, PUBLIC_ERRORS
 from app.presentations.schemas import normalize_document, validate_revision
+from app.presentations.slide_count import exact_slide_count
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -105,6 +108,7 @@ def dispatch_job(identifier: UUID):
             job.dispatched_at = utcnow()
         try:
             execute_job.apply_async(args=[str(identifier)], retry=False)
+            logger.info("job_progress job_id=%s stage=dispatch outcome=completed", identifier)
         except Exception:
             # Сообщение не ушло: снимаем отметку, чтобы Beat повторил сразу, а не через интервал
             with sync_sessions()() as db, db.begin():
@@ -139,11 +143,17 @@ def fail_job(identifier, attempt, code, message, *, timed_out=False):
         if job and job.status == "running" and job.attempt_token == attempt:
             if job.deadline_at <= utcnow():
                 timed_out, code, message = True, "JOB_TIMED_OUT", "Истёк срок выполнения задания."
+            stage = job.phase
             job.status = "timed_out" if timed_out else "failed"
             job.error_code, job.error_message = code, message
             job.finished_at = utcnow()
             job.phase = "done"
             job.input_snapshot = {}
+        else:
+            return
+    logger.warning(
+        "job_progress job_id=%s stage=%s outcome=failed code=%s", identifier, stage, code
+    )
 
 
 def heartbeat(identifier, attempt, deadline=None):
@@ -220,8 +230,14 @@ def call_ml(identifier, attempt, kind, snapshot, deadline):
     # Контракт ML обещает deadline в UTC; psycopg возвращает время в часовом поясе сессии БД
     deadline = deadline.astimezone(UTC)
     inputs = dict(snapshot, job_id=str(identifier), deadline=deadline.isoformat())
-    # Оформление принадлежит документу и не входит в контракт ML.
+    inputs.pop("themeId", None)
     inputs.pop("brandbook", None)
+    if kind == "revise" and "document" in inputs:
+        inputs["document"] = {
+            key: value
+            for key, value in inputs["document"].items()
+            if key not in {"themeId", "brandbook"}
+        }
     payload = json.dumps({"kind": kind, "inputs": inputs}, ensure_ascii=False).encode()
     parent_read, parent_write = os.pipe()
     try:
@@ -271,17 +287,38 @@ def call_ml(identifier, attempt, kind, snapshot, deadline):
                 raise TimeoutError
             raise AppError(502, "GENERATION_FAILED", "ML-процесс завершился с ошибкой.")
         reply = json.loads(stdout)
+        timings = reply.get("provider_timings_ms")
+        if isinstance(timings, dict):
+            for phase in ("semantic", *PROVIDER_PHASES):
+                elapsed = timings.get(phase)
+                if type(elapsed) is int and 0 <= elapsed <= settings.job_deadline_seconds * 1000:
+                    logger.info(
+                        "ml_provider_timing job_id=%s phase=%s duration_ms=%d",
+                        identifier, phase, elapsed,
+                    )
         if "error" in reply:
-            messages = {
-                "ML_UNAVAILABLE": "ML-модуль недоступен.",
-                "ML_CAPABILITY_UNAVAILABLE": "ML не поддерживает эту операцию.",
-                "INVALID_ML_RESPONSE": "ML вернул документ неверного формата.",
-                "GENERATION_FAILED": "Ошибка выполнения ML.",
-            }
             code = reply["error"]["code"]
-            if code not in messages:
+            if code not in PUBLIC_ERRORS:
                 raise ValueError("Unknown subprocess error")
-            raise AppError(502, code, messages[code])
+            if code == "INVALID_ML_RESPONSE":
+                diagnostic = reply.get("diagnostic")
+                if diagnostic not in (
+                    "adapter_invalid_json", "adapter_schema", "adapter_invalid_value",
+                    "document_invalid_json", "document_schema", "document_invalid_value",
+                ):
+                    diagnostic = "unspecified"
+                logger.warning("ml_invalid_response job_id=%s reason=%s", identifier, diagnostic)
+            elif code.startswith("ML_PROVIDER_"):
+                diagnostic = reply.get("diagnostic")
+                reason = (
+                    diagnostic
+                    if isinstance(diagnostic, str) and diagnostic in PROVIDER_FAILURE_REASONS
+                    else "unspecified"
+                )
+                logger.warning(
+                    "ml_provider_failure job_id=%s code=%s reason=%s", identifier, code, reason
+                )
+            raise AppError(502, code, PUBLIC_ERRORS[code])
         return reply["document"]
     finally:
         os.close(parent_write)
@@ -349,11 +386,11 @@ def publish_result(identifier, attempt, document):
             job.input_snapshot = {}
             return False
         limit_transaction(db, job.deadline_at)
-        if brandbook := job.input_snapshot.get("brandbook"):
-            document = {**document, "brandbook": brandbook}
         presentation.document = document
         presentation.document_token = secrets.token_urlsafe(32)
-        presentation.source_text = job.input_snapshot["text"]
+        if job.kind == "generate":
+            presentation.source_text = job.input_snapshot["text"]
+            presentation.source_document = job.input_snapshot.get("source")
         presentation.requested_slide_count = job.input_snapshot["slideCount"]
         presentation.slide_count = len(document["slides"])
         presentation.updated_at = utcnow()
@@ -394,8 +431,19 @@ def execute_job(identifier: str):
         job.status, job.phase, job.attempt_token = "running", "ml", attempt
         job.started_at = job.heartbeat_at = utcnow()
         snapshot, kind, deadline = job.input_snapshot, job.kind, job.deadline_at
+        queue_ms = (job.started_at - job.created_at).total_seconds() * 1000
+    logger.info(
+        "job_progress job_id=%s stage=queue outcome=completed duration_ms=%.0f",
+        identifier,
+        queue_ms,
+    )
     try:
+        started = monotonic()
+        logger.info("job_progress job_id=%s stage=ml outcome=started", identifier)
         result = call_ml(identifier, attempt, kind, snapshot, deadline)
+        logger.info("job_progress job_id=%s stage=ml outcome=completed duration_ms=%.0f",
+                    identifier, (monotonic() - started) * 1000)
+        started = monotonic()
         if not advance_phase(identifier, attempt, "validation"):
             fail_job(
                 identifier,
@@ -408,8 +456,28 @@ def execute_job(identifier: str):
         document = normalize_document(
             result, generation=kind == "generate", max_bytes=settings.max_ml_bytes
         )
+        if kind == "generate":
+            requested = snapshot["slideCount"]
+            assembled = len(document["slides"])
+            document = exact_slide_count(document, requested, settings.max_ml_bytes)
+            actual = len(document["slides"])
+            logger.info("slide_count job_id=%s requested=%d assembled=%d final=%d",
+                        identifier, requested, assembled, actual)
+        document.pop("themeId", None)
+        theme_id = (
+            snapshot.get("themeId") if kind == "generate" else snapshot["document"].get("themeId")
+        )
+        if theme_id is not None:
+            document["themeId"] = theme_id
+        document.pop("brandbook", None)
+        brandbook = snapshot.get("brandbook")
+        if brandbook is not None:
+            document["brandbook"] = brandbook
         if kind == "revise":
             validate_revision(snapshot["document"], document, snapshot.get("target_slide_ids"))
+        logger.info("job_progress job_id=%s stage=validation outcome=completed duration_ms=%.0f",
+                    identifier, (monotonic() - started) * 1000)
+        started = monotonic()
         if not advance_phase(identifier, attempt, "saving"):
             fail_job(
                 identifier,
@@ -419,7 +487,9 @@ def execute_job(identifier: str):
                 timed_out=True,
             )
             return
-        publish_result(identifier, attempt, document)
+        if publish_result(identifier, attempt, document):
+            logger.info("job_progress job_id=%s stage=saving outcome=completed duration_ms=%.0f",
+                        identifier, (monotonic() - started) * 1000)
     except (TimeoutError, SoftTimeLimitExceeded):
         fail_job(
             identifier, attempt, "JOB_TIMED_OUT", "Истёк срок выполнения задания.", timed_out=True
