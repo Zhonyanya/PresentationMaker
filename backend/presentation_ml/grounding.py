@@ -8,7 +8,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 
-from natasha import Doc, NewsEmbedding, NewsNERTagger, Segmenter
+from natasha import NewsNERTagger
+
+from .extraction.linguistic import news_embedding
 
 _CLAUSE_BOUNDARY = re.compile(r'([.!?;](?=\s|$)|\r?\n+)')
 _PERCENTAGE = re.compile(
@@ -83,10 +85,12 @@ def restore_percentage_scopes(
                 units[_unit_address(clause, match)].add((match['unit'], block_id))
                 key = _rate_address(clause, match)
                 if key is None and paragraph.endswith(clause) and re.fullmatch(
-                        r'\s*(?:/|на\s+|per\s+)\d[\d \u00a0\u202f]*', clause[match.end('unit'):], re.I):
+                        r'\s*(?:/|на\s+|per\s+)\d[\d \u00a0\u202f]*',
+                        clause[match.end('unit'):], re.I):
                     key = _rate_address(clause + continuation, match)
                 if key:
-                    rates[key].append((match['unit'], block_id, _context_words(clause[:match.start()])))
+                    words = _context_words(clause[:match.start()])
+                    rates[key].append((match['unit'], block_id, words))
             for match in _PERCENTAGE.finditer(clause) if include_percentage_scopes else ():
                 scope = ' '.join(clause[match.end():].split())
                 context = clause[:match.start()]
@@ -111,7 +115,8 @@ def restore_percentage_scopes(
                     if any(context & words for _, words in candidates):
                         options = {unit for unit, _ in candidates}
                 if len(options) == 1:
-                    clause = clause[:match.start('unit')] + next(iter(options)) + clause[match.end('unit'):]
+                    clause = (clause[:match.start('unit')] + next(iter(options))
+                              + clause[match.end('unit'):])
             clauses[index] = clause
             matches = list(_PERCENTAGE.finditer(clause))
             if len(matches) != 1:
@@ -233,8 +238,8 @@ type _Mention = tuple[int, int, str]
 
 
 @lru_cache(maxsize=1)
-def _ner() -> tuple[Segmenter, NewsNERTagger]:
-    return Segmenter(), NewsNERTagger(NewsEmbedding())
+def _ner() -> NewsNERTagger:
+    return NewsNERTagger(news_embedding())
 
 
 def _inside_quotes(start: int, end: int, quoted: list[tuple[int, int]]) -> bool:
@@ -278,17 +283,14 @@ def recognize_entities(text: str, *, use_ner: bool = True) -> list[tuple[str, st
         ]
         mentions = list(explicit)
         if use_ner and _CYRILLIC.search(line):
-            segmenter, tagger = _ner()
-            doc = Doc(line)
-            doc.segment(segmenter)
-            doc.tag_ner(tagger)
-            for span in doc.spans:
+            # Only offsets and labels are consumed, no token/sentence envelopes.
+            for span in _ner()(line).spans:
                 label = _NER_LABELS.get(span.type)
                 overlap = _overlapping(explicit, span.start, span.stop)
                 if not label or overlap.start != overlap.stop:
                     continue
                 if label == 'organization' and (
-                    _GENERIC_ORGANIZATION.fullmatch(span.text)
+                    _GENERIC_ORGANIZATION.fullmatch(line[span.start:span.stop])
                     or _inside_quotes(span.start, span.stop, quoted)
                 ):
                     continue

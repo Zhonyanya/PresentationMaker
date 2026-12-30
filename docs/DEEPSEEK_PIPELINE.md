@@ -1,5 +1,7 @@
 # DeepSeek в рабочем модуле генерации
 
+[Стабильная версия движка 2.0.0 и результаты проверки](ENGINE_V2.md)
+
 [Сквозная приёмка сайта](SITE_LOCAL.md) · [Схема основного режима](diagrams/60-local-generation.md)
 
 [Проверка на шести PDF](PROOF_RESULTS.md) · [Схема проверки](diagrams/59-proof-reserve.md) · [Первый этап](diagrams/58-verified-observations.md)

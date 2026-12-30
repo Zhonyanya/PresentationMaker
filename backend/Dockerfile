@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never PATH="/app/.venv/bin:$PATH"
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --locked --no-dev --no-install-project \
+RUN uv sync --locked --no-dev --no-install-project --compile-bytecode \
     && groupadd --gid 10001 app \
     && useradd --uid 10001 --gid app --create-home app \
     && mkdir /app/run && chown app:app /app/run

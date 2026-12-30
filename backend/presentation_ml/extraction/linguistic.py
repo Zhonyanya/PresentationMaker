@@ -52,8 +52,14 @@ def morphology():
 
 
 @lru_cache(maxsize=1)
+def news_embedding():
+    """Share read-only weights across Natasha taggers, never document data."""
+    return NewsEmbedding()
+
+
+@lru_cache(maxsize=1)
 def _models():
-    embedding = NewsEmbedding()
+    embedding = news_embedding()
     return NewsMorphTagger(embedding), NewsSyntaxParser(embedding), morphology()
 
 

@@ -31,6 +31,7 @@ from .deck_plan import (
 )
 from .grounding import attach_source_quotes, restore_percentage_scopes, select_source_passages
 from .prompts import build_generation_prompt, build_revision_prompt, get_prompt_version
+from .quote_guard import protect_quotes
 from .semantic_focus import FOCUS_INSTRUCTION, semantic_focus
 from .source_document import (
     evidence_payload,
@@ -657,6 +658,8 @@ def _generate(
         apply_referenced_figures(document, source, plan)
         plan = restore_mixed_source_visual(document, source, target_count, plan)
         plan = expand_referenced_wide_tables(document, source, target_count, plan)
+    if version == 'v4':
+        protect_quotes(document, text)
     diagnose(report, document, deadline, graph=graph)
     return GeneratedDeck(document, plan)
 
@@ -749,6 +752,8 @@ def revise(*, document, text, slideCount, instruction, target_slide_numbers,
         current = original
     elif current_ids != ids:
         raise ValueError("Revision changed slide identities or order")
+    if get_prompt_version() == 'v4':
+        protect_quotes(current, payload["text"], frozen_targets)
     validate_revision(document, current, frozen_targets)
     diagnose(report, current, deadline, graph=graph, slide_ids=frozen_targets)
     return current
