@@ -1,0 +1,53 @@
+{
+  "baseline": "583290d99bbfcf29041fc7e8bd6f78ee19323d7d",
+  "model": "deepseek-flash-1214",
+  "cases": {
+    "tcsg": {
+      "sha256": "92959de9a3bfc8c8ae95228b96a6f74b91b6334486f4052ecbefd07a3293432d",
+      "source_sha256": "00b001b6144b469adf1de9e9d8408fb56fff25363d65e26c51e5580ad59d9906",
+      "pages": 6,
+      "missing": [
+        1,
+        3
+      ],
+      "url": "https://cdn.financemarker.ru/reports/2024/MOEX/T/TCSG_2024_6_6M_IFRS_press.pdf"
+    },
+    "vk": {
+      "sha256": "61da9b9bebe6e89969bc5a5334e4b584e96bfbd0044c54f78315f95f1c5a611a",
+      "source_sha256": "de68821bc71779c81af308ab849193ceeb0e1daf570a92bc06533f3808e1d262",
+      "pages": 8,
+      "missing": [],
+      "url": "https://corp.vkcdn.ru/media_s3/corp-site-prod/public_mixed_content/media/2026/03/19/rus_press_release_12m_2025.pdf"
+    },
+    "svcb": {
+      "sha256": "7558bdec0df8f279c06428229bf1eac523bf133b13cedfee5bfa4f044994265a",
+      "source_sha256": "a4df6ed9c1de6794537370fa82ccfdff67170e7efc5e87fc4261e22a08a57e9a",
+      "pages": 8,
+      "missing": [],
+      "url": "https://cdn.financemarker.ru/reports/2024/MOEX/S/SVCB_2024_12_Y_%D0%9C%D0%A1%D0%A4%D0%9E_press.pdf"
+    },
+    "sibn": {
+      "sha256": "12bddbe4ba5dfcc781fe40538a059b5d424e6fa2ca51d24571038c6668c11d26",
+      "source_sha256": "c478950e7875546f22899eed73914182fa26764798a3aeeb77f563609f5ba208",
+      "pages": 8,
+      "missing": [
+        2
+      ],
+      "url": "https://cdn.financemarker.ru/reports/2024/MOEX/S/SIBN_2024_12_Y_%D0%9C%D0%A1%D0%A4%D0%9E_press.pdf"
+    },
+    "ind": {
+      "sha256": "e74c3beed1c6f0271f07597dd9af7f7348e15355467ce583e3f3e3b243f40cc4",
+      "source_sha256": "df06a3b8cc57b07fbbe2811420da89de173742005931042a23e811eff97a3db9",
+      "pages": 14,
+      "missing": [],
+      "url": "https://cdn.financemarker.ru/reports/2024/MOEX/E/ENPG_2024_12_Y_%D0%9C%D0%A1%D0%A4%D0%9E_press.pdf"
+    },
+    "carm": {
+      "sha256": "94b6e2aaca2c815ab9958ffb1330aa7e528ae0645825ca001e965602629fc1d2",
+      "source_sha256": "6175244b0826d8e332d3b3b6e012b97245bff08cd0007659c2d6790da0cb0c83",
+      "pages": 5,
+      "missing": [],
+      "url": "https://cdn.financemarker.ru/reports/2024/MOEX/C/CARM_2024_12_Y_%D0%9C%D0%A1%D0%A4%D0%9E_press.pdf"
+    }
+  }
+}
