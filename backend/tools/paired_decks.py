@@ -93,7 +93,43 @@ def fingerprint(body):
     )
 
 
-def attempt(out, case, variant, label, source, slides):
+def failure_stage(exc, stage):
+    """Only allow fixed stage labels. A validation message may contain user data."""
+    if stage != "pipeline":
+        return stage
+    labels = {
+        ml.request_document.__code__: "provider",
+        deepseek._parse.__code__: "response_json",
+        ml._normalize.__code__: "normalize",
+        ml._fit_generation_budget.__code__: "fit",
+        ml._pack_short_generation.__code__: "short_fit",
+        ml._fill_generation_closing.__code__: "closing",
+    }
+    trace = exc.__traceback__
+    while trace:
+        stage = labels.get(trace.tb_frame.f_code, stage)
+        trace = trace.tb_next
+    return stage
+
+
+REASONS = {
+    "Invalid provider JSON": "json",
+    "Invalid provider choices": "choices",
+    "Invalid provider message": "message",
+    "Expected a JSON object": "object",
+    "Invalid document": "document",
+    "Invalid slide": "slide",
+    "Null slide fields are not supported": "null_field",
+    "Empty slide ID": "empty_id",
+    "Generation requires title and closing slides": "boundaries",
+    "Generated document exceeds readable slide budget": "readability",
+    "Generated document exceeds requested slide budget": "overflow",
+    "Generated document has no readable closing recap": "no_recap",
+    "Unexpected slide count": "count",
+}
+
+
+def attempt(out, case, variant, label, source, slides, *, expected_wire=None):
     prefix = out / f"{case}-{variant}"
     # A network interruption can consume tokens. Never repeat an existing reservation.
     save(prefix.with_suffix(".started"), {"reserved": True})
@@ -109,11 +145,17 @@ def attempt(out, case, variant, label, source, slides):
             raise AssertionError("Unexpected paid request")
         if phase == "generation":
             stats.update(fingerprint(body))
+            if expected_wire is not None and stats["wire"] != expected_wire:
+                raise AssertionError("Generation request changed")
         call = {"phase": phase}
         stats["calls"].append(call)
         started = perf_counter()
         try:
             response = await request(body, key, timeout, limit)
+            if phase == "generation" and isinstance(response, dict):
+                choices = response.get("choices")
+                if isinstance(choices, list) and len(choices) == 1 and isinstance(choices[0], dict):
+                    call["finished"] = choices[0].get("finish_reason") == "stop"
             usage = response.get("usage") or {}
             for field in ("prompt_tokens", "completion_tokens"):
                 if type(usage.get(field)) is int:
@@ -125,13 +167,24 @@ def attempt(out, case, variant, label, source, slides):
     def validate(*args, **kwargs):
         result = validate_extraction(*args, **kwargs)
         stats["decisions"] = dict(Counter(d.verdict for d in result.decisions))
+        stats["reasons"] = dict(Counter(d.reason for d in result.decisions))
         return result
 
+    original_fit = ml._fit_generation_budget
+
+    def fit(document, *args, **kwargs):
+        stats["before_fit"] = len(document["slides"])
+        fitted = original_fit(document, *args, **kwargs)
+        stats["after_fit"] = len(fitted["slides"])
+        return fitted
+
     start = perf_counter()
+    stage = "pipeline"
     try:
         with (
             patch.dict(os.environ, PM_ML_SEMANTIC="on" if variant == "B" else "off"),
             patch.object(deepseek, "_send", trace),
+            patch.object(ml, "_fit_generation_budget", fit),
             patch("presentation_ml.semantic_focus.validate_extraction", validate),
         ):
             result = ml.generate(
@@ -141,12 +194,19 @@ def attempt(out, case, variant, label, source, slides):
                 job_id="paired",
                 deadline=(datetime.now(UTC) + timedelta(minutes=5)).isoformat(),
             )
+        stage = "api_normalize"
         deck = normalize_document(result, generation=True, max_bytes=8_000_000)
+        stage = "exact_count"
+        stats["slides"] = len(deck["slides"])
         if len(deck["slides"]) != slides:
             raise ValueError("Unexpected slide count")
+        stage = "save"
         save(out / f"{case}-{label}.deck", deck)
         stats["state"] = "ok"
     except Exception as exc:
+        stats["stage"] = failure_stage(exc, stage)
+        if type(exc) is ValueError and len(exc.args) == 1 and isinstance(exc.args[0], str):
+            stats["reason"] = REASONS.get(exc.args[0], "other")
         stats["error"] = type(exc).__name__
         if hasattr(exc, "code"):
             stats["code"] = exc.code
