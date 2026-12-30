@@ -58,4 +58,4 @@ flowchart TD
     class A8 future
 ```
 
-[Все схемы](README.md) · [Модель фактов](02-facts.md) · [Отбор фактов](09-fact-selection.md) · [Публичная статистика](11-public-statistics.md) · [План и результат](12-word-order.md) · [Границы чисел](13-qualified-facts.md) · [Полные документы](14-real-documents.md)
+[Все схемы](README.md) · [Модель фактов](02-facts.md) · [Отбор фактов](../archive/diagrams/09-fact-selection.md) · [Публичная статистика](../archive/diagrams/11-public-statistics.md) · [План и результат](../archive/diagrams/12-word-order.md) · [Границы чисел](../archive/diagrams/13-qualified-facts.md) · [Полные документы](../archive/diagrams/14-real-documents.md)

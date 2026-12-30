@@ -1,6 +1,6 @@
 # Восстановление CI и интеграционных тестов
 
-[Исходный аудит](TECHNICAL_AUDIT.md) · [Схема 23](diagrams/23-ci-recovery.md) · [Метрики](metrics/ci-recovery.json) · [Проверки до исправления](https://github.com/Zhonyanya/PresentationMaker/actions/runs/51136889878)
+[Исходный аудит](archive/TECHNICAL_AUDIT.md) · [Схема 23](archive/diagrams/23-ci-recovery.md) · [Метрики](metrics/ci-recovery.json) · [Проверки до исправления](https://github.com/Zhonyanya/PresentationMaker/actions/runs/51136889878)
 
 ## Причина
 

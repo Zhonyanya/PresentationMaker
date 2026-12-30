@@ -1,6 +1,6 @@
 # 58. Подтверждение новых годовых показателей
 
-[Диагностика до изменений](../PAIRED_DIAGNOSIS.md) · [Проверка](../../backend/presentation_ml/extraction/promote.py) · [Тесты](../../backend/tests/test_deepseek_pipeline.py)
+[Диагностика до изменений](../archive/PAIRED_DIAGNOSIS.md) · [Проверка](../../backend/presentation_ml/extraction/promote.py) · [Тесты](../../backend/tests/test_deepseek_pipeline.py)
 
 ```mermaid
 flowchart TD

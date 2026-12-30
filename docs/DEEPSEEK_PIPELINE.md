@@ -4,13 +4,13 @@
 
 [Сквозная приёмка сайта](SITE_LOCAL.md) · [Схема основного режима](diagrams/60-local-generation.md)
 
-[Проверка на шести PDF](PROOF_RESULTS.md) · [Схема проверки](diagrams/59-proof-reserve.md) · [Первый этап](diagrams/58-verified-observations.md)
+[Проверка на шести PDF](archive/PROOF_RESULTS.md) · [Схема проверки](archive/diagrams/59-proof-reserve.md) · [Первый этап](diagrams/58-verified-observations.md)
 
 По умолчанию отбор и проверка фактов происходят локально, в DeepSeek уходит один запрос генерации. Он содержит материал источника. Локальный отбор не означает, что весь документ обрабатывается без внешнего API.
 
-[Сравнение одного и двух этапов на шести новых PDF](PAIRED_DECK_RESULTS.md) · [Схема сравнения](diagrams/56-paired-decks.md)
+[Сравнение одного и двух этапов на шести новых PDF](archive/PAIRED_DECK_RESULTS.md) · [Схема сравнения](archive/diagrams/56-paired-decks.md)
 
-[Схема](diagrams/55-deepseek-pipeline.md) · [Результаты](metrics/deepseek-pipeline.json) · [Проверка v2](TEAMOROUTER_V2.md) · [Структура таблиц](TABLE_STRUCTURE.md)
+[Схема](archive/diagrams/55-deepseek-pipeline.md) · [Результаты](metrics/deepseek-pipeline.json) · [Проверка v2](archive/TEAMOROUTER_V2.md) · [Структура таблиц](TABLE_STRUCTURE.md)
 
 Модуль использует DeepSeek Flash `deepseek-flash-1214` через TeamoRouter для генерации, правок и опционального модельного отбора. Поставщик выбирается один раз для данной конфигурации. Автоматического перехода на GigaChat, другой тариф или повторного платного запроса нет. Режим fixture в базовом Compose по-прежнему работает без модели.
 

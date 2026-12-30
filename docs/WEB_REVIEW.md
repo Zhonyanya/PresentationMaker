@@ -1,6 +1,6 @@
 # Проверка фактов в веб-редакторе
 
-[Схема](diagrams/39-web-review.md) · [Независимая оценка](HOLDOUT_TRIAL.md)
+[Схема](archive/diagrams/39-web-review.md) · [Независимая оценка](archive/HOLDOUT_TRIAL.md)
 
 ## Использование
 

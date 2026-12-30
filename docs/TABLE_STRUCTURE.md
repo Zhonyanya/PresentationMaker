@@ -1,6 +1,6 @@
 # Передача структуры таблиц в v4
 
-[Исходная проверка](TABLE_HOLDOUT.md) · [Схема](diagrams/54-table-structure.md) · [До](metrics/table-holdout.json) · [После](metrics/table-structure.json)
+[Исходная проверка](archive/TABLE_HOLDOUT.md) · [Схема](archive/diagrams/54-table-structure.md) · [До](metrics/table-holdout.json) · [После](metrics/table-structure.json)
 
 Использованы те же пять страниц, по 16 ячеек в каждом режиме. Это регрессионный замер после разработки на известных макетах. Эталон, критерии, OCR и правила выдачи фактов сохранены.
 
