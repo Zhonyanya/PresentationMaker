@@ -129,6 +129,58 @@ def test_bad_extraction_keeps_generation_and_never_retries(wire, bad):
     assert calls[-1]["source_facts"]
 
 
+@pytest.mark.parametrize("separator", [" — ", ": "])
+def test_new_observation_becomes_addressable_without_initial_edge(wire, separator):
+    from presentation_ml.source_document import prepare_evidence
+
+    text = "Выручка за 2024 год" + separator + "45 млн рублей."
+    source = SourceDocument((TextBlock("x", text, 7),))
+    assert not prepare_evidence(source, limit=12)[0].edges
+    row = FACT | dict(subject="Выручка", period="2024 год")
+    calls, answers, document = wire
+    answers.extend([reply(dict(version="semantic-v2", facts=[row, row])), reply(document)])
+    generate(source)
+    (fact,) = calls[1]["source_facts"]
+    assert fact["source"] == dict(block_id="x", page=7, start=0, stop=len(text))
+    assert fact["quote"] == text and fact["subject"] == "Выручка"
+    assert fact["qualifiers"] == dict(value="45", unit="млн рублей", period="2024 год")
+    assert calls[1]["semantic_focus"][0]["fact_id"] == fact["id"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"negated": True},
+        {"period": None},
+        {"status": "forecast"},
+        {"unit": "млрд рублей"},
+        {"value": "44"},
+        {"direction": "increase"},
+    ],
+)
+def test_unproven_proposal_cannot_create_graph_edge(wire, change):
+    calls, answers, document = wire
+    row = FACT | dict(subject="Выручка", period="2024 год") | change
+    answers.extend([reply(dict(version="semantic-v2", facts=[row])), reply(document)])
+    generate(SourceDocument((TextBlock("x", "Выручка за 2024 год — 45 млн рублей.", 1),)))
+    assert not calls[1].get("source_facts")
+
+
+def test_conflicting_second_value_even_if_model_omits_it(wire):
+    calls, answers, document = wire
+    row = FACT | dict(subject="Выручка", period="2024 год")
+    answers.extend([reply(dict(version="semantic-v2", facts=[row])), reply(document)])
+    generate(
+        SourceDocument(
+            (
+                TextBlock("x", "Выручка за 2024 год — 45 млн рублей.", 1),
+                TextBlock("y", "Выручка за 2024 год — 50 млн рублей.", 2),
+            )
+        )
+    )
+    assert not calls[1].get("source_facts")
+
+
 def test_plain_text_without_graph_still_gets_literal_passage(wire):
     calls, answers, document = wire
     answers.extend(
@@ -276,7 +328,7 @@ def test_extraction_respects_overall_budget_and_skips_overlong_replies(wire, mon
     assert len(calls) == 2 and "semantic_focus" not in calls[-1]
 
 
-@pytest.mark.parametrize("data", ['{"slides":[],"slides":[]}', '{"slides":[NaN]}', '[]'])
+@pytest.mark.parametrize("data", ['{"slides":[],"slides":[]}', '{"slides":[NaN]}', "[]"])
 def test_bad_generation_json_never_triggers_a_repair_request(wire, data):
     calls, answers, _ = wire
     answers.extend([reply(dict(version="semantic-v2", facts=[])), reply(data)])

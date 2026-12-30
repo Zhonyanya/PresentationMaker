@@ -6,6 +6,7 @@ from collections import defaultdict
 from app.core.errors import AppError
 
 from .context_selection import spread
+from .extraction.promote import promote
 from .extraction.semantic import catalog_entries, indexed_request, validate_extraction
 from .providers import provider_name
 
@@ -93,23 +94,25 @@ def _hints(assessment, selected, sent):
 
 
 def semantic_focus(source, graph, selected, references, *, remaining):
+    unchanged = ([], graph, selected)
     if (
         provider_name() != "deepseek"
         or os.getenv("PM_ML_SEMANTIC", "").strip().lower() != "on"
         or not os.getenv("TEAMOROUTER_API_KEY", "").strip()
         or remaining() < MIN_GENERATION_SECONDS + 1
     ):
-        return []
+        return unchanged
     from .providers.deepseek import complete
 
     try:
         items, sent = sample(source, references)
         timeout = min(MAX_EXTRACTION_SECONDS, remaining() - MIN_GENERATION_SECONDS)
         if not items or timeout < 1:
-            return []
+            return unchanged
         response = complete(**indexed_request(items), timeout=timeout, phase="semantic")
         assessment = validate_extraction(source, response, indexed=True, graph=graph)
-        return _hints(assessment, selected, sent)
+        assessment, enriched = promote(source, assessment, selected, sent, limit=12)
+        return _hints(assessment, enriched, sent), assessment.graph or graph, enriched
     except (AppError, ValueError, TypeError, RecursionError, OverflowError):
         # The complete graph and original generator request are still available.
-        return []
+        return unchanged

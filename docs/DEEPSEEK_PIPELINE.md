@@ -1,5 +1,7 @@
 # DeepSeek в рабочем модуле генерации
 
+Первый этап пополнения графа описан в [схеме 58 с контрольными замерами](diagrams/58-verified-observations.md). Теперь для отдельных годовых показателей допустимо создание нового ребра после проверки строки источника.
+
 [Сравнение одного и двух этапов на шести новых PDF](PAIRED_DECK_RESULTS.md) · [Схема сравнения](diagrams/56-paired-decks.md)
 
 [Схема](diagrams/55-deepseek-pipeline.md) · [Результаты](metrics/deepseek-pipeline.json) · [Проверка v2](TEAMOROUTER_V2.md) · [Структура таблиц](TABLE_STRUCTURE.md)

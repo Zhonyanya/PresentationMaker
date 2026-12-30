@@ -18,16 +18,16 @@ from .deck_plan import (
     apply_referenced_charts,
     apply_referenced_equations,
     apply_referenced_figures,
-    restore_mixed_source_visual,
     apply_referenced_tables,
     complete_plan,
     expand_referenced_wide_tables,
     merge_intents,
     plan_evidence,
-    source_visual_catalog,
     plan_schema,
     read_intents,
     render_planned_text,
+    restore_mixed_source_visual,
+    source_visual_catalog,
 )
 from .grounding import attach_source_quotes, restore_percentage_scopes, select_source_passages
 from .prompts import build_generation_prompt, build_revision_prompt, get_prompt_version
@@ -268,8 +268,12 @@ def _promote_final_block(document, plans):
 def _grounded_visual_slide_ids(plans):
     return {
         slide_id for slide_id, intents in (plans or {}).items()
-        if any(intent.evidence and intent.visual_kind in {'table', 'chart', 'figure', 'equation', 'comparison', 'metric'}
-               for intent in intents)
+        if any(
+            intent.evidence and intent.visual_kind in {
+                'table', 'chart', 'figure', 'equation', 'comparison', 'metric'
+            }
+            for intent in intents
+        )
     }
 
 
@@ -532,10 +536,15 @@ def _generate(
             payload['verbatim_blocks'] = list(verbatim)
         plan_schema(schema, target_count, verbatim)
     if version == 'v4':
-        focus = semantic_focus(
+        focus, graph, enriched = semantic_focus(
             report, graph, selected, references if planned else None,
             remaining=lambda: remaining_seconds(deadline),
         )
+        if len(enriched) > len(selected):
+            if not (facts['source_facts'] or facts.get('source_entities')):
+                system += SOURCE_FACTS_INSTRUCTION
+            facts = evidence_payload(report, graph, enriched, include_entities=True)
+            payload['source_facts'] = facts['source_facts']
         if focus:
             payload['semantic_focus'] = focus
             system += FOCUS_INSTRUCTION
@@ -560,8 +569,11 @@ def _generate(
                 proposed = read_intents(result, references, verbatim)
             except ValueError:
                 proposed = read_intents(result, references, verbatim, allow_partial=True)
-                if not any(intent.evidence and intent.visual_kind in {'table', 'chart', 'figure', 'equation'}
-                           for intent in proposed):
+                if not any(
+                    intent.evidence
+                    and intent.visual_kind in {'table', 'chart', 'figure', 'equation'}
+                    for intent in proposed
+                ):
                     raise
                 partial_plan = True
             rendered = render_planned_text(result, proposed, verbatim, source)
@@ -627,7 +639,9 @@ def _generate(
             rendered_charts = apply_plan_compositions(document, plan, facts['source_facts'], source)
     if source is not None:
         apply_referenced_tables(document, source)
-        plan = apply_referenced_charts(document, source, rendered_charts, max_slides=target_count, plan=plan)
+        plan = apply_referenced_charts(
+            document, source, rendered_charts, max_slides=target_count, plan=plan
+        )
         apply_referenced_equations(document, source, plan)
         apply_referenced_figures(document, source, plan)
         plan = restore_mixed_source_visual(document, source, target_count, plan)
