@@ -195,6 +195,64 @@ def test_new_evidence_distinguishes_matches_from_local_readings(wire):
     assert calls[1]["semantic_focus"] == [{"fact_id": first["id"], "fragment": "block-1"}]
 
 
+@pytest.mark.parametrize("configured", [True, False])
+def test_local_uses_one_generation_preserves_old_ids_and_adds_verified_facts(
+    wire, monkeypatch, configured
+):
+    calls, answers, document = wire
+    phrase = "В первом квартале 2024 года выручка выросла на 15% до 92 млн рублей."
+    source = SourceDocument((TextBlock("x", QUOTE, 1), TextBlock("y", phrase, 2)))
+    answers.extend([reply(document), reply(document)])
+    monkeypatch.setenv("PM_ML_SEMANTIC", "off")
+    generate(source)
+    if configured:
+        monkeypatch.setenv("PM_ML_SEMANTIC", "local")
+    else:
+        monkeypatch.delenv("PM_ML_SEMANTIC")
+    generate(source)
+    assert len(calls) == 2 and all(r["operation"] == "generate" for r in calls)
+    before, after = calls
+    assert "semantic_focus" not in after
+    original, level, change = after["source_facts"]
+    assert [original] == before["source_facts"]
+    assert level["qualifiers"]["value"] == "92" and change["qualifiers"]["delta"] == "15"
+    assert [level["id"], change["id"]] == ["fact-2", "fact-3"]
+    for fact in (level, change):
+        assert fact["verification"] == "source_only"
+        assert fact["source"] == dict(block_id="y", page=2, start=0, stop=len(phrase))
+    assert {k: v for k, v in after.items() if k != "source_facts"} == {
+        k: v for k, v in before.items() if k != "source_facts"
+    }
+
+
+def test_local_enriches_empty_graph_without_model_or_key(monkeypatch):
+    from presentation_ml.semantic_focus import semantic_focus
+    from presentation_ml.source_document import prepare_evidence
+
+    monkeypatch.setenv("PM_ML_PROVIDER", "deepseek")
+    monkeypatch.setenv("PM_ML_SEMANTIC", "local")
+    monkeypatch.delenv("TEAMOROUTER_API_KEY", raising=False)
+    source = SourceDocument((TextBlock("x", "Выручка за 2024 год — 45 млн рублей.", 1),))
+    graph, selected = prepare_evidence(source, limit=12)
+    assert not graph.edges
+    hints, enriched, facts = semantic_focus(source, graph, selected, None, remaining=lambda: 30)
+    assert not hints and len(facts) == len(enriched.edges) == 1
+    assert not graph.edges and graph.source_digest == enriched.source_digest
+    assert semantic_focus(source, graph, selected, {}, remaining=lambda: 30) == (
+        [],
+        graph,
+        selected,
+    )
+
+
+def test_offline_handoff_cannot_reach_the_provider(wire):
+    from tools.local_handoff import generation_payload
+
+    payload = generation_payload(SOURCE)
+    assert not wire[0]
+    assert payload["source_facts"][0]["quote"] == QUOTE
+
+
 def test_plain_text_without_graph_still_gets_literal_passage(wire):
     calls, answers, document = wire
     answers.extend(

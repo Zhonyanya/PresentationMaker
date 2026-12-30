@@ -1,4 +1,4 @@
-"""Opt-in DeepSeek selection over the generator's addressable prose only."""
+"""Local evidence by default in v4, with optional DeepSeek selection."""
 
 import os
 from collections import defaultdict
@@ -7,7 +7,13 @@ from app.core.errors import AppError
 
 from .context_selection import spread
 from .extraction.promote import promote
-from .extraction.semantic import _rows, catalog_entries, indexed_request, validate_extraction
+from .extraction.semantic import (
+    Assessment,
+    _rows,
+    catalog_entries,
+    indexed_request,
+    validate_extraction,
+)
 from .providers import provider_name
 
 MAX_CHARS = 24_000
@@ -95,9 +101,20 @@ def _hints(assessment, selected, sent):
 
 def semantic_focus(source, graph, selected, references, *, remaining):
     unchanged = ([], graph, selected)
+    mode = os.getenv("PM_ML_SEMANTIC", "local").strip().lower()
+    if provider_name() != "deepseek":
+        return unchanged
+    if mode == "local":
+        # No proposals or reserved sentences. Reuse the same visibility, conflict
+        # and fact-budget checks as the local part of the two-call pipeline.
+        if len(selected) >= 12 or graph.source_digest is None:
+            return unchanged
+        _, visible = sample(source, references)
+        local = Assessment(graph.source_digest.hex(), (), graph)
+        result, evidence = promote(source, local, selected, visible, limit=12, reserved=set())
+        return [], result.graph, evidence
     if (
-        provider_name() != "deepseek"
-        or os.getenv("PM_ML_SEMANTIC", "").strip().lower() != "on"
+        mode != "on"
         or not os.getenv("TEAMOROUTER_API_KEY", "").strip()
         or remaining() < MIN_GENERATION_SECONDS + 1
     ):

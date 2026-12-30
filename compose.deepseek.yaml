@@ -10,6 +10,6 @@ services:
       PM_ML_MODULE: presentation_ml
       PM_ML_PROVIDER: deepseek
       PM_ML_PROMPT_VERSION: v4
-      PM_ML_SEMANTIC: "on"
+      PM_ML_SEMANTIC: "${PM_ML_SEMANTIC:-local}"
       TEAMOROUTER_API_KEY: ${TEAMOROUTER_API_KEY:?Set the DeepSeek key}
       OPENBLAS_NUM_THREADS: "1"
