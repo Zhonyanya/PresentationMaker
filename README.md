@@ -37,7 +37,6 @@
 - [Проверка замечаний DeepSeek](docs/JUDGE_ALIGNMENT.md) · [Схема 36](docs/diagrams/36-judge-alignment.md)
 - [Независимый резерв проверки тезисов](docs/JUDGE_HOLDOUT.md) · [Схема 37](docs/diagrams/37-judge-holdout.md)
 - [Результаты проверки новых тезисов](docs/HOLDOUT_TRIAL.md) · [Схема 38](docs/diagrams/38-holdout-trial.md)
-- [Семь направлений работы команды](docs/TEAM_WORKSTREAMS.md)
 - [Ключевые понятия, именные группы и числовые величины](docs/SOURCE_TERMS.md)
 
 - **[Контракт подключения ML](ML_CONTRACT.md)** — обязательный интерфейс, формат данных и ограничения совместимости.
