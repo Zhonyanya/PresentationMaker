@@ -1,0 +1,173 @@
+{
+  "scope": "two_generated_decks",
+  "engine": "engine-v2.0.0",
+  "profile": "v4",
+  "provider": "deepseek",
+  "selection": "local",
+  "decks": [
+    {
+      "id": "MBNK",
+      "year": 2024,
+      "pdf_pages": 5,
+      "slides": 8,
+      "slides_with_notes": [],
+      "xml_text_runs": 41,
+      "matched_text_runs": 41,
+      "quantity_keys": 64,
+      "matched_automatically": 60,
+      "confirmed_manually": 4,
+      "pdf_sha256": "975a83da00564964a364988c6630f87bb1cccf614ee212d3ade81051fbc553bc",
+      "pptx_sha256": "629cf02ecfa547d936482fb5cb21f3854ea6c087da6fea780d58d755625c7ab5",
+      "review": [
+        {
+          "slide": 1,
+          "priority": "ok",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "slide": 2,
+          "priority": "ok",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "slide": 3,
+          "priority": "clarify",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "slide": 4,
+          "priority": "clarify",
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "slide": 5,
+          "priority": "fix",
+          "pages": [
+            3,
+            4
+          ]
+        },
+        {
+          "slide": 6,
+          "priority": "ok",
+          "pages": [
+            3,
+            4
+          ]
+        },
+        {
+          "slide": 7,
+          "priority": "clarify",
+          "pages": [
+            4,
+            5
+          ]
+        },
+        {
+          "slide": 8,
+          "priority": "clarify",
+          "pages": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "VK",
+      "year": 2025,
+      "pdf_pages": 8,
+      "slides": 8,
+      "slides_with_notes": [
+        1,
+        2,
+        4
+      ],
+      "xml_text_runs": 43,
+      "matched_text_runs": 43,
+      "quantity_keys": 30,
+      "matched_automatically": 29,
+      "confirmed_manually": 1,
+      "pdf_sha256": "61da9b9bebe6e89969bc5a5334e4b584e96bfbd0044c54f78315f95f1c5a611a",
+      "pptx_sha256": "0ec91d5b009335201c1c0fe2571c01d0f89895ba598399d8b1576254c9a814c1",
+      "review": [
+        {
+          "slide": 1,
+          "priority": "ok",
+          "pages": [
+            1
+          ]
+        },
+        {
+          "slide": 2,
+          "priority": "fix",
+          "pages": [
+            1,
+            7
+          ]
+        },
+        {
+          "slide": 3,
+          "priority": "fix",
+          "pages": [
+            1,
+            7
+          ]
+        },
+        {
+          "slide": 4,
+          "priority": "fix",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "slide": 5,
+          "priority": "clarify",
+          "pages": [
+            2,
+            5
+          ]
+        },
+        {
+          "slide": 6,
+          "priority": "clarify",
+          "pages": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "slide": 7,
+          "priority": "fix",
+          "pages": [
+            1
+          ]
+        },
+        {
+          "slide": 8,
+          "priority": "clarify",
+          "pages": [
+            1,
+            7
+          ]
+        }
+      ]
+    }
+  ]
+}
