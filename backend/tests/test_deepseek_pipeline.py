@@ -181,6 +181,20 @@ def test_conflicting_second_value_even_if_model_omits_it(wire):
     assert not calls[1].get("source_facts")
 
 
+def test_new_evidence_distinguishes_matches_from_local_readings(wire):
+    calls, answers, document = wire
+    phrase = "В первом квартале 2024 года выручка выросла на 15% до 92 млн рублей."
+    other = "Чистая прибыль достигла 8 млн рублей, увеличившись на 9% год к году."
+    row = FACT | dict(subject="выручка", period="первом квартале 2024 года", value="92")
+    answers.extend([reply(dict(version="semantic-v2", facts=[row])), reply(document)])
+    generate(SourceDocument((TextBlock("x", phrase, 1), TextBlock("y", other, 2))))
+    assert len(calls) == 2
+    first, second = calls[1]["source_facts"]
+    assert first["verification"] == "matched" and first["quote"] == phrase
+    assert second["verification"] == "source_only" and second["quote"] == other
+    assert calls[1]["semantic_focus"] == [{"fact_id": first["id"], "fragment": "block-1"}]
+
+
 def test_plain_text_without_graph_still_gets_literal_passage(wire):
     calls, answers, document = wire
     answers.extend(

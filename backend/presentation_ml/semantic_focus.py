@@ -7,7 +7,7 @@ from app.core.errors import AppError
 
 from .context_selection import spread
 from .extraction.promote import promote
-from .extraction.semantic import catalog_entries, indexed_request, validate_extraction
+from .extraction.semantic import _rows, catalog_entries, indexed_request, validate_extraction
 from .providers import provider_name
 
 MAX_CHARS = 24_000
@@ -111,7 +111,13 @@ def semantic_focus(source, graph, selected, references, *, remaining):
             return unchanged
         response = complete(**indexed_request(items), timeout=timeout, phase="semantic")
         assessment = validate_extraction(source, response, indexed=True, graph=graph)
-        assessment, enriched = promote(source, assessment, selected, sent, limit=12)
+        rows = _rows(response, indexed=True)
+        reserved = None
+        if all(isinstance(row, dict) and type(row.get("sentence")) is int for row in rows):
+            reserved = {row["sentence"] for row in rows}
+        assessment, enriched = promote(
+            source, assessment, selected, sent, limit=12, reserved=reserved
+        )
         return _hints(assessment, enriched, sent), assessment.graph or graph, enriched
     except (AppError, ValueError, TypeError, RecursionError, OverflowError):
         # The complete graph and original generator request are still available.

@@ -544,6 +544,17 @@ def _generate(
             if not (facts['source_facts'] or facts.get('source_entities')):
                 system += SOURCE_FACTS_INSTRUCTION
             facts = evidence_payload(report, graph, enriched, include_entities=True)
+            agreements = {item['fact_id'] for item in focus if 'fact_id' in item}
+            for added in facts['source_facts'][len(selected):]:
+                added['verification'] = (
+                    'matched' if added['id'] in agreements else 'source_only'
+                )
+            system += (
+                '\nВ source_facts verification=source_only означает локальный разбор, '
+                'matched — также совпадение с предложением модели. '
+                'Не додумывай период, базу сравнения или владельца отсутствующих данных. '
+                'Различай изменение (delta) и итог (value).'
+            )
             payload['source_facts'] = facts['source_facts']
         if focus:
             payload['semantic_focus'] = focus

@@ -1,68 +1,113 @@
-"""Verify isolated reported observations before extending a per-request graph."""
+"""Add evidence only for locally reconstructed predicates at visible addresses."""
 
-import re
-from dataclasses import replace
+from collections import defaultdict
+from dataclasses import dataclass, replace
 
-from app.presentations.source_blocks import TextBlock, source_text
+from app.presentations.source_blocks import TextBlock
 from presentation_ml.knowledge_graph import EntityNode, RelationEdge
 from presentation_ml.source_document import Evidence
 
-from .semantic import _matches
-
-# A closed vocabulary prevents treating e.g. "Прогноз выручки" as a reported metric.
-_LABEL = re.compile(
-    r"(?P<subject>Выручка|Чистая прибыль|Операционная прибыль|Прибыль|Расходы|Доходы)"
-    r" за (?P<period>(?:19|20)[0-9]{2} год)(?: — |: )"
-    r"(?P<value>[0-9]+(?:,[0-9]+)?) (?P<unit>(?:(?:тыс\.|млн|млрд) )?рублей)\.?"
-)
+from .semantic import _matches, catalog_entries
+from .verified_metrics import Reading, readings
 
 
-def promote(source, assessment, selected, sent, *, limit):
-    """Only consume validated decisions from this request, never raw model rows."""
-    graph = assessment.graph
-    if graph is None or len(selected) >= limit:
-        return assessment, selected
+@dataclass(frozen=True)
+class Candidate:
+    reading: Reading
+    sentence: int
+    page: int | None
+    quote: str
+
+
+def _index(source, graph, sent):
+    """Use all eligible sentences for collision detection, visible ones for support."""
     blocks = {b.id: b for b in source.blocks if isinstance(b, TextBlock)}
+    existing = {n.name.casefold() for n in graph.nodes if n.kind == "metric"}
+    occupied = {(edge.block_id, edge.span) for edge in graph.edges}
+    sites = defaultdict(set)
+    found = {}
+    for number, (start, citation) in enumerate(catalog_entries(source), 1):
+        block_id, quote = citation.block_id, citation.quote
+        block = blocks[block_id]
+        key = block_id, start, start + len(quote)
+        if key not in sent or (block_id, key[1:]) in occupied:
+            continue
+        for reading in readings(quote):
+            name = reading.name.casefold()
+            if name in existing:
+                continue
+            found.setdefault(key, []).append(Candidate(reading, number, block.page, quote))
+            sites[name].add(key)
+    if not found:
+        return {}
+    # Inspect the rest of the catalog, including hidden sentences, for competing
+    # amounts even if those sentences do not match a supported predicate.
+    for start, citation in catalog_entries(source):
+        text = citation.quote.casefold()
+        if not any(c.isdigit() for c in text):
+            continue
+        for name, addresses in sites.items():
+            if len(addresses) == 1 and name in text:
+                addresses.add((citation.block_id, start, start + len(citation.quote)))
+    return {
+        key: candidates
+        for key, candidates in found.items()
+        if len(sites[candidates[0].reading.name.casefold()]) == 1
+    }
+
+
+def promote(source, assessment, selected, sent, *, limit, reserved=None):
+    """Keep earlier IDs, prefer agreements, then use unclaimed source sentences."""
+    graph = assessment.graph
+    if graph is None or len(selected) >= limit or not sent:
+        return assessment, selected
+    candidates = _index(source, graph, sent)
     decisions = list(assessment.decisions)
-    original = None
-    for i, decision in enumerate(decisions):
-        if len(selected) >= limit:
-            break
-        if decision.reason != "unconfirmed" or decision.fact is None:
-            continue
-        citation = decision.fact.evidence
-        key = citation.block_id, decision.start, decision.stop
-        if key not in sent or blocks[citation.block_id].text.strip() != citation.quote:
-            continue
-        match = _LABEL.fullmatch(citation.quote)
-        if not match:
-            continue
-        name = match["subject"]
-        if original is None:
-            original = source_text(source).casefold()
-        # Abstain even when another mention is outside the model's sample.
-        if original.count(name.casefold()) != 1 or any(
-            n.kind == "metric" and n.name.casefold() == name.casefold() for n in graph.nodes
-        ):
-            continue
-        node = EntityNode(len(graph.nodes), "metric", name, ())
+    nodes = {}
+    used = set()
+
+    def extend(key, candidate, index=None):
+        nonlocal graph, selected
+        reading = candidate.reading
+        if len(selected) >= limit or (key, reading.relation) in used:
+            return
+        name = reading.name
+        node = nodes.get(name) or EntityNode(len(graph.nodes), "metric", name, ())
         edge = RelationEdge(
             node.id,
-            "metric_observation",
+            reading.relation,
             node.id,
             "reported",
-            decision.page,
-            citation.quote,
-            tuple((k, match[k]) for k in ("value", "unit", "period")),
-            block_id=citation.block_id,
-            span=(decision.start, decision.stop),
+            candidate.page,
+            candidate.quote,
+            reading.fields,
+            block_id=key[0],
+            span=key[1:],
         )
-        if not _matches(decision.fact, edge, {node.id: name}):
-            continue
-        evidence = Evidence(citation.block_id, edge)
-        graph = replace(graph, nodes=(*graph.nodes, node), edges=(*graph.edges, edge))
+        evidence = Evidence(key[0], edge)
+        if index is not None:
+            decision = decisions[index]
+            if not _matches(decision.fact, edge, {node.id: name}):
+                return
+            decisions[index] = replace(
+                decision, verdict="corroborated", reason="matched", evidence=evidence
+            )
+        if name not in nodes:
+            graph = replace(graph, nodes=(*graph.nodes, node))
+            nodes[name] = node
+        graph = replace(graph, edges=(*graph.edges, edge))
         selected = (*selected, evidence)
-        decisions[i] = replace(
-            decision, verdict="corroborated", reason="matched", evidence=evidence
-        )
+        used.add((key, reading.relation))
+
+    for i, decision in enumerate(decisions):
+        if decision.reason == "unconfirmed" and decision.fact is not None:
+            key = decision.fact.evidence.block_id, decision.start, decision.stop
+            for candidate in candidates.get(key, ()):
+                extend(key, candidate, i)
+    # A rejected proposal cannot reappear as a local fact from that sentence.
+    if reserved is not None:
+        for key, items in candidates.items():
+            for candidate in items:
+                if candidate.sentence not in reserved:
+                    extend(key, candidate)
     return replace(assessment, graph=graph, decisions=tuple(decisions)), selected
