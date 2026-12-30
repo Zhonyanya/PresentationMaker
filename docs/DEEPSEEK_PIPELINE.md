@@ -1,5 +1,7 @@
 # DeepSeek в рабочем модуле генерации
 
+[Сравнение одного и двух этапов на шести новых PDF](PAIRED_DECK_RESULTS.md) · [Схема сравнения](diagrams/56-paired-decks.md)
+
 [Схема](diagrams/55-deepseek-pipeline.md) · [Результаты](metrics/deepseek-pipeline.json) · [Проверка v2](TEAMOROUTER_V2.md) · [Структура таблиц](TABLE_STRUCTURE.md)
 
 Модуль использует DeepSeek Flash `deepseek-flash-1214` через TeamoRouter для извлечения, генерации и правок. Поставщик выбирается один раз для данной конфигурации. Автоматического перехода на GigaChat, другой тариф или повторного платного запроса нет. Режим fixture в базовом Compose по-прежнему работает без модели.
